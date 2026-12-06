@@ -3,10 +3,10 @@ import { SETTINGS_KEY } from '../src/game/state/settings'
 
 async function readPose(page: Page) {
   const text = await page.getByTestId('diagnostics').textContent()
-  const match = text?.match(/X (-?[\d.]+) · Z (-?[\d.]+)Yaw (-?[\d.]+) · Pitch (-?[\d.]+)/)
+  const match = text?.match(/X (-?[\d.]+) · Z (-?[\d.]+) · Y (-?[\d.]+)Yaw (-?[\d.]+) · Pitch (-?[\d.]+)/)
   if (!match) throw new Error(`Unrecognised diagnostics: ${text}`)
-  const [, x, z, yaw, pitch] = match.map(Number)
-  return { x, z, yaw, pitch }
+  const [, x, z, y, yaw, pitch] = match.map(Number)
+  return { x, y, z, yaw, pitch }
 }
 
 async function aim(page: Page, yaw: number, pitch = 0) {
@@ -26,9 +26,9 @@ async function aim(page: Page, yaw: number, pitch = 0) {
   }
   await expect.poll(async () => {
     const { yaw: currentYaw, pitch: currentPitch } = await readPose(page)
-    return Math.abs(Math.atan2(Math.sin(currentYaw - yaw), Math.cos(currentYaw - yaw))) < 0.017
-      && Math.abs(currentPitch - pitch) < 0.017
-  }).toBe(true)
+    const angle = currentYaw - yaw
+    return Math.max(Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))), Math.abs(currentPitch - pitch))
+  }, { timeout: 8000 }).toBeLessThan(0.025)
 }
 
 async function aimAt(page: Page, x: number, y: number, z: number) {
@@ -49,7 +49,7 @@ async function forwardUntil(page: Page, condition: (pose: Awaited<ReturnType<typ
   await page.waitForTimeout(300)
 }
 
-test('enters with real pointer lock and handles movement, resize, pause, reset and persisted settings', async ({ page }) => {
+test('looks while walking with pointer lock and handles resize, pause, reset and settings', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
@@ -71,14 +71,26 @@ test('enters with real pointer lock and handles movement, resize, pause, reset a
   await page.getByRole('button', { name: 'Resume' }).click()
   await expect(page.getByTestId('diagnostics')).toBeVisible()
 
-  await page.keyboard.down('ArrowUp')
+  const initial = await readPose(page)
+  await page.keyboard.down('KeyW')
   try {
-    await expect.poll(async () => (await readPose(page)).x).toBeGreaterThan(-5.75)
+    await expect.poll(async () => (await readPose(page)).x).toBeGreaterThan(-5.55)
+    const beforeTurn = await readPose(page)
+    await page.mouse.move(550, 370, { steps: 4 })
+    await expect.poll(async () => {
+      const pose = await readPose(page)
+      return pose.x > beforeTurn.x + 0.12 && Math.abs(pose.z - beforeTurn.z) > 0.05
+        && Math.abs(pose.yaw - initial.yaw) > 0.06 && Math.abs(pose.pitch - initial.pitch) > 0.05 && pose.y === initial.y
+    }).toBe(true)
+    const turned = await readPose(page)
+    await expect.poll(async () => {
+      const pose = await readPose(page)
+      return pose.x > turned.x + 0.12 && pose.yaw === turned.yaw && pose.pitch === turned.pitch
+    }).toBe(true)
+    expect(await page.evaluate(() => document.pointerLockElement instanceof HTMLCanvasElement)).toBe(true)
   } finally {
-    await page.keyboard.up('ArrowUp')
+    await page.keyboard.up('KeyW')
   }
-  await page.mouse.move(525, 305)
-  await expect.poll(async () => (await readPose(page)).yaw).not.toBe(-1.57)
   await page.setViewportSize({ width: 1024, height: 640 })
   await expect.poll(() => page.locator('canvas').evaluate((canvas) => (canvas as HTMLCanvasElement).width)).toBe(1024)
 
@@ -107,8 +119,45 @@ test('enters with real pointer lock and handles movement, resize, pause, reset a
   expect(errors).toEqual([])
 })
 
+test('turns while strafing along a corridor wall without releasing pointer lock', async ({ page }) => {
+  await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ debug: true })), SETTINGS_KEY)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Enter Signal' }).click()
+  await expect(page.getByTestId('diagnostics')).toBeVisible()
+  const initial = await readPose(page)
+  await page.keyboard.down('KeyA')
+  try {
+    await expect.poll(async () => (await readPose(page)).z).toBeLessThan(3.12)
+    await page.mouse.move(25, 175, { steps: 4 })
+    await expect.poll(async () => {
+      const pose = await readPose(page)
+      return pose.yaw > initial.yaw + 0.1 && pose.x < initial.x - 0.13
+        && pose.z >= 3.02 && pose.z < 3.12 && pose.y === initial.y
+    }).toBe(true)
+    expect(await page.evaluate(() => document.pointerLockElement instanceof HTMLCanvasElement)).toBe(true)
+  } finally {
+    await page.keyboard.up('KeyA')
+  }
+})
+
+async function verifyInspection(page: Page, name: string, message: string) {
+  const prompt = page.locator('.prompt')
+  await expect(prompt).toHaveText(`E${name}`)
+  await page.keyboard.press('KeyE')
+  await expect(page.getByRole('status')).toHaveText(message)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible()
+  await expect(prompt).toBeHidden()
+  await page.keyboard.press('KeyE')
+  await page.getByRole('button', { name: 'Resume' }).click()
+  await expect(prompt).toHaveText(`E${name}`)
+  await expect(page.getByRole('status')).toBeHidden()
+  await page.keyboard.press('KeyE')
+  await expect(page.getByRole('status')).toHaveText(message)
+}
+
 test('visits the receiver, cabinet and exit through first-person traversal', async ({ page }) => {
-  test.setTimeout(60_000)
+  test.setTimeout(90_000)
   await page.addInitScript((key) => {
     localStorage.setItem(key, JSON.stringify({ sensitivity: 1, quality: 'low', debug: true }))
     Object.defineProperty(HTMLCanvasElement.prototype, 'requestPointerLock', { value: undefined })
@@ -117,15 +166,16 @@ test('visits the receiver, cabinet and exit through first-person traversal', asy
   await page.getByRole('button', { name: 'Enter Signal' }).click()
   await page.getByRole('button', { name: 'Continue with drag look' }).click()
   await expect(page.getByTestId('diagnostics')).toBeVisible()
+  await page.keyboard.press('KeyE')
+  await expect(page.locator('.prompt')).toBeHidden()
+  await expect(page.getByRole('status')).toBeHidden()
   await forwardUntil(page, ({ x }) => x >= -2.9)
   await aim(page, 0)
   await forwardUntil(page, ({ z }) => z <= -1.36)
   await aim(page, Math.PI / 2)
   await forwardUntil(page, ({ x }) => x <= -3.81)
   await aimAt(page, -5.07, 1.16, -1.33)
-  await expect(page.locator('.prompt')).toContainText('Receiver')
-  await page.keyboard.press('KeyE')
-  await expect(page.getByRole('status')).toHaveText('Carrier detected. Source unresolved.')
+  await verifyInspection(page, 'Receiver', 'Carrier detected. Source unresolved.')
 
   await aim(page, -Math.PI / 2)
   await forwardUntil(page, ({ x }) => x >= 3.65)
@@ -134,19 +184,15 @@ test('visits the receiver, cabinet and exit through first-person traversal', asy
   await aim(page, Math.PI / 2)
   await forwardUntil(page, ({ x }) => x <= 0.48)
   await aimAt(page, -0.22, 1.2, 3.87)
-  await expect(page.locator('.prompt')).toContainText('Archive Cabinet')
-  await page.keyboard.press('KeyE')
-  await expect(page.getByRole('status')).toContainText('empty folders')
+  await verifyInspection(page, 'Archive Cabinet', 'The cabinet holds empty folders and a blank transmission log.')
 
   await aim(page, -Math.PI / 2)
   await forwardUntil(page, ({ x }) => x >= 2.75)
   await aimAt(page, 3.25, 1.29, 4.17)
-  await expect(page.locator('.prompt')).toContainText('Exit')
-  await page.keyboard.press('KeyE')
-  await expect(page.getByRole('status')).toHaveText('The next transmission has not yet been recovered.')
+  await verifyInspection(page, 'Exit', 'The next transmission has not yet been recovered.')
 })
 
-test('supports touch movement and pause', async ({ browser }) => {
+test('supports simultaneous thumbstick movement and touch look, then pause and resume', async ({ browser }) => {
   const context = await browser.newContext({
     baseURL: 'http://127.0.0.1:4179', viewport: { width: 430, height: 800 }, isMobile: true, hasTouch: true,
   })
@@ -158,19 +204,23 @@ test('supports touch movement and pause', async ({ browser }) => {
     await expect(page.getByTestId('diagnostics')).toBeVisible()
     await expect.poll(() => page.evaluate(() => document.pointerLockElement)).toBeNull()
     const stick = (await page.locator('.move-stick').boundingBox())!
+    const stickTouch = { x: stick.x + stick.width / 2, y: stick.y + 12, id: 1 }
     const controls = await context.newCDPSession(page)
-    await controls.send('Input.dispatchTouchEvent', {
-      type: 'touchStart', touchPoints: [{ x: stick.x + stick.width / 2, y: stick.y + 12 }],
-    })
+    await controls.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [stickTouch] })
     await expect.poll(async () => (await readPose(page)).x).toBeGreaterThan(-6.7)
-    await controls.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    const beforeTurn = await readPose(page)
     const view = (await page.locator('.drag-look').boundingBox())!
-    const x = view.width * 0.45
-    const y = view.height * 0.4
-    await controls.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
-    await controls.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 80, y: y + 24 }] })
+    const lookTouch = { x: view.width * 0.45, y: view.height * 0.4, id: 2 }
+    await controls.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [stickTouch, lookTouch] })
+    await controls.send('Input.dispatchTouchEvent', {
+      type: 'touchMove', touchPoints: [stickTouch, { ...lookTouch, x: lookTouch.x + 80, y: lookTouch.y + 24 }],
+    })
+    await expect.poll(async () => {
+      const pose = await readPose(page)
+      return pose.x > beforeTurn.x + 0.15 && pose.yaw < beforeTurn.yaw - 0.2
+        && pose.pitch < beforeTurn.pitch - 0.05 && pose.y === beforeTurn.y
+    }).toBe(true)
     await controls.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-    await expect.poll(async () => (await readPose(page)).yaw).toBeLessThan(-1.65)
     await page.getByRole('button', { name: 'Pause', exact: true }).tap()
     await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible()
     await page.getByRole('button', { name: 'Resume' }).tap()

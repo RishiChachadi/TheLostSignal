@@ -11,6 +11,7 @@ import { movement, type Input } from './input'
 
 export interface Diagnostics {
   x: number
+  y: number
   z: number
   yaw: number
   pitch: number
@@ -75,7 +76,8 @@ function PlayerView({ player, input, preview, playing, debug, resetVersion, onTa
     if (debug && performance.now() >= nextReport.current) {
       nextReport.current = performance.now() + 250
       onDebug({
-        x: player.x, z: player.z, yaw: player.yaw, pitch: player.pitch,
+        x: camera.position.x, y: camera.position.y, z: camera.position.z,
+        yaw: camera.rotation.y, pitch: camera.rotation.x,
         calls: gl.info.render.calls, triangles: gl.info.render.triangles, dpr: gl.getPixelRatio(),
       })
     }

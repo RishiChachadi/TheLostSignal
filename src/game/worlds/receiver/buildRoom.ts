@@ -2,7 +2,8 @@ import {
   CatmullRomCurve3, CylinderGeometry, Euler, TorusGeometry, TubeGeometry, Vector3,
 } from 'three'
 import { randomGenerator, StaticGeometry } from '../../rendering/staticGeometry'
-import { cabinet, chair, desk, exit, floors, parapets, radio, walls, type Box, type Triplet } from './layout'
+import { addExteriorCables, addInteriorCables } from './cables'
+import { cabinet, chair, desk, exit, exteriorPiers, floors, parapets, radio, walls, type Box, type Triplet } from './layout'
 
 const concrete = '#657782'
 const recess = '#222d33'
@@ -17,11 +18,6 @@ export function buildRoom() {
   const glow = new StaticGeometry()
   const random = randomGenerator(246)
   const slab = ([at, size]: Box, color = concrete) => masonry.box(at, size, color, undefined, true)
-  const cable = (points: Triplet[], radius: number, segments = 28, color = black) => {
-    const curve = new CatmullRomCurve3(points.map((p) => new Vector3(...p)))
-    props.add(new TubeGeometry(curve, segments, radius, 5), [0, 0, 0], color)
-  }
-
   for (const { minX, maxX, minZ, maxZ } of floors) {
     slab([[(minX + maxX) / 2, -0.61, (minZ + maxZ) / 2], [maxX - minX, 1.14, maxZ - minZ]], '#414d54')
     for (let x = minX; x < maxX; x += 1.5) {
@@ -95,7 +91,11 @@ export function buildRoom() {
   props.add(new TorusGeometry(0.032, 0.008, 5, 12), [-4.615, 0.916, -0.24], '#b3976a')
 
   props.add(new CylinderGeometry(0.135, 0.15, 0.045, 14), [-5.27, 0.868, 0.14], '#65513a')
-  cable([[-5.27, 0.88, 0.14], [-5.37, 1.27, 0.12], [-5.24, 1.63, 0.03], [-4.96, 1.58, -0.09]], 0.026, 10, '#786445')
+  const lampArm = new CatmullRomCurve3([
+    new Vector3(-5.27, 0.88, 0.14), new Vector3(-5.37, 1.27, 0.12),
+    new Vector3(-5.24, 1.63, 0.03), new Vector3(-4.96, 1.58, -0.09),
+  ])
+  props.add(new TubeGeometry(lampArm, 10, 0.026, 5), [0, 0, 0], '#786445')
   props.add(new CylinderGeometry(0.08, 0.198, 0.17, 16, 1, true), [-4.94, 1.55, -0.10], '#594a37', [0, 0, 0.34])
   glow.add(new CylinderGeometry(0.169, 0.169, 0.025, 16), [-4.914, 1.47, -0.10], '#ffd69a', [0, 0, 0.34])
 
@@ -125,19 +125,7 @@ export function buildRoom() {
   }
   props.box([ex, 2.57, ez - 0.2], [2.32, 0.16, 0.21], steel)
 
-  for (let i = 0; i < 5; i++) {
-    const offset = i * 0.062
-    cable([[-6.35, 0.036, 3.96 + offset], [-3.07, 0.036, 3.86 + offset],
-      [-2.58 - offset, 0.036, 2.8], [-2.56 - offset, 0.036, 0.66],
-      [-1.56, 0.036, -0.24 - offset], [1.85, 0.036, -0.43 - offset],
-      [3.55 + offset, 0.036, 0.45], [5.62, 0.036, 1.8 + offset],
-      [5.70, 0.92, 1.91 + offset], [6.16, 0.94, 1.99 + offset], [6.68, -1.6, 2.29 + offset]],
-      0.026, 56, i % 2 ? '#273035' : '#161d21')
-  }
-  for (let i = 0; i < 3; i++) {
-    cable([[-5.53, 4.1, -3.42 + i * 0.19], [-5.42, 2.1, -2.86 + i * 0.19],
-      [-5.48, 0.2, -1.52 + i * 0.19], [-5.25, 0.035, 0.35 + i * 0.07]], 0.029, 23)
-  }
+  addInteriorCables(props)
   return { masonry: masonry.finish(), props: props.finish(), glow: glow.finish() }
 }
 
@@ -146,13 +134,7 @@ export const staircase = { x: 11.7, z: -8.2, radius: 3.35 }
 export function buildExterior() {
   const concreteBatch = new StaticGeometry()
   const wires = new StaticGeometry()
-  const piers = [
-    [-9.6, -10.5, 3.35, 3.0], [3.5, -14.7, 2.55, 3.25],
-    [16.4, -14.0, 3.2, 4.0], [23, -2.8, 4.1, 4.8],
-    [-22.5, -32, 6, 6], [-10.5, -38, 3.6, 4.5], [18, -43, 5.3, 6],
-    [29.5, -51, 7.5, 7.5], [45, -27, 5.2, 7.4],
-  ]
-  for (const [x, z, width, depth] of piers) {
+  for (const [x, z, width, depth] of exteriorPiers) {
     for (let y = -26; y <= 32; y += 5.8) {
       concreteBatch.box([x, y, z], [width, 5.73, depth], '#4f6471', undefined, true)
       concreteBatch.box([x - width * 0.3, y, z + depth * 0.52], [width * 0.17, 5.78, 0.22], '#6c8189', undefined, true)
@@ -178,17 +160,6 @@ export function buildExterior() {
   concreteBatch.box([8.24, -1.55, -5.35], [3.5, 0.52, 2.6], '#758992', undefined, true)
   concreteBatch.box([12.7, 7.53, -11.47], [3.6, 0.61, 2.2], '#758992', undefined, true)
 
-  for (let i = 0; i < 4; i++) {
-    const o = i * 0.21
-    const curves: Triplet[][] = [
-      [[-5.7 + o, 9, -8.5], [-2.5 + o, 2.7, -9.5], [2.9 + o, -0.55, -11.7], [7.5 + o, 3.3, -12.8], [9 + o, 9.5, -13.8]],
-      [[5.9, 1.25 + o, 1.98 + o], [8.2, -5.4 + o, 0.76], [14.5, -7.8 + o, -1.7], [20.3, -0.8 + o, -3.6], [22.6, 9 + o, -4.2]],
-      [[-13.2, 8 + o, -22], [-5.2, -1.4 + o, -24.5], [4.5, -4.9 + o, -27.5], [12, 4.5 + o, -31]],
-    ]
-    for (const points of curves) {
-      const path = new CatmullRomCurve3(points.map((p) => new Vector3(...p)))
-      wires.add(new TubeGeometry(path, 32, 0.056, 5), [0, 0, 0], '#27343d')
-    }
-  }
+  addExteriorCables(wires)
   return { concrete: concreteBatch.finish(), wires: wires.finish() }
 }

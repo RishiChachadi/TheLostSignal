@@ -55,4 +55,27 @@ describe('Receiver traversal', () => {
     expect(diagonal).toEqual(spawn)
     expect(diagonal).not.toBe(spawn)
   })
+
+  it('walks and strafes along the latest yaw independently of pitch', () => {
+    const player = { x: 0, z: -2, yaw: -Math.PI / 2, pitch: 0 }
+    const pitched = { ...player }
+    look(player, -Math.PI / (2 * 0.0024), 0, 1)
+    look(pitched, -Math.PI / (2 * 0.0024), -550, 1)
+    walk(player, 1, 1, 0.08)
+    walk(pitched, 1, 1, 0.08)
+    const axisDistance = 2.6 * 0.08 / Math.sqrt(2)
+    expect(player.x).toBeCloseTo(axisDistance)
+    expect(player.z).toBeCloseTo(-2 - axisDistance)
+    expect(pitched.x).toBe(player.x)
+    expect(pitched.z).toBe(player.z)
+    expect(pitched.pitch).toBeCloseTo(1.32)
+  })
+
+  it('preserves the latest look angles when movement is blocked', () => {
+    const player = { x: 5.47, z: -2, yaw: 0, pitch: 0 }
+    look(player, 0, 220, 1)
+    const looking = { ...player }
+    walk(player, 1, 0, 0.08)
+    expect(player).toEqual(looking)
+  })
 })

@@ -28,14 +28,14 @@ Coordinates are in metres. Origin is the center of the main slab on its surface.
 | Chair | (−3.52, 0.47, −0.24) | Faces the desk |
 | Archive cabinet | (−0.22, 1.03, 3.87) | Faces north |
 | Sealed exit | (3.25, 1.29, 4.31) | Faces north |
-| Floor cables | Along the corridor, around the L wall, and over the eastern parapet | Render geometry. Walk across floor bundles |
+| Floor cables | From (−5.44, 0.019, −0.57) below the desk, around the L partition, to (5.52, 0.019, 1.65) | Five lanes feed into a deck service box. The exterior run starts below the parapet |
 | Nearest exterior piers | X/Z (−9.6, −10.5), (3.5, −14.7), (16.4, −14), (23, −2.8) | Segmented columns approximately 64 m high |
 | Suspended spiral stair | Axis X 11.7, Z −8.2 | 3.35 m tread-center radius. Runs from roughly Y −11 to 11 |
 | Ringed planet | (−7, 14, −137) | 20 m sphere radius and 40 m outer ring radius for the visual placeholder |
 
 ## Graphics settings
 
-Low caps DPR at 0.85, Standard at 1, and High at 1.4. Each also respects native DPR and adapts to a drawing-buffer budget of roughly 1.85 million pixels on large windows. A higher setting may produce the same resolution on a low-DPR display. The optional debug overlay reports player position, viewing angles, draw calls, triangles, and effective DPR. It updates four times per second.
+Low caps DPR at 0.85, Standard at 1, and High at 1.4. Each also respects native DPR and adapts to a drawing-buffer budget of roughly 1.85 million pixels on large windows. A higher setting may produce the same resolution on a low-DPR display. The optional debug overlay reports the rendered camera’s position and viewing angles, draw calls, triangles, and effective DPR. It updates four times per second.
 
 ## Hardware benchmark checklist
 
@@ -50,3 +50,9 @@ Low caps DPR at 0.85, Standard at 1, and High at 1.4. Each also respects native 
 The production HTML, CSS, JavaScript, and favicon total about 322 kB after gzip estimates. Chrome 157 rendered the Low profile at 0.85 DPR using ANGLE with SwiftShader. Two views at a 960 × 600 viewport submitted 7 and 20 draw calls and roughly 16,000 and 20,900 triangles. These are view samples, and the integrated-GPU frame-time benchmark is pending.
 
 TypeScript, 16 Vitest checks, the Vite production build, and four Playwright smoke tests passed. The browser suite used the production preview and covered pointer lock, resize, pause and resume, reset, settings persistence, all three inspections, touch input, and WebGL context recovery. The pointer-lock smoke test recorded no browser console warnings or errors.
+
+## Milestone 01.1 verification
+
+TypeScript, 20 Vitest checks, the production build, and five Playwright tests passed. Browser input tests turned the rendered camera while walking, while strafing along a wall under pointer lock, and while moving with the touch thumbstick. Each of the three inspection prompts and placeholder messages was verified before and after a pause and resume.
+
+At spawn with the same 960 × 600 viewport and Low profile, Chrome with SwiftShader submitted 19,360 triangles across 20 draw calls, down from 20,902 triangles across 20 calls. The cable meshes and mounts use 5,788 triangles in total and share the existing prop and exterior cable batches. No frame-time measurement was taken.

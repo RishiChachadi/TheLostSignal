@@ -29,6 +29,20 @@ Open the localhost URL printed by Vite, usually `http://localhost:5173`. Install
 
 Settings include look sensitivity, resolution quality, and a debug overlay. Losing pointer lock or leaving the active tab pauses movement. If mouse capture fails, choose **Continue with drag look** and move with the keyboard.
 
+### Ubuntu touchpad look
+
+If look stops only while using movement keys with the built-in touchpad, check GNOME’s **Disable While Typing** setting. Ubuntu can suppress touchpad motion at the input-driver level while the internal keyboard is in use, even with pointer lock active. An external mouse bypasses this touchpad setting. [libinput palm detection](https://wayland.freedesktop.org/libinput/doc/latest/palm-detection.html#disable-while-typing)
+
+```sh
+gsettings get org.gnome.desktop.peripherals.touchpad disable-while-typing
+```
+
+To turn it off for your GNOME session, set the value to `false`. This preference applies to all apps. Set it back to `true` to restore disable-while-typing.
+
+```sh
+gsettings set org.gnome.desktop.peripherals.touchpad disable-while-typing false
+```
+
 ## Verify
 
 ```sh

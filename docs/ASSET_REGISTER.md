@@ -7,7 +7,8 @@
 | `concept-art/02-hero-view.png` | Original file supplied in the repository | Primary visual reference. No runtime use |
 | `concept-art/03-reverse-view.png` | Original file supplied in the repository | Secondary architectural reference. No runtime use |
 | `concept-art/04-floor-plan.png` | Original file supplied in the repository | Primary layout reference. No runtime use |
-| Station, props, piers, cables, and stair | Original procedural geometry in `src/game/worlds/receiver/buildRoom.ts` | Runtime meshes generated from code |
+| Station, props, piers, and stair | Original procedural geometry in `src/game/worlds/receiver/buildRoom.ts` | Runtime meshes generated from code |
+| Receiver leads and cable bundles | Original procedural curves in `src/game/worlds/receiver/cables.ts` | Static tube geometry and mounts merged into the existing mesh batches |
 | Concrete map | Seeded texture in `src/game/worlds/receiver/Receiver.tsx` | Runtime texture generated in memory |
 | Sky, stars, planet and rings | Original procedural geometry and shaders in `src/game/rendering/Vista.tsx` | Runtime backdrop |
 | Signal favicon | Original waveform drawn for this milestone in `public/signal.png` | Local 64 × 64 PNG |

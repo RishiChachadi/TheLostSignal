@@ -87,7 +87,7 @@ export function App() {
           )}
           {game.settings.debug && game.debug && (
             <div className="debug" data-testid="diagnostics">
-              X {game.debug.x.toFixed(2)} · Z {game.debug.z.toFixed(2)}<br />
+              X {game.debug.x.toFixed(2)} · Z {game.debug.z.toFixed(2)} · Y {game.debug.y.toFixed(2)}<br />
               Yaw {game.debug.yaw.toFixed(2)} · Pitch {game.debug.pitch.toFixed(2)}<br />
               {game.debug.calls} draw calls · {game.debug.triangles.toLocaleString('en-US')} triangles · DPR {game.debug.dpr.toFixed(2)}
             </div>

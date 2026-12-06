@@ -19,3 +19,9 @@ The staircase is shifted northeast of the slab so it reads from the entry previe
 ## Next gate
 
 Milestone 02 should validate the Receiver on the target integrated GPU, then turn its placeholder into one clear tuning interaction connected to one memory and one authored environmental change. The hardware trace and a first-time visitor playtest should inform the final art pass.
+
+## Milestone 01.1
+
+The original build accepted simultaneous keyboard and mouse events under Chrome pointer lock and supported two active touch pointers. Ubuntu GNOME reported `disable-while-typing=true` on the development laptop. That setting can suppress motion from the paired touchpad before browser input dispatch. The README records the system preference and how to change it. [libinput palm detection](https://wayland.freedesktop.org/libinput/doc/latest/palm-detection.html#disable-while-typing)
+
+The floor bundle follows the reverse view’s sweep around the partition and ends in capped service boxes. Receiver leads feed the box below the desk. The east run emerges at the outside face of the slab below the parapet, while the hero view’s suspended arcs terminate at pier brackets. The sag curves and low-profile floor routes are static geometry in the existing batches.
