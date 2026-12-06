@@ -1,13 +1,19 @@
 import { useEffect, useMemo } from 'react'
 import {
-  AdditiveBlending, BackSide, Color, DataTexture, DoubleSide, LinearFilter, RGBAFormat, RingGeometry,
-  SRGBColorSpace, Vector3,
+  AdditiveBlending, BackSide, Color, DataTexture, DoubleSide, Euler, LinearFilter, RGBAFormat,
+  RingGeometry, SRGBColorSpace, Vector3,
 } from 'three'
 import { randomGenerator } from './staticGeometry'
 
-const gradientTop = new Color('#151e27')
-const gradientBase = new Color('#3c4e5b')
-const gradientLight = new Color('#7696a9')
+const skyTop = new Color('#18232d')
+const skyBase = new Color('#516a7c')
+const skyLight = new Color('#9db7c4')
+const planetCenter = new Vector3(-8, 29, -233)
+const planetRadius = 34
+const rotation = new Euler(1.23, -0.052, -0.29)
+const ringAxis = new Vector3(0, 0, 1).applyEuler(rotation)
+const sunlight = new Vector3(0.58, 0.77, 0.28).normalize()
+
 const skyVertex = /* glsl */ `
   varying vec3 vDirection;
   void main() {
@@ -22,65 +28,121 @@ const skyFragment = /* glsl */ `
   varying vec3 vDirection;
   void main() {
     vec3 direction = normalize(vDirection);
-    float horizon = exp(-abs(direction.y + 0.12) * 2.2);
-    float aperture = pow(max(dot(direction, normalize(vec3(-0.04, 0.05, -1.0))), 0.0), 5.0);
-    vec3 color = mix(upper, base, horizon);
-    color = mix(color, light, aperture * horizon * 0.82);
+    float horizon = exp(-abs(direction.y + 0.10) * 1.95);
+    float lightwell = pow(max(dot(direction, normalize(vec3(0.56, 0.31, -1.0))), 0.0), 8.0);
+    float coolBounce = pow(max(dot(direction, normalize(vec3(-0.23, -0.21, -1.0))), 0.0), 4.0);
+    vec3 color = mix(upper, base, horizon * 0.88);
+    color = mix(color, light, lightwell * 0.62 + coolBounce * 0.20);
     gl_FragColor = vec4(color, 1.0);
+    #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `
 const planetVertex = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vWorld;
-  varying float vLatitude;
+  varying vec2 vUv;
   void main() {
     vec4 world = modelMatrix * vec4(position, 1.0);
     vWorld = world.xyz;
     vNormal = mat3(modelMatrix) * normal;
-    vLatitude = normal.y;
+    vUv = uv;
     gl_Position = projectionMatrix * viewMatrix * world;
   }
 `
 const planetFragment = /* glsl */ `
-  varying vec3 vNormal;
-  varying vec3 vWorld;
-  varying float vLatitude;
+  uniform sampler2D terrain;
+  uniform vec3 planet;
+  uniform vec3 sun;
+  uniform vec3 axis;
   uniform vec3 dark;
   uniform vec3 day;
   uniform vec3 rim;
+  varying vec3 vNormal;
+  varying vec3 vWorld;
+  varying vec2 vUv;
   void main() {
     vec3 normal = normalize(vNormal);
-    float sunlight = dot(normal, normalize(vec3(-0.85, 0.67, 0.17)));
-    float lit = smoothstep(-0.28, 0.94, sunlight);
-    float bands = 0.88 + 0.09 * sin(vLatitude * 29.0) + 0.04 * sin(vLatitude * 62.0);
-    float limb = pow(1.0 - max(dot(normal, normalize(cameraPosition - vWorld)), 0.0), 4.4);
-    gl_FragColor = vec4(mix(dark, day, lit * bands) + rim * limb * (0.23 + lit * 0.72), 1.0);
+    float sunDot = dot(normal, sun);
+    float dayAmount = smoothstep(-0.19, 0.87, sunDot);
+    float facing = max(dot(normal, normalize(cameraPosition - vWorld)), 0.0);
+    float limb = pow(1.0 - facing, 5.8);
+    vec3 local = vWorld - planet;
+    float travel = -dot(local, axis) / dot(sun, axis);
+    float ringRadius = length(local + sun * max(0.0, travel));
+    float shadow = smoothstep(42.0, 49.0, ringRadius) * (1.0 - smoothstep(64.0, 74.0, ringRadius))
+      * smoothstep(0.0, 4.0, travel);
+    float bands = texture2D(terrain, vUv).r;
+    vec3 color = mix(dark, day * (0.68 + bands * 0.43), dayAmount * (1.0 - shadow * 0.40));
+    color += rim * limb * (0.10 + 0.63 * smoothstep(-0.3, 0.68, sunDot));
+    gl_FragColor = vec4(color, 1.0);
+    #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `
 
+const ringFragment = /* glsl */ `
+  uniform sampler2D bands;
+  uniform vec3 planet;
+  uniform vec3 sun;
+  uniform float radius;
+  varying vec3 vWorld;
+  varying vec2 vUv;
+  void main() {
+    vec4 ring = texture2D(bands, vUv);
+    vec3 local = vWorld - planet;
+    float along = -dot(local, sun);
+    float proximity = length(local + sun * max(0.0, along));
+    float umbra = 1.0 - smoothstep(radius - 3.0, radius + 4.0, proximity);
+    gl_FragColor = vec4(ring.rgb * (1.0 - umbra * 0.66), ring.a * (1.0 - umbra * 0.38));
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`
+
+function terrainMap() {
+  const width = 256
+  const height = 128
+  const pixels = new Uint8Array(width * height * 4)
+  for (let y = 0; y < height; y++) {
+    const lat = y / (height - 1)
+    for (let x = 0; x < width; x++) {
+      const longitude = (x / width) * Math.PI * 2
+      const distortion = Math.sin(longitude * 4 + lat * 32) * 0.012
+        + Math.cos(longitude * 9 - lat * 17) * 0.005
+      const cloud = 143 + 35 * Math.sin((lat + distortion) * 51)
+        + 20 * Math.cos((lat + distortion * 1.6) * 111) + 21 * Math.sin(lat * 15)
+        + 13 * Math.sin(longitude * 14 + lat * 25)
+      pixels.set([cloud, cloud, cloud, 255], (y * width + x) * 4)
+    }
+  }
+  const texture = new DataTexture(pixels, width, height, RGBAFormat)
+  texture.minFilter = texture.magFilter = LinearFilter
+  texture.needsUpdate = true
+  return texture
+}
+
 function makeRings() {
-  const inner = 43
-  const outer = 73
-  const geometry = new RingGeometry(inner, outer, 128)
+  const inner = 42
+  const outer = 76
+  const geometry = new RingGeometry(inner, outer, 100)
   const positions = geometry.getAttribute('position')
   const uv = geometry.getAttribute('uv')
   for (let i = 0; i < positions.count; i++) {
     const radius = Math.hypot(positions.getX(i), positions.getY(i))
     uv.setXY(i, (radius - inner) / (outer - inner), 0.5)
   }
-  const width = 128
+  const width = 160
   const random = randomGenerator(366)
   const pixels = new Uint8Array(width * 4)
   for (let i = 0; i < width; i++) {
     const t = i / (width - 1)
-    const envelope = Math.min(1, t * 13, (1 - t) * 9)
-    const gaps = (t > 0.375 && t < 0.42) || (t > 0.712 && t < 0.755)
-    const streak = Math.sin(t * 42) * 0.075 + Math.sin(t * 147) * 0.043
-    const opacity = gaps ? 0.028 : 0.28 + streak + random() * 0.055
-    const tone = (t < 0.4 ? 155 : 194) + streak * 75
-    pixels.set([tone * 0.87, tone * 0.95, tone, 255 * opacity * envelope], i * 4)
+    const edges = Math.min(1, t * 7, (1 - t) * 9)
+    const gap = Math.exp(-Math.pow((t - 0.63) * 33, 2)) * 0.73
+    const filaments = Math.sin(t * 74) * 0.072 + Math.sin(t * 190) * 0.035
+    const opacity = Math.max(0, (0.19 + filaments + random() * 0.043) * edges * (1 - gap))
+    const tone = 152 + t * 30 + filaments * 120
+    pixels.set([tone * 0.88, tone * 0.96, tone, 255 * opacity], i * 4)
   }
   const texture = new DataTexture(pixels, width, 1, RGBAFormat)
   texture.colorSpace = SRGBColorSpace
@@ -91,14 +153,16 @@ function makeRings() {
 
 export function Vista() {
   const rings = useMemo(makeRings, [])
+  const terrain = useMemo(terrainMap, [])
   useEffect(() => () => {
+    terrain.dispose()
     rings.geometry.dispose()
     rings.texture.dispose()
-  }, [rings])
+  }, [rings, terrain])
   const stars = useMemo(() => {
     const random = randomGenerator(12347)
     const positions = []
-    for (let i = 0; i < 395; i++) {
+    for (let i = 0; i < 265; i++) {
       const azimuth = random() * Math.PI * 2
       const height = random() * 1.65 - 0.8
       const radius = Math.sqrt(1 - height * height) * 325
@@ -112,30 +176,34 @@ export function Vista() {
         <sphereGeometry args={[355, 20, 12]} />
         <shaderMaterial
           side={BackSide} depthWrite={false} vertexShader={skyVertex} fragmentShader={skyFragment}
-          uniforms={{ upper: { value: gradientTop }, base: { value: gradientBase }, light: { value: gradientLight } }}
+          uniforms={{ upper: { value: skyTop }, base: { value: skyBase }, light: { value: skyLight } }}
         />
       </mesh>
       <points renderOrder={-1}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[stars, 3]} />
         </bufferGeometry>
-        <pointsMaterial color="#b1bcc1" size={0.67} opacity={0.39} transparent fog={false}
+        <pointsMaterial color="#a6b5bd" size={0.55} opacity={0.32} transparent fog={false}
           depthWrite={false} blending={AdditiveBlending} />
       </points>
-      <group position={[-12, 24, -227]}>
-        <mesh rotation={[0.23, -0.16, -0.31]}>
-          <sphereGeometry args={[35, 48, 32]} />
+      <group position={planetCenter}>
+        <mesh rotation={[0.21, -0.24, -0.29]}>
+          <sphereGeometry args={[planetRadius, 48, 32]} />
           <shaderMaterial vertexShader={planetVertex} fragmentShader={planetFragment}
             uniforms={{
-              dark: { value: new Color('#384b57') },
-              day: { value: new Color('#839ca8') },
-              rim: { value: new Color('#8faab9') },
+              planet: { value: planetCenter }, sun: { value: sunlight }, axis: { value: ringAxis }, terrain: { value: terrain },
+              dark: { value: new Color('#314856') }, day: { value: new Color('#728ea4') }, rim: { value: new Color('#a8c3d3') },
             }}
           />
         </mesh>
-        <mesh geometry={rings.geometry} rotation={[1.28, -0.069, -0.27]}>
-          <meshBasicMaterial map={rings.texture} side={DoubleSide} transparent fog={false}
-            depthWrite={false} forceSinglePass />
+        <mesh geometry={rings.geometry} rotation={rotation}>
+          <shaderMaterial vertexShader={planetVertex} fragmentShader={ringFragment}
+            side={DoubleSide} transparent depthWrite={false} forceSinglePass
+            uniforms={{
+              bands: { value: rings.texture }, planet: { value: planetCenter }, sun: { value: sunlight },
+              radius: { value: planetRadius },
+            }}
+          />
         </mesh>
       </group>
     </>

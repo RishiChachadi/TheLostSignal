@@ -7,7 +7,7 @@ import { chromium } from '@playwright/test'
 const [label, ...requested] = process.argv.slice(2)
 const milestone = process.env.RECEIVER_MILESTONE ?? '03'
 const views = ['workstation', 'vista', 'entrance', 'exit']
-const extras = ['receiver', 'planet', 'warm', 'threshold']
+const extras = ['receiver', 'planet', 'warm', 'threshold', 'traversal']
 if (!['02', '03'].includes(milestone) || !['baseline', 'materials', 'atmosphere', 'final'].includes(label)
     || requested.some((view) => ![...views, ...extras].includes(view))) {
   throw new Error('Run from the project root: node scripts/receiver-capture/capture.mjs baseline|materials|atmosphere|final [views...]')
@@ -21,6 +21,10 @@ const metricsOnly = process.env.RECEIVER_METRICS_ONLY === '1'
 const preset = process.env.RECEIVER_QUALITY ?? 'low'
 const quality = { low: 'low', medium: 'standard', high: 'high' }[preset]
 if (!quality) throw new Error('RECEIVER_QUALITY must be low, medium, or high.')
+const traversalSeconds = Number(process.env.RECEIVER_TRAVERSAL_SECONDS ?? 180)
+if (!Number.isFinite(traversalSeconds) || traversalSeconds < 2 || traversalSeconds > 600) {
+  throw new Error('RECEIVER_TRAVERSAL_SECONDS must be between 2 and 600.')
+}
 const graphicsArgs = nativeGl ? ['--enable-gpu', '--use-gl=angle', '--use-angle=gl']
   : softwareGl ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []
 let server
@@ -54,10 +58,11 @@ try {
     if (['error', 'warning'].includes(message.type())) errors.push(message.text())
   })
   for (const view of requested.length ? requested : views) {
-    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/${entry}?view=${view}&quality=${quality}`)
-    await page.waitForFunction(() => window.captureResult !== undefined, undefined, { timeout: 90000 })
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/${entry}?view=${view}&quality=${quality}&seconds=${traversalSeconds}`)
+    await page.waitForFunction(() => window.captureResult !== undefined, undefined,
+      { timeout: view === 'traversal' ? traversalSeconds * 1000 + 45000 : 90000 })
     results.views[view] = await page.evaluate(() => window.captureResult)
-    if (!metricsOnly) await page.screenshot({ path: join(output, `${view}${suffix}.png`), scale: 'css' })
+    if (!metricsOnly && view !== 'traversal') await page.screenshot({ path: join(output, `${view}${suffix}.png`), scale: 'css' })
     console.log(view, results.views[view])
     if (errors.length) throw new Error(errors.join('\n'))
     await writeFile(measurementFile, JSON.stringify(results, null, 2) + '\n')

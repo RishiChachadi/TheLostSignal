@@ -3,6 +3,7 @@ import { useEffect, useRef, type RefObject } from 'react'
 import { PerspectiveCamera, Ray } from 'three'
 import { findInspectable, inspectables, occluders, type Inspectable } from '../interactions/inspect'
 import { previewPosition, previewTarget } from '../rendering/Vista'
+import { receiverRenderConfig } from '../rendering/receiverRenderConfig'
 import { EYE_HEIGHT } from '../worlds/receiver/layout'
 import { Receiver } from '../worlds/receiver/Receiver'
 import type { Quality } from '../state/settings'
@@ -120,7 +121,7 @@ export function WorldCanvas({ canvas, onReady, onFailure, dpr, quality, hidden, 
   return (
     <Canvas
       dpr={dpr}
-      gl={{ antialias: false, powerPreference: 'low-power', alpha: false, stencil: false }}
+      gl={receiverRenderConfig}
       camera={{ near: 0.07, far: 390, fov: 58 }}
       frameloop={hidden ? 'never' : view.playing ? 'always' : 'demand'}
     >

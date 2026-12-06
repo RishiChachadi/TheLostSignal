@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { receiverRenderConfig } from '../../src/game/rendering/receiverRenderConfig'
 import { renderScale, type Quality } from '../../src/game/state/settings'
 import { Receiver } from '../../src/game/worlds/receiver/Receiver'
-import type { Triplet } from '../../src/game/worlds/receiver/layout'
+import { EYE_HEIGHT, type Triplet } from '../../src/game/worlds/receiver/layout'
+import { createTraversal } from './traversal'
 
 const poses: Record<string, { eye: Triplet; target: Triplet }> = {
   workstation: { eye: [-2.55, 1.70, 1.27], target: [-4.83, 1.03, -0.88] },
@@ -19,28 +21,68 @@ const query = new URLSearchParams(location.search)
 const pose = poses[query.get('view') ?? ''] ?? poses.vista
 const qualityParam = query.get('quality')
 const quality: Quality = qualityParam === 'high' || qualityParam === 'standard' ? qualityParam : 'low'
+const traversalSeconds = query.get('view') === 'traversal' ? Number(query.get('seconds')) || 180 : 0
+
+function percentile(values: number[], proportion: number) {
+  const ordered = values.slice().sort((a, b) => a - b)
+  if (proportion === 0.5 && ordered.length % 2 === 0) return (ordered[ordered.length / 2 - 1] + ordered[ordered.length / 2]) / 2
+  return ordered[Math.ceil(ordered.length * proportion) - 1]
+}
 
 function Capture() {
   const camera = useThree((state) => state.camera)
-  const sample = useRef({ count: 0, previous: 0, intervals: [] as number[] })
+  const route = useRef(createTraversal()).current
+  const sample = useRef({
+    count: 0, previous: 0, start: 0, elapsed: 0, calls: 0, triangles: 0,
+    intervals: [] as number[], minutes: [] as number[][],
+  })
   useLayoutEffect(() => {
-    camera.position.set(...pose.eye)
-    camera.lookAt(...pose.target)
-  }, [camera])
-  useFrame(({ gl, scene, camera: activeCamera, setFrameloop }) => {
-    gl.render(scene, activeCamera)
+    if (traversalSeconds) {
+      camera.position.set(route.player.x, EYE_HEIGHT, route.player.z)
+      camera.rotation.set(0, route.player.yaw, 0, 'YXZ')
+    } else {
+      camera.position.set(...pose.eye)
+      camera.lookAt(...pose.target)
+    }
+  }, [camera, route])
+  useFrame(({ gl, scene, camera: activeCamera, setFrameloop }, delta) => {
     const stats = sample.current
+    if (traversalSeconds && stats.count >= 20) {
+      route.step(delta)
+      activeCamera.position.set(route.player.x, EYE_HEIGHT, route.player.z)
+      activeCamera.rotation.set(route.player.pitch, route.player.yaw, 0, 'YXZ')
+    }
+    gl.render(scene, activeCamera)
     const now = performance.now()
-    if (++stats.count > 20) stats.intervals.push(now - stats.previous)
+    if (++stats.count === 20) stats.start = now
+    if (stats.count > 20) {
+      const interval = now - stats.previous
+      stats.elapsed = now - stats.start
+      stats.intervals.push(interval)
+      const minute = Math.floor((stats.previous - stats.start) / 60000)
+      const minuteIntervals = stats.minutes[minute] ??= []
+      minuteIntervals.push(interval)
+      stats.calls = Math.max(stats.calls, gl.info.render.calls)
+      stats.triangles = Math.max(stats.triangles, gl.info.render.triangles)
+    }
     stats.previous = now
-    if (stats.intervals.length !== 48) return
-    const sorted = stats.intervals.slice().sort((a, b) => a - b)
+    if (traversalSeconds ? stats.elapsed < traversalSeconds * 1000 : stats.intervals.length < 48) return
+    const { intervals } = stats
     const context = gl.getContext()
     const extension = context.getExtension('WEBGL_debug_renderer_info')
-    const frames = gl.info.render
     Object.assign(window, { captureResult: {
-      calls: frames.calls, triangles: frames.triangles, dpr: gl.getPixelRatio(),
-      medianMs: (sorted[23] + sorted[24]) / 2, p95Ms: sorted[45],
+      calls: stats.calls, triangles: stats.triangles, dpr: gl.getPixelRatio(),
+      buffer: [context.drawingBufferWidth, context.drawingBufferHeight],
+      medianMs: percentile(intervals, 0.5), p95Ms: percentile(intervals, 0.95),
+      ...(traversalSeconds ? {
+        traversal: {
+          ...route.result(), seconds: stats.elapsed / 1000, frames: intervals.length,
+          over33Ms: intervals.filter((ms) => ms > 1000 / 30).length, longestMs: Math.max(...intervals),
+          minutes: stats.minutes.map((values) => ({
+            frames: values.length, medianMs: percentile(values, 0.5), p95Ms: percentile(values, 0.95),
+          })),
+        },
+      } : {}),
       renderer: extension ? context.getParameter(extension.UNMASKED_RENDERER_WEBGL) : context.getParameter(context.RENDERER),
     } })
     setFrameloop('never')
@@ -50,7 +92,7 @@ function Capture() {
 
 createRoot(document.getElementById('root')!).render(
   <Canvas dpr={renderScale(quality, devicePixelRatio, innerWidth, innerHeight)}
-    gl={{ antialias: false, powerPreference: 'low-power', alpha: false, stencil: false }}
+    gl={receiverRenderConfig}
     camera={{ near: 0.07, far: 390, fov: pose === poses.threshold ? 64 : 58 }}>
     <Receiver quality={quality} />
     <Capture />

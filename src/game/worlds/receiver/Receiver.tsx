@@ -3,6 +3,7 @@ import { MeshLambertMaterial, MeshPhongMaterial, Object3D, Vector2 } from 'three
 import { Vista } from '../../rendering/Vista'
 import type { Quality } from '../../state/settings'
 import { buildRoom } from './buildRoom'
+import { CanyonHaze } from './CanyonHaze'
 import { CathodeScreen } from './CathodeScreen'
 import { ContactShadows } from './ContactShadows'
 import { buildExterior } from './exterior'
@@ -23,7 +24,7 @@ export function Receiver({ quality }: { quality: Quality }) {
   }), [concrete])
   const lampTarget = useMemo(() => {
     const target = new Object3D()
-    target.position.set(-4.90, 0.77, -0.59)
+    target.position.set(-4.79, 0.79, -0.62)
     return target
   }, [])
   useEffect(() => () => {
@@ -36,13 +37,14 @@ export function Receiver({ quality }: { quality: Quality }) {
   }, [room, exterior, concrete, castConcrete, detailedConcrete, wood, enamel, fabric, paving])
   return (
     <>
-      <fog attach="fog" args={['#576c7b', 19, 128]} />
-      <hemisphereLight args={['#d1dfe7', '#89969a', 1.44]} />
-      <directionalLight color="#caddea" intensity={1.34} position={[11, 18, 7]} />
+      <fogExp2 attach="fog" args={['#698496', quality === 'low' ? 0.0149 : 0.0163]} />
+      <hemisphereLight args={['#c8d3dc', '#8c8379', 1.22]} />
+      <directionalLight color="#c6dfef" intensity={2.07} position={[9, 21, 2]} />
       <primitive object={lampTarget} />
-      <spotLight color="#ffd09a" intensity={16.1} distance={3.5} decay={2} angle={0.88}
-        penumbra={0.75} position={[-4.879, 1.475, -0.105]} target={lampTarget} />
+      <spotLight color="#ffd5a1" intensity={15.8} distance={3.5} decay={2} angle={0.80}
+        penumbra={0.80} position={[-4.879, 1.475, -0.105]} target={lampTarget} />
       <Vista />
+      {quality !== 'low' && <CanyonHaze />}
       <mesh geometry={room.masonry} material={quality === 'low' ? castConcrete : detailedConcrete} />
       <mesh geometry={room.paving}>
         <meshLambertMaterial vertexColors map={paving} />
