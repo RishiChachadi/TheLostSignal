@@ -8,7 +8,7 @@ const concrete = '#78838a'
 const trim = '#555f62'
 const bulkhead = '#46545a'
 
-function addStructure(masonry: StaticGeometry, metal: StaticGeometry, glow: StaticGeometry) {
+function addStructure(masonry: StaticGeometry, paving: StaticGeometry, metal: StaticGeometry, glow: StaticGeometry) {
   const random = randomGenerator(246)
   const slab = ([at, size]: Box, color = concrete) => masonry.box(at, size, color, undefined, true)
   for (const { minX, maxX, minZ, maxZ } of floors) {
@@ -17,7 +17,7 @@ function addStructure(masonry: StaticGeometry, metal: StaticGeometry, glow: Stat
       for (let z = minZ; z < maxZ; z += 1.5) {
         const width = Math.min(1.5, maxX - x)
         const depth = Math.min(1.5, maxZ - z)
-        masonry.chamferBox([x + width / 2, -0.035, z + depth / 2], [width - 0.014, 0.07, depth - 0.014], 0.008,
+        paving.chamferBox([x + width / 2, -0.035, z + depth / 2], [width - 0.014, 0.07, depth - 0.014], 0.008,
           ['#859094', '#7c888e', '#899396', '#78888e'][Math.floor(random() * 4)], undefined, true)
       }
     }
@@ -98,17 +98,19 @@ function addExit(metal: StaticGeometry, glow: StaticGeometry) {
 
 export function buildRoom() {
   const masonry = new StaticGeometry()
+  const paving = new StaticGeometry()
   const props = new StaticGeometry()
   const wood = new StaticGeometry()
-  const metal = new StaticGeometry()
+  const metal = new StaticGeometry(true)
+  const fabric = new StaticGeometry(true)
   const glow = new StaticGeometry()
-  addStructure(masonry, metal, glow)
-  addWorkstation(props, metal, wood, glow)
+  addStructure(masonry, paving, metal, glow)
+  addWorkstation(props, metal, wood, fabric, glow)
   addCabinet(props, metal)
   addExit(metal, glow)
   addInteriorCables(props)
   return {
-    masonry: masonry.finish(), props: props.finish(), wood: wood.finish(),
-    metal: metal.finish(), glow: glow.finish(),
+    masonry: masonry.finish(), paving: paving.finish(), props: props.finish(), wood: wood.finish(),
+    metal: metal.finish(), fabric: fabric.finish(), glow: glow.finish(),
   }
 }

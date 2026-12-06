@@ -14,8 +14,10 @@ export function randomGenerator(seed: number) {
 export class StaticGeometry {
   private pieces: BufferGeometry[] = []
 
+  constructor(private readonly defaultTile = false) {}
+
   add(geometry: BufferGeometry, position: Triplet, color: string | number, rotation: Triplet = [0, 0, 0],
-    scale: Triplet = [1, 1, 1], tile = false,
+    scale: Triplet = [1, 1, 1], tile = this.defaultTile,
   ) {
     geometry.applyMatrix4(new Matrix4().compose(
       new Vector3(...position), new Quaternion().setFromEuler(new Euler(...rotation)), new Vector3(...scale),
@@ -39,12 +41,12 @@ export class StaticGeometry {
     this.pieces.push(geometry)
   }
 
-  box(position: Triplet, size: Triplet, color: string | number, rotation?: Triplet, tile = false) {
+  box(position: Triplet, size: Triplet, color: string | number, rotation?: Triplet, tile = this.defaultTile) {
     this.add(new BoxGeometry(1, 1, 1), position, color, rotation, size, tile)
   }
 
   chamferBox(position: Triplet, [width, height, depth]: Triplet, bevel: number, color: string,
-    rotation?: Triplet, tile = false,
+    rotation?: Triplet, tile = this.defaultTile,
   ) {
     const x = width / 2 - bevel
     const y = height / 2 - bevel

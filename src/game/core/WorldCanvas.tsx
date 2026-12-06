@@ -5,6 +5,7 @@ import { findInspectable, inspectables, occluders, type Inspectable } from '../i
 import { previewPosition, previewTarget } from '../rendering/Vista'
 import { EYE_HEIGHT } from '../worlds/receiver/layout'
 import { Receiver } from '../worlds/receiver/Receiver'
+import type { Quality } from '../state/settings'
 import type { Player } from './player'
 import { walk } from './player'
 import { movement, type Input } from './input'
@@ -87,6 +88,7 @@ function PlayerView({ player, input, preview, playing, debug, resetVersion, onTa
 
 interface WorldProps extends ViewProps {
   dpr: number
+  quality: Quality
   hidden: boolean
   canvas: RefObject<HTMLCanvasElement | null>
   onReady: () => void
@@ -114,7 +116,7 @@ function CanvasLifecycle({ canvas, onReady, onFailure }: Pick<WorldProps, 'canva
   return null
 }
 
-export function WorldCanvas({ canvas, onReady, onFailure, dpr, hidden, ...view }: WorldProps) {
+export function WorldCanvas({ canvas, onReady, onFailure, dpr, quality, hidden, ...view }: WorldProps) {
   return (
     <Canvas
       dpr={dpr}
@@ -123,7 +125,7 @@ export function WorldCanvas({ canvas, onReady, onFailure, dpr, hidden, ...view }
       frameloop={hidden ? 'never' : view.playing ? 'always' : 'demand'}
     >
       <CanvasLifecycle canvas={canvas} onReady={onReady} onFailure={onFailure} />
-      <Receiver />
+      <Receiver quality={quality} />
       <PlayerView {...view} />
     </Canvas>
   )

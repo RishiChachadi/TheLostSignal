@@ -37,7 +37,7 @@ export function App() {
         <div className="world">
           <GraphicsBoundary onFailure={game.onFailure}>
             <WorldCanvas
-              canvas={game.canvas} player={game.player} input={game.input} dpr={game.dpr}
+              canvas={game.canvas} player={game.player} input={game.input} dpr={game.dpr} quality={game.settings.quality}
               preview={phase === 'entry' || (phase === 'archive' && game.session.archiveReturn === 'entry')}
               playing={playing} hidden={game.hidden} debug={game.settings.debug} resetVersion={game.resetVersion}
               onReady={game.onReady} onFailure={game.onFailure}
@@ -126,10 +126,10 @@ export function App() {
                     onChange={(event) => game.setSettings({ ...game.settings, sensitivity: event.target.valueAsNumber })} />
                 </label>
                 <label className="setting">
-                  Resolution quality
+                  Graphics quality
                   <select value={game.settings.quality}
                     onChange={(event) => game.setSettings({ ...game.settings, quality: event.target.value as Quality })}>
-                    <option value="low">Low</option><option value="standard">Standard</option><option value="high">High</option>
+                    <option value="low">Low</option><option value="standard">Medium</option><option value="high">High</option>
                   </select>
                 </label>
                 <label className="check">

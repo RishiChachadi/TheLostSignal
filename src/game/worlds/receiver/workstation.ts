@@ -47,13 +47,13 @@ function addDesk(wood: StaticGeometry, metal: StaticGeometry) {
   }
 }
 
-function addChair(props: StaticGeometry, metal: StaticGeometry) {
+function addChair(props: StaticGeometry, metal: StaticGeometry, fabric: StaticGeometry) {
   const [[x, , z]] = chair
-  props.chamferBox([x, 0.465, z], [0.64, 0.146, 0.62], 0.057, leather)
-  props.chamferBox([x - 0.012, 0.505, z], [0.59, 0.079, 0.574], 0.03, '#887358')
+  fabric.chamferBox([x, 0.465, z], [0.64, 0.146, 0.62], 0.057, leather)
+  fabric.chamferBox([x - 0.012, 0.505, z], [0.59, 0.079, 0.574], 0.03, '#948066')
   const tilt: Triplet = [0, 0, -0.16]
   props.chamferBox([x + 0.242, 0.80, z], [0.14, 0.51, 0.61], 0.055, '#534938', tilt)
-  props.chamferBox([x + 0.187, 0.81, z], [0.105, 0.446, 0.54], 0.044, '#7d694d', tilt)
+  fabric.chamferBox([x + 0.187, 0.81, z], [0.105, 0.446, 0.54], 0.044, '#887858', tilt)
   pipe(props, [[x + 0.282, 0.608, z - 0.222], [x + 0.322, 0.834, z - 0.25],
     [x + 0.344, 0.987, z - 0.188], [x + 0.345, 0.994, z],
     [x + 0.344, 0.987, z + 0.188], [x + 0.322, 0.834, z + 0.25],
@@ -92,17 +92,6 @@ function addRadio(props: StaticGeometry, metal: StaticGeometry, glow: StaticGeom
       [0.041, 0.245, 0.038], 0.009, '#51483a')
   }
   props.chamferBox([front + 0.006, screenY, screenZ], [0.013, 0.242, 0.413], 0.005, '#18352f')
-  for (let col = -3; col <= 3; col++) {
-    glow.box([front + 0.013, screenY, screenZ + col * 0.049], [0.001, 0.207, 0.002], '#314b43')
-  }
-  for (const offset of [-0.076, -0.038, 0, 0.038, 0.076]) {
-    glow.box([front + 0.014, screenY + offset, screenZ], [0.001, 0.002, 0.376], '#314b43')
-  }
-  const signal: Triplet[] = Array.from({ length: 23 }, (_, i) => {
-    const t = i / 22
-    return [front + 0.017, screenY + Math.sin(t * 27) * Math.sin(t * Math.PI) * 0.064, screenZ + (t - 0.5) * 0.376]
-  })
-  pipe(glow, signal, 0.0029, '#a9cbb4', 32)
 
   const dialY = y + 0.091
   const dialZ = z + 0.252
@@ -217,9 +206,11 @@ function addDeskObjects(props: StaticGeometry, metal: StaticGeometry) {
   }
 }
 
-export function addWorkstation(props: StaticGeometry, metal: StaticGeometry, wood: StaticGeometry, glow: StaticGeometry) {
+export function addWorkstation(props: StaticGeometry, metal: StaticGeometry, wood: StaticGeometry,
+  fabric: StaticGeometry, glow: StaticGeometry,
+) {
   addDesk(wood, metal)
-  addChair(props, metal)
+  addChair(props, metal, fabric)
   addRadio(props, metal, glow)
   addLamp(metal, glow)
   addDeskObjects(props, metal)

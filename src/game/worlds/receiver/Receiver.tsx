@@ -1,79 +1,39 @@
 import { useEffect, useMemo } from 'react'
-import {
-  DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshLambertMaterial, Object3D, RepeatWrapping, RGBAFormat,
-  SRGBColorSpace,
-} from 'three'
-import { randomGenerator } from '../../rendering/staticGeometry'
+import { MeshLambertMaterial, MeshPhongMaterial, Object3D, Vector2 } from 'three'
 import { Vista } from '../../rendering/Vista'
+import type { Quality } from '../../state/settings'
 import { buildRoom } from './buildRoom'
+import { CathodeScreen } from './CathodeScreen'
+import { ContactShadows } from './ContactShadows'
 import { buildExterior } from './exterior'
+import { makeConcreteMaps, makePropMap } from './materialMaps'
 
-function noiseLattice(width: number, height: number, random: () => number) {
-  const grid = Array.from({ length: width * height }, random)
-  const value = (x: number, y: number) => grid[(y % height) * width + x % width]
-  return (u: number, v: number) => {
-    const x = Math.floor(u * width)
-    const y = Math.floor(v * height)
-    const fx = u * width - x
-    const fy = v * height - y
-    const a = value(x, y) * (1 - fx) + value(x + 1, y) * fx
-    const b = value(x, y + 1) * (1 - fx) + value(x + 1, y + 1) * fx
-    return a * (1 - fy) + b * fy
-  }
-}
-
-function surfaceTexture(surface: 'concrete' | 'wood') {
-  const edge = 128
-  const random = randomGenerator(surface === 'concrete' ? 3980 : 981)
-  const grain = new Uint8Array(edge * edge * 4)
-  const mottling = noiseLattice(7, 8, random)
-  const pores = noiseLattice(35, 42, random)
-  const streak = noiseLattice(surface === 'concrete' ? 31 : 57, 3, random)
-  for (let y = 0; y < edge; y++) {
-    for (let x = 0; x < edge; x++) {
-      const u = x / edge
-      const v = y / edge
-      const speckle = random()
-      const weather = mottling(u, v)
-      const vein = streak(u, v)
-      const tone = surface === 'concrete'
-        ? 186 + weather * 41 + pores(u, v) * 16 + vein * 18 + speckle * 12
-          - (speckle < 0.008 ? 26 : 0) - (x % 31 === 0 ? 9 : 0)
-        : 160 + weather * 29 + vein * 53 + speckle * 15 - (vein < 0.22 ? 17 : 0)
-      const index = (y * edge + x) * 4
-      grain[index] = grain[index + 1] = grain[index + 2] = Math.min(255, Math.round(tone))
-      grain[index + 3] = 255
-    }
-  }
-  const texture = new DataTexture(grain, edge, edge, RGBAFormat)
-  texture.colorSpace = SRGBColorSpace
-  texture.wrapS = texture.wrapT = RepeatWrapping
-  texture.generateMipmaps = true
-  texture.minFilter = LinearMipmapLinearFilter
-  texture.magFilter = LinearFilter
-  texture.needsUpdate = true
-  return texture
-}
-
-export function Receiver() {
+export function Receiver({ quality }: { quality: Quality }) {
   const room = useMemo(buildRoom, [])
   const exterior = useMemo(buildExterior, [])
-  const concrete = useMemo(() => surfaceTexture('concrete'), [])
-  const wood = useMemo(() => surfaceTexture('wood'), [])
-  const concreteMaterial = useMemo(() => new MeshLambertMaterial({ vertexColors: true, map: concrete }), [concrete])
+  const concrete = useMemo(makeConcreteMaps, [])
+  const wood = useMemo(() => makePropMap('wood'), [])
+  const enamel = useMemo(() => makePropMap('enamel'), [])
+  const fabric = useMemo(() => makePropMap('fabric'), [])
+  const paving = useMemo(() => makePropMap('paving'), [])
+  const castConcrete = useMemo(() => new MeshLambertMaterial({ vertexColors: true, map: concrete.albedo }), [concrete])
+  const detailedConcrete = useMemo(() => new MeshPhongMaterial({
+    vertexColors: true, map: concrete.albedo, normalMap: concrete.normal, normalScale: new Vector2(0.61, 0.56),
+    specularMap: concrete.specular, specular: '#383d42', shininess: 17,
+  }), [concrete])
   const lampTarget = useMemo(() => {
     const target = new Object3D()
     target.position.set(-4.90, 0.77, -0.59)
     return target
   }, [])
   useEffect(() => () => {
-    concrete.dispose()
-    concreteMaterial.dispose()
-    wood.dispose()
+    for (const texture of [...Object.values(concrete), wood, enamel, fabric, paving]) texture.dispose()
+    castConcrete.dispose()
+    detailedConcrete.dispose()
     for (const geometry of [...Object.values(room), exterior.concrete, exterior.distant, exterior.cables, ...exterior.staircase]) {
       geometry.dispose()
     }
-  }, [room, exterior, concrete, concreteMaterial, wood])
+  }, [room, exterior, concrete, castConcrete, detailedConcrete, wood, enamel, fabric, paving])
   return (
     <>
       <fog attach="fog" args={['#576c7b', 19, 128]} />
@@ -83,17 +43,24 @@ export function Receiver() {
       <spotLight color="#ffd09a" intensity={16.1} distance={3.5} decay={2} angle={0.88}
         penumbra={0.75} position={[-4.879, 1.475, -0.105]} target={lampTarget} />
       <Vista />
-      {[room.masonry, exterior.concrete, exterior.distant, ...exterior.staircase].map((geometry) => (
-        <mesh key={geometry.uuid} geometry={geometry} material={concreteMaterial} />
+      <mesh geometry={room.masonry} material={quality === 'low' ? castConcrete : detailedConcrete} />
+      <mesh geometry={room.paving}>
+        <meshLambertMaterial vertexColors map={paving} />
+      </mesh>
+      {[exterior.concrete, exterior.distant, ...exterior.staircase].map((geometry) => (
+        <mesh key={geometry.uuid} geometry={geometry} material={castConcrete} />
       ))}
       <mesh geometry={room.wood}>
         <meshLambertMaterial vertexColors map={wood} />
+      </mesh>
+      <mesh geometry={room.fabric}>
+        <meshLambertMaterial vertexColors map={fabric} />
       </mesh>
       <mesh geometry={room.props}>
         <meshLambertMaterial vertexColors />
       </mesh>
       <mesh geometry={room.metal}>
-        <meshPhongMaterial vertexColors shininess={26} specular="#3a3935" />
+        <meshPhongMaterial vertexColors map={enamel} shininess={24} specular="#403d36" />
       </mesh>
       <mesh geometry={room.glow}>
         <meshBasicMaterial vertexColors />
@@ -101,6 +68,8 @@ export function Receiver() {
       <mesh geometry={exterior.cables}>
         <meshLambertMaterial vertexColors />
       </mesh>
+      <CathodeScreen />
+      <ContactShadows refined={quality === 'high'} />
     </>
   )
 }
