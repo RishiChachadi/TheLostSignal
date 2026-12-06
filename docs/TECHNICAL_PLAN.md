@@ -1,4 +1,4 @@
-# Milestone 01 technical plan
+# Receiver technical plan
 
 ## Runtime
 
@@ -6,7 +6,7 @@ Vite serves a React interface around one React Three Fiber canvas. The renderer 
 
 The floor is a union of rectangles. A 0.27 m half-width player footprint must remain on the union and clear of axis-aligned obstacles. The solver moves along each axis in substeps for wall sliding and resistance to tunneling. The player remains at a fixed floor elevation with an eye height of 1.70 m. A separate ray against inspection bounds and occluders uses the nearest visible hit within 2 m. Render meshes add detail independently of these simplified shapes.
 
-The active canvas draws every frame in play, on demand at entry and in menus, and suspends when the document is hidden. It uses a cold hemisphere light, a directional fill, one warm desk point light, and distance fog. Static geometry is merged by material. The sky, ringed planet, and stairs are procedural 3D geometry. One 128 × 128 generated concrete map supplies surface variation. Nothing in the reference directory is fetched at runtime.
+The active canvas draws every frame in play, on demand at entry and in menus, and suspends when the document is hidden. It uses a cold hemisphere light, a directional fill, one warm desk spotlight, and distance fog. Static geometry is merged by material and location, with independent vertical bands for the stair and a separate far-structure batch. Two 128 × 128 generated maps supply concrete and wood variation. The sky and planet use lightweight procedural shading, and a single textured annulus supplies the ring bands. Nothing in the reference directory is fetched at runtime.
 
 ## Coordinate map
 
@@ -29,9 +29,9 @@ Coordinates are in metres. Origin is the center of the main slab on its surface.
 | Archive cabinet | (−0.22, 1.03, 3.87) | Faces north |
 | Sealed exit | (3.25, 1.29, 4.31) | Faces north |
 | Floor cables | From (−5.44, 0.019, −0.57) below the desk, around the L partition, to (5.52, 0.019, 1.65) | Five lanes feed into a deck service box. The exterior run starts below the parapet |
-| Nearest exterior piers | X/Z (−9.6, −10.5), (3.5, −14.7), (16.4, −14), (23, −2.8) | Segmented columns approximately 64 m high |
-| Suspended spiral stair | Axis X 11.7, Z −8.2 | 3.35 m tread-center radius. Runs from roughly Y −11 to 11 |
-| Ringed planet | (−7, 14, −137) | 20 m sphere radius and 40 m outer ring radius for the visual placeholder |
+| Nearest exterior piers | X/Z (−9.6, −10.5), (3.5, −14.7), (16.4, −14), (23, −2.8) | Layered piers roughly 59 to 76 m high |
+| Suspended spiral stair | Axis X 11.2, Z −8.9 | 2.02 to 4.48 m tread radii. Runs from roughly Y −23 to 23 |
+| Ringed planet | (−12, 24, −227) | 35 m sphere radius and 73 m outer ring radius |
 
 ## Graphics settings
 
@@ -56,3 +56,7 @@ TypeScript, 16 Vitest checks, the Vite production build, and four Playwright smo
 TypeScript, 20 Vitest checks, the production build, and five Playwright tests passed. Browser input tests turned the rendered camera while walking, while strafing along a wall under pointer lock, and while moving with the touch thumbstick. Each of the three inspection prompts and placeholder messages was verified before and after a pause and resume.
 
 At spawn with the same 960 × 600 viewport and Low profile, Chrome with SwiftShader submitted 19,360 triangles across 20 draw calls, down from 20,902 triangles across 20 calls. The cable meshes and mounts use 5,788 triangles in total and share the existing prop and exterior cable batches. No frame-time measurement was taken.
+
+## Milestone 02 visual verification
+
+The four fixed camera views, before-and-after captures, raw counters and native Intel timing samples are in the [Milestone 02 comparison](screenshots/milestone-02/README.md). The QA page renders the same Receiver scene and sits outside the game’s production entry point. Camera positions and quality settings are fixed in the capture source.

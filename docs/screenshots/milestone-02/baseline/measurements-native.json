@@ -1,0 +1,42 @@
+{
+  "browser": "157.0.8103.78",
+  "viewport": {
+    "width": 1200,
+    "height": 750
+  },
+  "quality": "Low",
+  "views": {
+    "workstation": {
+      "calls": 20,
+      "triangles": 19360,
+      "dpr": 0.85,
+      "medianMs": 16.799999998882413,
+      "p95Ms": 22.5,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)"
+    },
+    "vista": {
+      "calls": 20,
+      "triangles": 19360,
+      "dpr": 0.85,
+      "medianMs": 16.600000001490116,
+      "p95Ms": 17.5,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)"
+    },
+    "entrance": {
+      "calls": 7,
+      "triangles": 14464,
+      "dpr": 0.85,
+      "medianMs": 16.699999999254942,
+      "p95Ms": 17.100000001490116,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)"
+    },
+    "exit": {
+      "calls": 7,
+      "triangles": 14464,
+      "dpr": 0.85,
+      "medianMs": 16.699999999254942,
+      "p95Ms": 17.199999999254942,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)"
+    }
+  }
+}

@@ -18,7 +18,7 @@ The target is an Ubuntu laptop with an Intel Core i5-4210U, approximately 8 GB o
 
 ## Current boundary
 
-Milestone 01 covers World 00, the entrance corridor, movement and collision, the Receiver, the Archive Cabinet, the sealed Exit, touch and desktop controls, settings, and an HTML archive fallback. Wait for explicit instruction before starting Milestone 02. Puzzle logic, recovered content, other worlds, audio, final art, and deployment are outside this milestone.
+Milestone 02 covers architectural fidelity in World 00, including the canyon, spiral stair, workstation, archive, cable fittings, and ringed planet. Preserve the playable layout, controls, interactions, and HTML fallback from Milestone 01. Wait for explicit instruction before starting Milestone 03. Cinematic rendering, puzzle logic, recovered content, other worlds, audio, and deployment are outside this milestone.
 
 Treat `concept-art/02-hero-view.png` as the primary visual reference, `03-reverse-view.png` as the secondary architectural reference, and `04-floor-plan.png` as the spatial reference. Preserve all original concepts and the design bible. Record significant deviations in the decision log.
 

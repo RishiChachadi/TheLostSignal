@@ -16,12 +16,20 @@ The staircase is shifted northeast of the slab so it reads from the entry previe
 - The cabinet and the HTML archive use authored placeholder text. The receiver provides a carrier status, and the exit has one locked-state message. The playable environment ends at the Receiver.
 - Resolution adapts to the viewport pixel budget. Rendering uses a single cold fill setup and warm practical light without shadow maps or post-processing.
 
-## Next gate
-
-Milestone 02 should validate the Receiver on the target integrated GPU, then turn its placeholder into one clear tuning interaction connected to one memory and one authored environmental change. The hardware trace and a first-time visitor playtest should inform the final art pass.
-
 ## Milestone 01.1
 
 The original build accepted simultaneous keyboard and mouse events under Chrome pointer lock and supported two active touch pointers. Ubuntu GNOME reported `disable-while-typing=true` on the development laptop. That setting can suppress motion from the paired touchpad before browser input dispatch. The README records the system preference and how to change it. [libinput palm detection](https://wayland.freedesktop.org/libinput/doc/latest/palm-detection.html#disable-while-typing)
 
 The floor bundle follows the reverse view’s sweep around the partition and ends in capped service boxes. Receiver leads feed the box below the desk. The east run emerges at the outside face of the slab below the parapet, while the hero view’s suspended arcs terminate at pier brackets. The sag curves and low-profile floor routes are static geometry in the existing batches.
+
+## Milestone 02
+
+The architecture brief puts visual fidelity before the design bible’s proposed tuning work. The floor plan still governs collision, furniture footprints and inspection ranges. Cast reveals, chamfered caps, companion piers, and tilted suspended frames supply depth without changing the route. The stair uses overlapping wedge treads and extends over 45 m vertically outside the slab. It follows one continuous helix, while the concept depicts interruptions and an irregular landing.
+
+The workstation concentrates geometry and a warm practical light where the visitor can inspect it. Desk props suggest use through technical scribbles, a coffee mug, a headset, and loose components. The lamp, receiver, cabinet and door use subdued enamel, brass and leather tones. Cable centerlines from Milestone 01.1 feed into modeled clamps and service covers.
+
+The planet sits beyond the far piers. One textured annulus replaces separate transparent ring meshes. Clear sightlines, readable silhouettes, and the matching before-and-after views guide the material and lighting decisions. [Visual comparison and measurements](screenshots/milestone-02/README.md)
+
+## Next gate
+
+Milestone 03 can refine the concrete’s surface response, improve contact shadows and atmospheric separation, and calibrate the lamp and orbital silhouettes on the target laptop. Capture integrated-GPU frame times before introducing effects with per-frame cost.

@@ -59,11 +59,24 @@ function tube(batch: StaticGeometry, path: Curve<Vector3>, radius: number, segme
 
 export function addInteriorCables(props: StaticGeometry) {
   // One service box under the workstation, one feeding through the slab below the east edge.
-  props.box([floorStart[0], 0.052, floorStart[2]], [0.31, 0.10, 0.30], bracket)
-  props.box([floorEnd[0], 0.052, floorEnd[2]], [0.35, 0.10, 0.30], bracket)
-  props.box([-5.35, 1.07, -1.12], [0.045, 0.13, 0.16], bracket)
+  for (const end of [floorStart, floorEnd]) {
+    props.chamferBox([end[0], 0.048, end[2]], [0.34, 0.094, 0.32], 0.016, bracket)
+    props.box([end[0], 0.096, end[2]], [0.251, 0.014, 0.258], '#67716f')
+    for (const offset of [-0.099, 0.099]) {
+      props.box([end[0] + offset, 0.106, end[2]], [0.026, 0.008, 0.018], '#3f4848')
+    }
+  }
+  props.chamferBox([-5.35, 1.07, -1.12], [0.045, 0.13, 0.16], 0.011, bracket)
 
-  floorCablePaths().forEach((path, lane) => tube(props, path, floorRadius, 54, jacket[lane % 2]))
+  const paths = floorCablePaths()
+  paths.forEach((path, lane) => tube(props, path, floorRadius, 54, jacket[lane % 2]))
+  const center = paths[2]
+  for (const t of [0.19, 0.445, 0.65, 0.94]) {
+    const at = center.getPoint(t)
+    const direction = center.getTangent(t)
+    props.chamferBox([at.x, 0.032, at.z], [0.076, 0.023, 0.268], 0.009, '#545b59',
+      [0, Math.atan2(-direction.z, direction.x), 0])
+  }
 
   // Receiver leads round the back of the desk, then peel into the service box below it.
   for (const offset of [-0.024, 0.024]) {
@@ -94,8 +107,12 @@ export function addExteriorCables(wires: StaticGeometry) {
   ]
 
   for (const { from, to, sag } of spans) {
-    wires.box(from, [0.26, 0.48, 0.72], bracket)
-    wires.box(to, [0.26, 0.48, 0.72], bracket)
+    for (const [x, y, z] of [from, to]) {
+      wires.chamferBox([x, y, z], [0.26, 0.48, 0.72], 0.036, bracket)
+      for (const side of [-1, 1]) {
+        wires.box([x, y + side * 0.275, z], [0.174, 0.078, 0.81], '#60696b')
+      }
+    }
     for (let lane = 0; lane < 4; lane++) {
       const offsetY = (lane - 1.5) * 0.115
       const offsetZ = (lane - 1.5) * 0.14

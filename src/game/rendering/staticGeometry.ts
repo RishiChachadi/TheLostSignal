@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, BufferGeometry, Color, Euler, Float32BufferAttribute, Matrix4, Quaternion, Vector3,
+  BoxGeometry, BufferGeometry, Color, Euler, ExtrudeGeometry, Float32BufferAttribute, Matrix4, Quaternion, Shape, Vector3,
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Triplet } from '../worlds/receiver/layout'
@@ -41,6 +41,26 @@ export class StaticGeometry {
 
   box(position: Triplet, size: Triplet, color: string | number, rotation?: Triplet, tile = false) {
     this.add(new BoxGeometry(1, 1, 1), position, color, rotation, size, tile)
+  }
+
+  chamferBox(position: Triplet, [width, height, depth]: Triplet, bevel: number, color: string,
+    rotation?: Triplet, tile = false,
+  ) {
+    const x = width / 2 - bevel
+    const y = height / 2 - bevel
+    const coreDepth = depth - 2 * bevel
+    const section = new Shape()
+    section.moveTo(-x, -y)
+    section.lineTo(x, -y)
+    section.lineTo(x, y)
+    section.lineTo(-x, y)
+    section.closePath()
+    const geometry = new ExtrudeGeometry(section, {
+      depth: coreDepth, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, curveSegments: 1,
+    })
+    geometry.translate(0, 0, -coreDepth / 2)
+    geometry.setIndex(Array.from({ length: geometry.getAttribute('position').count }, (_, index) => index))
+    this.add(geometry, position, color, rotation, undefined, tile)
   }
 
   finish() {

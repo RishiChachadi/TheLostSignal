@@ -2,7 +2,7 @@
 
 **WORLD 00 / THE RECEIVER**
 
-A first-person WebGL 2 greybox set in a concrete listening station above a cosmic chasm. Follow the cables from the entrance corridor to the receiver, the observation edge, the archive cabinet, and the sealed exit.
+A first-person WebGL 2 exploration prototype set in a concrete listening station above a cosmic chasm. Follow the cables from the entrance corridor to the receiver, the observation edge, the archive cabinet, and the sealed exit.
 
 ## Run locally
 
@@ -53,7 +53,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Playwright serves the production build on loopback. With Google Chrome already installed, set `PLAYWRIGHT_CHROME=1` to use it. For runners with no working GPU, optionally set `PLAYWRIGHT_SOFTWARE_GL=1` to use Chromium's SwiftShader software renderer. Browser setup may require [Playwright's system dependencies](https://playwright.dev/docs/browsers#install-system-dependencies).
+Playwright serves the production build on loopback. With Google Chrome already installed, set `PLAYWRIGHT_CHROME=1` to use it. Set `PLAYWRIGHT_NATIVE_GL=1` to request native ANGLE OpenGL on the Linux test laptop, or `PLAYWRIGHT_SOFTWARE_GL=1` to use SwiftShader on a runner without GPU access. Browser setup may require [Playwright's system dependencies](https://playwright.dev/docs/browsers#install-system-dependencies).
 
 `npm run preview` serves the current production build for a manual check.
 
@@ -63,3 +63,4 @@ Playwright serves the production build on loopback. With Google Chrome already i
 - [Technical plan, coordinate map, and hardware benchmark checklist](docs/TECHNICAL_PLAN.md)
 - [Implementation decisions and concept deviations](docs/DECISION_LOG.md)
 - [Asset register](docs/ASSET_REGISTER.md)
+- [Milestone 02 baseline and final screenshots](docs/screenshots/milestone-02/README.md)

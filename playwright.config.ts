@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 const softwareGl = process.env.PLAYWRIGHT_SOFTWARE_GL === '1'
+const nativeGl = process.env.PLAYWRIGHT_NATIVE_GL === '1'
 
 export default defineConfig({
   testDir: './tests',
@@ -13,7 +14,8 @@ export default defineConfig({
     viewport: { width: 960, height: 600 },
     channel: process.env.PLAYWRIGHT_CHROME === '1' ? 'chrome' : undefined,
     launchOptions: {
-      args: softwareGl ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [],
+      args: nativeGl ? ['--enable-gpu', '--use-gl=angle', '--use-angle=gl']
+        : softwareGl ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [],
     },
     trace: 'retain-on-failure',
   },
