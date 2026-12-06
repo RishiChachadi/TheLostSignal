@@ -190,6 +190,9 @@ kbd { padding: 0.1rem 0.37rem; color: #fff5e7; background: #172027; border: 1px 
 .instrument-actions button { min-height: 36px; padding: 5px 8px; font-size: 0.8rem; }
 .instrument-hint { margin: 5px 0; }
 .archive-transmission { color: #d5e7bb; font: 0.86rem/1.35 monospace; white-space: pre-wrap; }
+.confirm-reset { border: 1px solid #913e29; background: #1a1718; padding: 0.65rem 0.8rem; display: grid; gap: 0.55rem; }
+.confirm-reset p { margin: 0; font-size: 0.85rem; color: #f1c8b8; }
+.confirm-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .world canvas { touch-action: none; }
 @media (pointer: coarse) {
   .instrument-sliders input, .instrument-actions button { min-height: 44px; }

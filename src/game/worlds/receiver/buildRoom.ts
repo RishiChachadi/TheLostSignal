@@ -75,12 +75,9 @@ function addStructure(masonry: StaticGeometry, paving: StaticGeometry, metal: St
 
 function addExit(metal: StaticGeometry, glow: StaticGeometry) {
   const [[x, , z]] = exit
-  metal.chamferBox([x, 1.28, z], [1.92, 2.54, 0.3], 0.052, '#303f42')
-  metal.chamferBox([x, 1.25, z - 0.164], [1.65, 2.32, 0.088], 0.025, '#46575b')
-  for (const [y, height, color] of [[0.24, 0.172, '#646765'], [1.21, 1.67, '#536469'], [2.225, 0.188, '#606b6b']] as const) {
-    metal.chamferBox([x, y, z - 0.224], [1.49, height, 0.055], 0.021, color)
-  }
+  // Side reveals frame the doorway while leaving the central passage open when the bulkhead swings clear.
   for (const side of [-1, 1]) {
+    metal.chamferBox([x + side * 0.96, 1.28, z], [0.22, 2.54, 0.34], 0.03, '#303f42')
     const edge = x + side * 0.992
     metal.chamferBox([edge, 1.29, z - 0.168], [0.263, 2.545, 0.188], 0.032, '#6d6a5d')
     metal.box([edge, 1.32, z - 0.268], [0.141, 2.346, 0.041], '#4c4b41')
@@ -88,13 +85,25 @@ function addExit(metal: StaticGeometry, glow: StaticGeometry) {
     for (const y of [0.31, 1.34, 2.4]) metal.box([edge, y, z - 0.306], [0.128, 0.027, 0.019], '#918370')
   }
   metal.chamferBox([x, 2.555, z - 0.161], [2.29, 0.182, 0.242], 0.029, '#646969')
-  metal.chamferBox([x + 0.535, 1.165, z - 0.259], [0.156, 0.48, 0.062], 0.017, '#263335')
-  metal.chamferBox([x + 0.535, 1.165, z - 0.323], [0.045, 0.238, 0.089], 0.017, '#94978b')
-  glow.box([x + 0.536, 1.34, z - 0.294], [0.052, 0.019, 0.013], '#b59761')
-  for (const y of [0.364, 2.117]) {
-    for (const side of [-1, 1]) metal.add(new CylinderGeometry(0.016, 0.016, 0.007, 8),
-      [x + side * 0.696, y, z - 0.257], '#a0a49b', [Math.PI / 2, 0, 0])
+  metal.box([x, 0.012, z], [1.76, 0.024, 0.36], '#3a4549')
+}
+
+function addPassage(masonry: StaticGeometry, paving: StaticGeometry, metal: StaticGeometry, glow: StaticGeometry) {
+  // Transitional concrete corridor beyond the south bulkhead, leading to a shallow dark water threshold.
+  masonry.box([3.25, -0.61, 7.65], [2.72, 1.14, 6.3], '#46545d', undefined, true)
+  paving.chamferBox([3.25, -0.035, 5.35], [2.2, 0.07, 1.7], 0.008, '#6f7c82', undefined, true)
+  paving.box([3.25, -0.065, 8.2], [2.2, 0.07, 4.0], '#27353d', undefined, true)
+  masonry.chamferBox([2.03, 1.65, 7.65], [0.24, 3.3, 6.3], 0.02, '#53626a', undefined, true)
+  masonry.chamferBox([4.47, 1.65, 7.65], [0.24, 3.3, 6.3], 0.02, '#53626a', undefined, true)
+  masonry.chamferBox([3.25, 3.38, 6.55], [2.68, 0.56, 4.1], 0.04, '#4c5b63', undefined, true)
+  masonry.chamferBox([3.25, 3.38, 10.35], [2.68, 0.56, 0.9], 0.04, '#4c5b63', undefined, true)
+  // Low concrete threshold parapet and dark framing fins close the far end against unloaded space.
+  masonry.chamferBox([3.25, 0.46, 10.38], [2.44, 0.96, 0.34], 0.025, '#4b5a63', undefined, true)
+  masonry.chamferBox([3.25, 2.55, 10.38], [2.44, 1.2, 0.34], 0.025, '#43515a', undefined, true)
+  for (const mullionX of [2.58, 3.25, 3.92]) {
+    metal.box([mullionX, 1.45, 10.36], [0.06, 1.04, 0.12], '#293439')
   }
+  glow.box([3.25, 3.06, 9.25], [1.65, 0.03, 0.95], '#8cb4c7')
 }
 
 export function buildRoom() {
@@ -109,6 +118,7 @@ export function buildRoom() {
   addWorkstation(props, metal, wood, fabric, glow)
   addCabinet(props, metal)
   addExit(metal, glow)
+  addPassage(masonry, paving, metal, glow)
   addInteriorCables(props)
   return {
     masonry: masonry.finish(), paving: bakeLightwell(paving.finish(), 'paving'), props: props.finish(), wood: wood.finish(),

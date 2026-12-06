@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { anomalyArchiveEntry, isExitUnlocked } from '../game/anomalies/anomaly'
 import { WorldCanvas } from '../game/core/WorldCanvas'
+import type { Inspectable } from '../game/interactions/inspect'
 import { MAX_SENSITIVITY, MIN_SENSITIVITY, type Quality } from '../game/state/settings'
 import { GraphicsBoundary } from './GraphicsBoundary'
 import { DragLook, MoveStick } from './TouchControls'
@@ -13,13 +15,25 @@ export function App() {
   const { phase } = game.session
   const playing = phase === 'playing'
   const operating = phase === 'instrument'
-  const instrument = useInstrument(operating)
+  const enableSound = useCallback(() => game.setStationSound(true), [game.setStationSound])
+  const instrument = useInstrument(operating, enableSound)
   const heading = useRef<HTMLHeadingElement>(null)
+  const frequencySlider = useRef<HTMLInputElement>(null)
+  const gainSlider = useRef<HTMLInputElement>(null)
   const initiallyMounted = useRef(false)
   const [showControls, setShowControls] = useState(true)
+  const [confirmReset, setConfirmReset] = useState(false)
+  const handleInspect = useCallback(
+    (item: Inspectable) => game.onInspect(item, instrument.recoveredIds),
+    [game.onInspect, instrument.recoveredIds],
+  )
+  const handleFocusControl = useCallback((control: 'frequency' | 'gain') => {
+    (control === 'frequency' ? frequencySlider : gainSlider).current?.focus({ preventScroll: true })
+  }, [])
 
   useEffect(() => {
     if (initiallyMounted.current && phase !== 'playing') heading.current?.focus()
+    if (phase !== 'settings') setConfirmReset(false)
     initiallyMounted.current = true
   }, [phase, game.failed])
 
@@ -44,9 +58,14 @@ export function App() {
             <WorldCanvas
               canvas={game.canvas} player={game.player} input={game.input} dpr={game.dpr} quality={game.settings.quality}
               preview={phase === 'entry' || (phase === 'archive' && game.session.archiveReturn === 'entry')}
-              playing={playing} operating={operating} instrument={instrument} hidden={game.hidden} debug={game.settings.debug} resetVersion={game.resetVersion}
+              playing={playing} operating={operating} instrument={instrument} onFocusControl={handleFocusControl}
+              hasTriggerTransmission={instrument.recovered}
+              anomalyState={game.anomalyState} doorOpen={game.doorOpen} lampFluctuateId={game.lampFluctuateId}
+              onAnomalyState={game.onAnomalyState} onGuidanceAvailable={game.onGuidanceAvailable}
+              onPassageMix={game.onPassageMix}
+              hidden={game.hidden} debug={game.settings.debug} resetVersion={game.resetVersion}
               onReady={game.onReady} onFailure={game.onFailure}
-              onTarget={game.setTarget} onInspect={game.onInspect} onDebug={game.setDebug}
+              onTarget={game.setTarget} onInspect={handleInspect} onDebug={game.setDebug}
             />
           </GraphicsBoundary>
         </div>
@@ -79,6 +98,9 @@ export function App() {
             </p>
           )}
           {game.notice && <p className="notice" role="status">{game.notice.message}</p>}
+          {!game.notice && game.guidanceAvailable && game.anomalyState === 'transformed' && (
+            <p className="notice" role="status">Low structural resonance from the north observation bay.</p>
+          )}
           {game.touch && (
             <>
               <MoveStick input={game.input} />
@@ -100,7 +122,14 @@ export function App() {
         </>
       )}
 
-      {operating && <InstrumentPanel instrument={instrument} exit={game.pause} />}
+      {operating && (
+        <InstrumentPanel
+          instrument={instrument}
+          exit={game.pause}
+          frequencyRef={frequencySlider}
+          gainRef={gainSlider}
+        />
+      )}
 
       {!playing && !operating && (phase !== 'entry' || game.failed) && (
         <section className="scrim" aria-labelledby="menu-title">
@@ -110,13 +139,38 @@ export function App() {
                 <p className="signal">WORLD 00 / THE RECEIVER</p>
                 <h1 id="menu-title" ref={heading} tabIndex={-1}>Archive</h1>
                 <dl className="archive">
-                  <dt>Receiver</dt><dd>An analog workstation faces a ringed planet across an open concrete chasm. The carrier signal is present. Its source remains unresolved.</dd>
-                  <dt>Archive cabinet</dt><dd>Empty folders and a blank transmission log.</dd>
-                  <dt>Exit</dt><dd>The next transmission has yet to be recovered.</dd>
+                  <dt>Receiver</dt>
+                  <dd>
+                    {instrument.recovered
+                      ? 'An analog workstation faces a ringed planet across an open concrete chasm. Transmission 001 has been locked; its origin resolves to Earth, 2026, though the record remains incomplete.'
+                      : 'An analog workstation faces a ringed planet across an open concrete chasm. The carrier signal is present. Its source remains unresolved.'}
+                  </dd>
+                  <dt>Archive cabinet</dt>
+                  <dd>
+                    {isExitUnlocked(game.anomalyState)
+                      ? 'Transmission 001 and Anomaly 001 are logged in the archive.'
+                      : instrument.recovered
+                        ? 'Transmission 001 is logged in the archive. The remaining folders are empty.'
+                        : 'Empty folders and a blank transmission log.'}
+                  </dd>
+                  <dt>Exit</dt>
+                  <dd>
+                    {game.doorOpen
+                      ? 'The south bulkhead stands open onto a flooded concrete passage.'
+                      : isExitUnlocked(game.anomalyState)
+                        ? 'Bulkhead unsealed. The south exit can now be opened.'
+                        : 'The next transmission has yet to be recovered.'}
+                  </dd>
                 </dl>
                 {transmissions.filter(({ id }) => instrument.recoveredIds.includes(id)).map((item) => (
                   <pre className="archive-transmission" key={item.id}>{item.lines.join('\n')}</pre>
                 ))}
+                {isExitUnlocked(game.anomalyState) && (
+                  <pre className="archive-transmission">{anomalyArchiveEntry.lines.join('\n')}</pre>
+                )}
+                {game.anomalyState === 'transformed' && (
+                  <button type="button" onClick={game.confirmAnomalyDiscovery}>Log exterior observation</button>
+                )}
                 <button onClick={() => game.dispatch('back')}>Back</button>
               </>
             ) : game.failed ? (
@@ -143,10 +197,29 @@ export function App() {
                   </select>
                 </label>
                 <label className="check">
+                  <input type="checkbox" checked={game.stationSound}
+                    onChange={(event) => game.setStationSound(event.target.checked)} />
+                  Station ambient audio
+                </label>
+                <label className="check">
                   <input type="checkbox" checked={game.settings.debug}
                     onChange={(event) => game.setSettings({ ...game.settings, debug: event.target.checked })} />
                   Show debug information
                 </label>
+                {confirmReset ? (
+                  <div className="confirm-reset" role="group" aria-label="Confirm progress reset">
+                    <p>Erase recovered transmissions and anomaly progress?</p>
+                    <div className="confirm-actions">
+                      <button type="button" onClick={() => {
+                        game.resetProgress(instrument.resetInstrument)
+                        setConfirmReset(false)
+                      }}>Confirm progress reset</button>
+                      <button type="button" onClick={() => setConfirmReset(false)}>Cancel</button>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setConfirmReset(true)}>Reset Progress</button>
+                )}
                 <button onClick={() => game.dispatch('back')}>Back</button>
               </>
             ) : (

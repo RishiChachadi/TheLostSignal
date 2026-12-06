@@ -59,3 +59,56 @@ export function createRadioAudio(context: AudioContext) {
     },
   }
 }
+
+export function createRadioAudioSession(createContext: () => AudioContext | null) {
+  let graph: ReturnType<typeof createRadioAudio> | null = null
+  let muted = true
+  let pending = false
+  let epoch = 0
+  return {
+    get muted() {
+      return muted
+    },
+    async toggle(getState: () => { quality: number; recovered: boolean }) {
+      if (pending) return muted
+      if (muted && !graph) {
+        const session = epoch
+        pending = true
+        let context: AudioContext | null = null
+        let nextGraph: ReturnType<typeof createRadioAudio> | null = null
+        try {
+          context = createContext()
+          if (!context) return muted
+          nextGraph = createRadioAudio(context)
+          graph = nextGraph
+          await context.resume()
+          if (epoch !== session || graph !== nextGraph) {
+            nextGraph.close()
+            return muted
+          }
+        } catch {
+          if (epoch === session && graph === nextGraph) graph = null
+          if (nextGraph) nextGraph.close()
+          else void context?.close().catch(() => {})
+          return muted
+        } finally {
+          if (epoch === session) pending = false
+        }
+      }
+      muted = !muted
+      const { quality, recovered } = getState()
+      graph?.update(quality, recovered, muted)
+      return muted
+    },
+    update(quality: number, recovered: boolean) {
+      graph?.update(quality, recovered, muted)
+    },
+    dispose() {
+      epoch += 1
+      pending = false
+      graph?.close()
+      graph = null
+      muted = true
+    },
+  }
+}

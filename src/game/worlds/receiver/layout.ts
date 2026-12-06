@@ -9,6 +9,8 @@ export const floors: readonly Bounds[] = [
   { minX: -10.5, maxX: -6, minZ: 2.55, maxZ: 4.5 },
 ]
 
+export const passageFloor: Bounds = { minX: 2.15, maxX: 4.35, minZ: 4.45, maxZ: 10.2 }
+
 export const walls: readonly Box[] = [
   [[-5.8, 1.9, -0.975], [0.4, 3.8, 7.05]],
   [[-8.25, 1.5, 2.65], [4.5, 3, 0.2]],
@@ -42,6 +44,12 @@ export const cabinet: Box = [[-0.22, 1.03, 3.87], [2.24, 2.06, 0.5]]
 export const exit: Box = [[3.25, 1.29, 4.31], [2.3, 2.58, 0.3]]
 export const radio: Box = [[-5.07, 1.16, -1.33], [0.55, 0.6, 0.99]]
 export const exitInspection: Box = [[3.25, 1.29, 4.17], [2.16, 2.58, 0.26]]
+export const passageWalls: readonly Box[] = [
+  [[2.03, 1.65, 7.65], [0.24, 3.3, 6.3]],
+  [[4.47, 1.65, 7.65], [0.24, 3.3, 6.3]],
+  [[3.25, 1.65, 10.35], [2.6, 3.3, 0.4]],
+]
+export const openDoorPanel: Box = [[4.16, 1.25, 5.12], [0.22, 2.32, 1.84]]
 export const spawn = { x: -7.35, z: 3.47, yaw: -Math.PI / 2, pitch: 0 }
 export const EYE_HEIGHT = 1.7
 
@@ -49,9 +57,22 @@ export function horizontalBounds([[x, , z], [width, , depth]]: Box): Bounds {
   return { minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 }
 }
 
-export const obstacles = [
+const staticObstacles = [
   ...walls.filter(([, [, height]]) => height > 2),
-  ...parapets, desk, chair, cabinet, exit,
+  ...parapets, desk, chair, cabinet, ...passageWalls,
 ].map(horizontalBounds)
 
-export const sightBlockers = [...walls, ...parapets, desk, chair]
+const closedExitBounds = horizontalBounds(exit)
+const openDoorBounds = horizontalBounds(openDoorPanel)
+
+export const obstacles = [...staticObstacles, closedExitBounds]
+
+export function getFloors(doorOpen = false): readonly Bounds[] {
+  return doorOpen ? [...floors, passageFloor] : floors
+}
+
+export function getObstacles(doorOpen = false): readonly Bounds[] {
+  return doorOpen ? [...staticObstacles, openDoorBounds] : obstacles
+}
+
+export const sightBlockers = [...walls, ...parapets, desk, chair, ...passageWalls]

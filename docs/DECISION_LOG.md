@@ -51,3 +51,15 @@ Use the Receiver for a short, player-led tuning interaction with owner-approved 
 The existing receiver face now carries two rotatable controls and a live scope. The same values drive the accessible controls below the console. A coherent amplitude pilot distinguishes the intended transmission from strong interference. Gain changes amplitude and can make a strong signal unusable through clipping. The scope and meter give enough feedback to operate with audio muted.
 
 Recovered IDs are separated from content so future records can add authored memories or project information. The physical exit keeps its locked state. The session restores the original player pose after using the instrument.
+
+## Milestone 04.1
+
+An independent technical review identified inverted counter-clockwise dial rotation, an async audio-toggle race condition during `AudioContext.resume()`, a rounded quality threshold mismatch (`> 70` vs `> 0.71`), loss of the recovered CRT display upon leaving instrument mode, focus loss to `<canvas>` after dragging 3D knobs, and static pre-recovery inspection copy.
+
+Milestone 04.1 corrects both physical knobs to sweep clockwise with increasing values (`2.32 - 4.64 * fraction`), serializes `AudioContext` initialization per session epoch, unifies detector and UI thresholds through shared constants, keeps Transmission 001 rendered on the room CRT after recovery and reload, restores focus to the matching Frequency or Gain slider after knob interaction, and updates receiver and archive cabinet messages upon recovery while keeping the exit sealed.
+
+## Milestone 05
+
+The suspended concrete staircase reuses its existing five `BufferGeometry` flights under a parent group transform when transformed horizontally across the chasm at `(8.5, 4.2, -21.0)`, avoiding duplicate GPU geometry and maintaining >1.4 m clearance from all piers, spans, cables, and distant frames. Conservative frustum checks prevent transformation while either pose could be visible, and occluder-checked anchor projections confirm genuine line-of-sight discovery from the walkable station.
+
+The south exit bulkhead was separated from the static metal batch into `ExitDoor.tsx` so it swings cleanly outward into the new transitional passage along the east wall while preserving the static doorway jambs. A thin procedural water shader plane and optional filtered water/resonance Web Audio cues foreshadow Memory Tide without implementing World 01 or live planar reflections. An accessible Archive action (`Log exterior observation`) and two-step Settings progress reset ensure non-visual completion and clean replayability.

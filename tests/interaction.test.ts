@@ -1,6 +1,6 @@
 import { Box3, Ray, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
-import { findInspectable, inspectables, occluders, type Inspectable } from '../src/game/interactions/inspect'
+import { findInspectable, inspectables, inspectionMessage, occluders, type Inspectable } from '../src/game/interactions/inspect'
 import { EYE_HEIGHT } from '../src/game/worlds/receiver/layout'
 
 function aim(from: [number, number, number], to: Vector3) {
@@ -46,5 +46,15 @@ describe('Inspection ray', () => {
     const archive = inspectables[1]
     const ray = aim([-2.28, EYE_HEIGHT, 3.85], archive.bounds.getCenter(new Vector3()))
     expect(findInspectable(ray, inspectables, occluders)).toBeNull()
+  })
+
+  it('updates receiver and archive messages after Transmission 001 recovery while keeping exit sealed', () => {
+    expect(inspectionMessage('receiver', [])).toBe('Carrier detected. Source unresolved.')
+    expect(inspectionMessage('archive', [])).toBe('The cabinet holds empty folders and a blank transmission log.')
+    expect(inspectionMessage('exit', [])).toBe('The next transmission has not yet been recovered.')
+
+    expect(inspectionMessage('receiver', ['001'])).toBe('Transmission 001 locked. Origin: Earth, 2026. Record incomplete.')
+    expect(inspectionMessage('archive', ['001'])).toBe('Transmission 001 is logged in the archive. The remaining folders are empty.')
+    expect(inspectionMessage('exit', ['001'])).toBe('The next transmission has not yet been recovered.')
   })
 })

@@ -1,14 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { amplification, tuning } from '../game/signal/receiverSignal'
 import { receiverTransmission } from '../game/signal/transmissions'
 import type { Instrument } from './useInstrument'
 
-export function InstrumentPanel({ instrument, exit }: { instrument: Instrument; exit: () => void }) {
+export function InstrumentPanel({ instrument, exit, frequencyRef, gainRef }: {
+  instrument: Instrument
+  exit: () => void
+  frequencyRef?: RefObject<HTMLInputElement | null>
+  gainRef?: RefObject<HTMLInputElement | null>
+}) {
   const [hint, setHint] = useState(false)
   const [showTranscript, setShowTranscript] = useState(false)
-  const firstControl = useRef<HTMLInputElement>(null)
+  const fallbackControl = useRef<HTMLInputElement>(null)
+  const firstControl = frequencyRef ?? fallbackControl
   const leave = useRef<HTMLButtonElement>(null)
-  useEffect(() => { (firstControl.current ?? leave.current)?.focus() }, [instrument.recovered])
+  useEffect(() => { (firstControl.current ?? leave.current)?.focus() }, [firstControl, instrument.recovered])
   const { frequency, gain, reading, recovered } = instrument
   return <section className="instrument-panel" aria-label="Receiver controls">
     {recovered ? <p className="instrument-status" role="status">Transmission 001 recovered · saved to Archive</p>
@@ -24,7 +30,7 @@ export function InstrumentPanel({ instrument, exit }: { instrument: Instrument; 
               value={frequency} onChange={(event) => instrument.tune(event.target.valueAsNumber)} />
           </label>
           <label>Gain <span>{gain}%</span>
-            <input aria-label="Gain" type="range" min={amplification.min} max={amplification.max} step={amplification.step}
+            <input ref={gainRef} aria-label="Gain" type="range" min={amplification.min} max={amplification.max} step={amplification.step}
               value={gain} onChange={(event) => instrument.amplify(event.target.valueAsNumber)} />
           </label>
         </div>

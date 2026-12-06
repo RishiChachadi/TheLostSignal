@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { memo, useEffect, useMemo } from 'react'
 import {
   AdditiveBlending, BackSide, Color, DataTexture, DoubleSide, Euler, LinearFilter, RGBAFormat,
   RingGeometry, SRGBColorSpace, Vector3,
@@ -8,11 +8,15 @@ import { randomGenerator } from './staticGeometry'
 const skyTop = new Color('#18232d')
 const skyBase = new Color('#516a7c')
 const skyLight = new Color('#9db7c4')
+const planetDark = new Color('#314856')
+const planetDay = new Color('#687f94')
+const planetRim = new Color('#a8c3d3')
 const planetCenter = new Vector3(-8, 29, -233)
 const planetRadius = 34
 const rotation = new Euler(1.23, -0.052, -0.29)
 const ringAxis = new Vector3(0, 0, 1).applyEuler(rotation)
 const sunlight = new Vector3(0.58, 0.77, 0.28).normalize()
+const skyUniforms = { upper: { value: skyTop }, base: { value: skyBase }, light: { value: skyLight } }
 
 const skyVertex = /* glsl */ `
   varying vec3 vDirection;
@@ -151,9 +155,17 @@ function makeRings() {
   return { geometry, texture }
 }
 
-export function Vista() {
+export const Vista = memo(function Vista() {
   const rings = useMemo(makeRings, [])
   const terrain = useMemo(terrainMap, [])
+  const planetUniforms = useMemo(() => ({
+    planet: { value: planetCenter }, sun: { value: sunlight }, axis: { value: ringAxis }, terrain: { value: terrain },
+    dark: { value: planetDark }, day: { value: planetDay }, rim: { value: planetRim },
+  }), [terrain])
+  const ringUniforms = useMemo(() => ({
+    bands: { value: rings.texture }, planet: { value: planetCenter }, sun: { value: sunlight },
+    radius: { value: planetRadius },
+  }), [rings])
   useEffect(() => () => {
     terrain.dispose()
     rings.geometry.dispose()
@@ -176,7 +188,7 @@ export function Vista() {
         <sphereGeometry args={[355, 20, 12]} />
         <shaderMaterial
           side={BackSide} depthWrite={false} vertexShader={skyVertex} fragmentShader={skyFragment}
-          uniforms={{ upper: { value: skyTop }, base: { value: skyBase }, light: { value: skyLight } }}
+          uniforms={skyUniforms}
         />
       </mesh>
       <points renderOrder={-1}>
@@ -189,26 +201,16 @@ export function Vista() {
       <group position={planetCenter}>
         <mesh rotation={[0.21, -0.24, -0.29]}>
           <sphereGeometry args={[planetRadius, 48, 32]} />
-          <shaderMaterial vertexShader={planetVertex} fragmentShader={planetFragment}
-            uniforms={{
-              planet: { value: planetCenter }, sun: { value: sunlight }, axis: { value: ringAxis }, terrain: { value: terrain },
-              dark: { value: new Color('#314856') }, day: { value: new Color('#687f94') }, rim: { value: new Color('#a8c3d3') },
-            }}
-          />
+          <shaderMaterial vertexShader={planetVertex} fragmentShader={planetFragment} uniforms={planetUniforms} />
         </mesh>
         <mesh geometry={rings.geometry} rotation={rotation}>
           <shaderMaterial vertexShader={planetVertex} fragmentShader={ringFragment}
-            side={DoubleSide} transparent depthWrite={false} forceSinglePass
-            uniforms={{
-              bands: { value: rings.texture }, planet: { value: planetCenter }, sun: { value: sunlight },
-              radius: { value: planetRadius },
-            }}
-          />
+            side={DoubleSide} transparent depthWrite={false} forceSinglePass uniforms={ringUniforms} />
         </mesh>
       </group>
     </>
   )
-}
+})
 
 export const previewPosition = new Vector3(-3.88, 1.74, 1.60)
 export const previewTarget = new Vector3(-1.03, 1.92, -11)

@@ -1,4 +1,6 @@
 import { Box3, Ray, Vector3 } from 'three'
+import type { AnomalyState } from '../anomalies/anomaly'
+import { receiverTransmission } from '../signal/transmissions'
 import { cabinet, exitInspection, radio, sightBlockers, type Box } from '../worlds/receiver/layout'
 
 export const INTERACTION_RANGE = 2
@@ -19,6 +21,38 @@ export const inspectables: readonly Inspectable[] = [
   { id: 'archive', name: 'Archive Cabinet', message: 'The cabinet holds empty folders and a blank transmission log.', bounds: boxBounds(cabinet) },
   { id: 'exit', name: 'Exit', message: 'The next transmission has not yet been recovered.', bounds: boxBounds(exitInspection) },
 ]
+
+export function inspectionMessage(
+  id: string,
+  recoveredIds: readonly string[],
+  anomalyState: AnomalyState = 'dormant',
+  doorOpen = false,
+) {
+  const recovered = recoveredIds.includes(receiverTransmission.id)
+  if (id === 'receiver') {
+    if (!recovered) return 'Carrier detected. Source unresolved.'
+    if (anomalyState === 'transformed') {
+      return 'Transmission 001 locked. A low resonance echoes beyond the observation bay.'
+    }
+    return 'Transmission 001 locked. Origin: Earth, 2026. Record incomplete.'
+  }
+  if (id === 'archive') {
+    if (!recovered) return 'The cabinet holds empty folders and a blank transmission log.'
+    if (anomalyState === 'discovered' || anomalyState === 'resolved') {
+      return 'Transmission 001 and Anomaly 001 are logged in the archive. Reference geometry: invalid.'
+    }
+    if (anomalyState === 'transformed') {
+      return 'Transmission 001 is logged. External reference mismatch outside the observation bay.'
+    }
+    return 'Transmission 001 is logged in the archive. The remaining folders are empty.'
+  }
+  if (doorOpen) return 'The passage lies open.'
+  if (anomalyState === 'discovered' || anomalyState === 'resolved') return 'Bulkhead unlocked.'
+  if (anomalyState === 'transformed') {
+    return 'The bulkhead remains sealed. Something beyond the observation bay has shifted.'
+  }
+  return 'The next transmission has not yet been recovered.'
+}
 
 export const occluders = sightBlockers.map(boxBounds)
 const hit = new Vector3()

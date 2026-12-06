@@ -4,9 +4,21 @@ export const BLOCK = 256
 export const SAMPLE_RATE = 2048
 export const TICK = 50
 export const LOCK_MS = 2400
+export const MIN_QUALITY = 0.71
+export const MIN_LEVEL = 0.46
+export const MAX_CLIPPING = 0.025
+export const CARRIER_STRENGTH = 0.36
 const half = BLOCK / 2
 const tau = Math.PI * 2
 const pilotRatio = 0.52
+
+export interface SignalReading {
+  quality: number
+  strength: number
+  clipping: number
+  level: number
+  candidate: boolean
+}
 
 export function generateSignal(buffer: Float32Array, seed: number, carrier = 448) {
   const phase = (seed % 101) * 0.071
@@ -61,9 +73,20 @@ export function createReceiverSignal() {
       }
       const clipping = clipped / BLOCK
       const level = gain * first
-      return { quality, strength, clipping, level, candidate: quality > 0.71 && level >= 0.46 && clipping < 0.025 }
+      return {
+        quality, strength, clipping, level,
+        candidate: quality > MIN_QUALITY && level >= MIN_LEVEL && clipping < MAX_CLIPPING,
+      }
     },
   }
+}
+
+export function describeSignalStatus(sample: SignalReading, recovered: boolean) {
+  if (recovered) return 'Transmission recovered'
+  if (sample.clipping >= MAX_CLIPPING) return 'Overload · lower gain'
+  if (sample.candidate) return 'Holding signal'
+  if (sample.quality > MIN_QUALITY && sample.level < MIN_LEVEL) return 'Weak signal · raise gain'
+  return sample.strength > CARRIER_STRENGTH ? 'Carrier detected' : 'Searching'
 }
 
 export function advanceLock(held: number, candidate: boolean, elapsed: number) {

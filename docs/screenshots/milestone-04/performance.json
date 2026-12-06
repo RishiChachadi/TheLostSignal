@@ -3,7 +3,7 @@
   "quality": "Low",
   "exploration": {
     "medianMs": 16.699999999999818,
-    "p95Ms": 16.700000000000273,
+    "p95Ms": 16.800000000000182,
     "frames": 120,
     "buffer": [
       816,
@@ -12,8 +12,8 @@
     "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)"
   },
   "tuning": {
-    "medianMs": 16.69999999999891,
-    "p95Ms": 16.700000000000728,
+    "medianMs": 16.69999999999709,
+    "p95Ms": 16.799999999999272,
     "frames": 120,
     "buffer": [
       816,

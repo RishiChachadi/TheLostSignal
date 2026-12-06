@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  clearProgressStorage, isExitUnlocked, readAnomalies, saveAnomalyState, staircaseAnomaly,
+  type AnomalyState,
+} from '../game/anomalies/anomaly'
 import type { Diagnostics } from '../game/core/WorldCanvas'
 import { clearInput, createInput, movementKeys } from '../game/core/input'
 import { createPlayer, look, resetPlayer } from '../game/core/player'
-import type { Inspectable } from '../game/interactions/inspect'
+import { inspectionMessage, type Inspectable } from '../game/interactions/inspect'
+import { createStationAudioSession } from '../game/signal/canyonAudio'
 import { initialSession, transition, type Session } from '../game/state/session'
 import { defaults, loadSettings, renderScale, saveSettings } from '../game/state/settings'
 
@@ -29,6 +34,20 @@ export function useGame() {
   const [target, setTarget] = useState<Inspectable | null>(null)
   const [notice, setNotice] = useState<Inspectable | null>(null)
   const [debug, setDebug] = useState<Diagnostics | null>(null)
+  const [anomalyState, setAnomalyState] = useState<AnomalyState>(() => {
+    try { return readAnomalies(window.localStorage)[staircaseAnomaly.id] ?? 'dormant' } catch { return 'dormant' }
+  })
+  const [doorOpen, setDoorOpen] = useState(() => anomalyState === 'resolved')
+  const [lampFluctuateId, setLampFluctuateId] = useState(0)
+  const [guidanceAvailable, setGuidanceAvailable] = useState(false)
+  const [stationSound, setStationSound] = useState(false)
+  const [stationAudio] = useState(() =>
+    createStationAudioSession(() => (window.AudioContext ? new AudioContext() : null)),
+  )
+  const anomalyStateRef = useRef(anomalyState)
+  anomalyStateRef.current = anomalyState
+  const doorOpenRef = useRef(doorOpen)
+  doorOpenRef.current = doorOpen
   const canvas = useRef<HTMLCanvasElement>(null)
   const [player] = useState(createPlayer)
   const [input] = useState(createInput)
@@ -163,7 +182,49 @@ export function useGame() {
     try { saveSettings(window.localStorage, settings) } catch { /* Storage is optional. */ }
   }, [settings])
 
-  const onInspect = useCallback((item: Inspectable) => {
+  useEffect(() => {
+    if (session.phase !== 'playing' || hidden || !stationSound) {
+      stationAudio.dispose()
+      return
+    }
+    void stationAudio.enable().then(() => {
+      if (sessionRef.current.phase === 'playing' && !document.hidden) {
+        stationAudio.update(true, doorOpenRef.current ? Math.max(0, Math.min(1, (player.z - 3.6) / 4.8)) : 0)
+      }
+    })
+    return () => { stationAudio.dispose() }
+  }, [session.phase, hidden, stationSound, stationAudio, player])
+
+  const handleAnomalyState = useCallback((next: AnomalyState) => {
+    const prev = anomalyStateRef.current
+    if (next === prev) return
+    anomalyStateRef.current = next
+    setAnomalyState(next)
+    if (prev === 'dormant' && next === 'armed') {
+      setLampFluctuateId((id) => id + 1)
+    }
+    if (next === 'transformed') {
+      stationAudio.triggerResonance()
+    }
+    if (next === 'discovered' || next === 'resolved') {
+      setGuidanceAvailable(false)
+    }
+    try { saveAnomalyState(window.localStorage, staircaseAnomaly.id, next) } catch { /* Storage is optional. */ }
+  }, [stationAudio])
+
+  const handleGuidanceAvailable = useCallback(() => {
+    setGuidanceAvailable(true)
+  }, [])
+
+  const handlePassageMix = useCallback((mix: number) => {
+    stationAudio.update(true, mix)
+  }, [stationAudio])
+
+  const confirmAnomalyDiscovery = useCallback(() => {
+    if (anomalyStateRef.current === 'transformed') handleAnomalyState('discovered')
+  }, [handleAnomalyState])
+
+  const onInspect = useCallback((item: Inspectable, recoveredIds: readonly string[] = []) => {
     if (item.id === 'receiver' && sessionRef.current.phase === 'playing') {
       clearInput(input)
       clearFeedback()
@@ -171,10 +232,22 @@ export function useGame() {
       if (canvas.current && document.pointerLockElement === canvas.current) document.exitPointerLock()
       return
     }
-    setNotice(item)
+    if (item.id === 'exit' && isExitUnlocked(anomalyStateRef.current) && !doorOpenRef.current) {
+      doorOpenRef.current = true
+      setDoorOpen(true)
+      handleAnomalyState('resolved')
+      setNotice({ ...item, message: 'Bulkhead unsealed.' })
+      window.clearTimeout(noticeTimer.current)
+      noticeTimer.current = window.setTimeout(() => setNotice(null), 3200)
+      return
+    }
+    setNotice({
+      ...item,
+      message: inspectionMessage(item.id, recoveredIds, anomalyStateRef.current, doorOpenRef.current),
+    })
     window.clearTimeout(noticeTimer.current)
     noticeTimer.current = window.setTimeout(() => setNotice(null), 4600)
-  }, [input, clearFeedback, dispatch])
+  }, [input, clearFeedback, dispatch, handleAnomalyState])
 
   function reset() {
     resetPlayer(player)
@@ -184,10 +257,28 @@ export function useGame() {
     setResetVersion((version) => version + 1)
   }
 
+  function resetProgress(resetInstrument: () => void) {
+    try { clearProgressStorage(window.localStorage) } catch { /* Storage is optional. */ }
+    resetInstrument()
+    anomalyStateRef.current = 'dormant'
+    doorOpenRef.current = false
+    setAnomalyState('dormant')
+    setDoorOpen(false)
+    setGuidanceAvailable(false)
+    setLampFluctuateId(0)
+    reset()
+  }
+
   return {
-    session, dispatch, player, input, pause, activate, reset, onInspect, onReady, onFailure,
+    session, dispatch, player, input, pause, activate, reset, resetProgress, onInspect, onReady, onFailure,
     settings, setSettings, canvas, ready, failed, hidden, lockError, mode, touch: display.touch,
     resetVersion, notice, target, setTarget, debug, setDebug,
+    anomalyState, doorOpen, lampFluctuateId, guidanceAvailable,
+    stationSound, setStationSound,
+    onAnomalyState: handleAnomalyState,
+    onGuidanceAvailable: handleGuidanceAvailable,
+    onPassageMix: handlePassageMix,
+    confirmAnomalyDiscovery,
     dpr: renderScale(settings.quality, display.dpr, display.width, display.height),
     retry: () => {
       reset()

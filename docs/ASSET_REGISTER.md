@@ -19,7 +19,10 @@
 | Lightwell and canyon haze | Authored vertex-color grading, lights, and gradient cards | Static color grading and optional world-space translucency |
 | Receiver dials and markings | Original primitives and canvas lettering in `InstrumentFace.tsx` | Physical frequency and gain controls with a lock indicator |
 | Radio sound | Web Audio synthesis in `src/game/signal/radioAudio.ts` | Seeded filtered noise, a quiet monitor carrier and an acquisition tone |
+| Canyon & passage sound | Web Audio synthesis in `src/game/signal/canyonAudio.ts` | Structural resonance cue and filtered distant water ambience |
+| Exit bulkhead & water plane | Procedural geometry and water shader in `src/game/worlds/receiver/ExitDoor.tsx` | Animated door leaf, lock indicator and shallow reflective threshold shader |
 | Transmission 001 | User-supplied official text in `src/game/signal/transmissions.ts` | In-world CRT record and HTML archive entry |
+| Anomaly 001 | Authored state machine and entry in `src/game/anomalies/anomaly.ts` | Observation-gated staircase transformation and archive record |
 | Signal favicon | Original waveform drawn for this milestone in `public/signal.png` | Local 64 × 64 PNG |
 | Typography | System font stacks | No downloaded fonts |
 | Development captures | Chromium screenshots of the procedural Receiver | Baseline and final QA imagery under `docs/screenshots/milestone-02/` |
