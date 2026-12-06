@@ -1,5 +1,5 @@
-export type Phase = 'entry' | 'playing' | 'paused' | 'settings' | 'archive'
-type Action = 'play' | 'pause' | 'settings' | 'archive' | 'back' | 'home'
+export type Phase = 'entry' | 'playing' | 'instrument' | 'paused' | 'settings' | 'archive'
+type Action = 'play' | 'operate' | 'pause' | 'settings' | 'archive' | 'back' | 'home'
 
 export interface Session {
   phase: Phase
@@ -13,8 +13,10 @@ export function transition(state: Session, action: Action): Session {
   switch (action) {
     case 'play':
       return phase === 'entry' || phase === 'paused' ? { ...state, phase: 'playing' } : state
+    case 'operate':
+      return phase === 'playing' ? { ...state, phase: 'instrument' } : state
     case 'pause':
-      return phase === 'playing' ? { ...state, phase: 'paused' } : state
+      return phase === 'playing' || phase === 'instrument' ? { ...state, phase: 'paused' } : state
     case 'settings':
       return phase === 'paused' ? { ...state, phase: 'settings' } : state
     case 'archive':

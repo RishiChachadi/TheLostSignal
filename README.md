@@ -65,3 +65,9 @@ Playwright serves the production build on loopback. With Google Chrome already i
 - [Asset register](docs/ASSET_REGISTER.md)
 - [Milestone 02 baseline and final screenshots](docs/screenshots/milestone-02/README.md)
 - [Milestone 03 visual passes and Intel GPU measurements](docs/screenshots/milestone-03/README.md)
+
+## The receiver
+
+Approach the receiver and press **E**, or use **Inspect** on touch. Drag its dials or adjust the Frequency and Gain sliders with touch or the arrow keys. Follow the coherence meter and hold a clean signal until it locks. Radio audio is optional. **Escape** or **Leave receiver** returns to the pause menu. Use **Read the archive** to revisit recovered transmissions.
+
+[Signal model](docs/TECHNICAL_PLAN.md#milestone-04-signal-model) · [Receiver screenshots and measurements](docs/screenshots/milestone-04/README.md)

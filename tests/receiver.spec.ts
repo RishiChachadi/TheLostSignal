@@ -1,3 +1,4 @@
+import { mkdir, writeFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { SETTINGS_KEY } from '../src/game/state/settings'
 
@@ -158,11 +159,62 @@ async function verifyInspection(page: Page, name: string, message: string) {
   await expect(page.getByRole('status')).toHaveText(message)
 }
 
+async function approachReceiver(page: Page) {
+  await forwardUntil(page, ({ x }) => x >= -2.9)
+  await aim(page, 0)
+  await forwardUntil(page, ({ z }) => z <= -1.36)
+  await aim(page, Math.PI / 2)
+  await forwardUntil(page, ({ x }) => x <= -3.81)
+  await aimAt(page, -5.07, 1.16, -1.33)
+  await expect(page.locator('.prompt')).toContainText('Receiver')
+}
+
+const captureDirectory = process.env.RECEIVER_CAPTURE === '1' ? 'docs/screenshots/milestone-04' : undefined
+
+async function screenshot(page: Page, name: string) {
+  if (!captureDirectory) return
+  await mkdir(captureDirectory, { recursive: true })
+  await page.screenshot({ path: `${captureDirectory}/${name}.png`, style: '.debug { visibility: hidden }' })
+}
+
+async function frameSample(page: Page) {
+  return page.evaluate(async () => {
+    const intervals = await new Promise<number[]>((resolve) => {
+      const samples: number[] = []
+      let previous = 0
+      function sample(now: number) {
+        if (previous) samples.push(now - previous)
+        previous = now
+        if (samples.length < 140) requestAnimationFrame(sample)
+        else resolve(samples.slice(20).sort((a, b) => a - b))
+      }
+      requestAnimationFrame(sample)
+    })
+    const canvas = document.querySelector('canvas')!
+    const gl = canvas.getContext('webgl2')!
+    const ext = gl.getExtension('WEBGL_debug_renderer_info')
+    return { medianMs: (intervals[59] + intervals[60]) / 2, p95Ms: intervals[113],
+      frames: intervals.length, buffer: [canvas.width, canvas.height],
+      renderer: ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) }
+  })
+}
+
 test('visits the receiver, cabinet and exit through first-person traversal', async ({ page }) => {
   test.setTimeout(90_000)
   await page.addInitScript((key) => {
     localStorage.setItem(key, JSON.stringify({ sensitivity: 1, quality: 'low', debug: true }))
     Object.defineProperty(HTMLCanvasElement.prototype, 'requestPointerLock', { value: undefined })
+    const audit = { closed: 0, recovered: [] as string[] }
+    Object.assign(window, { radioAudit: audit })
+    const NativeContext = window.AudioContext
+    window.AudioContext = class extends NativeContext {
+      override async close() {
+        await super.close()
+        audit.closed++
+      }
+    }
+    window.addEventListener('signal-recovered', (event) => audit.recovered.push((event as CustomEvent).detail.transmission.id))
+
   }, SETTINGS_KEY)
   await page.goto('/')
   await page.getByRole('button', { name: 'Enter Signal' }).click()
@@ -171,13 +223,62 @@ test('visits the receiver, cabinet and exit through first-person traversal', asy
   await page.keyboard.press('KeyE')
   await expect(page.locator('.prompt')).toBeHidden()
   await expect(page.getByRole('status')).toBeHidden()
-  await forwardUntil(page, ({ x }) => x >= -2.9)
-  await aim(page, 0)
-  await forwardUntil(page, ({ z }) => z <= -1.36)
-  await aim(page, Math.PI / 2)
-  await forwardUntil(page, ({ x }) => x <= -3.81)
-  await aimAt(page, -5.07, 1.16, -1.33)
-  await verifyInspection(page, 'Receiver', 'Carrier detected. Source unresolved.')
+  const explorationSample = captureDirectory ? frameSample(page) : undefined
+  await approachReceiver(page)
+  await screenshot(page, 'idle')
+  const exploration = await explorationSample
+
+  await page.keyboard.press('KeyE')
+  const panel = page.getByRole('region', { name: 'Receiver controls' })
+  await expect(panel).toBeVisible()
+  await expect(page.getByTestId('diagnostics')).toBeHidden()
+  await page.keyboard.press('KeyW')
+  const frequency = panel.getByRole('slider', { name: 'Frequency' })
+  const gain = panel.getByRole('slider', { name: 'Gain' })
+  await expect(frequency).toBeFocused()
+  await expect(frequency).toHaveValue('320')
+  await page.waitForTimeout(900)
+  await screenshot(page, 'tuning')
+  await page.mouse.move(325, 230)
+  await page.mouse.down()
+  await page.mouse.move(349, 230, { steps: 4 })
+  await page.mouse.up()
+  await expect(frequency).toHaveValue('336')
+  await page.mouse.click(397, 354)
+  await expect(gain).toHaveValue('105')
+  await gain.press('ArrowLeft')
+  const audio = panel.getByRole('button', { name: 'Enable radio audio' })
+  await audio.click()
+  await expect(panel.getByRole('button', { name: 'Mute radio audio' })).toBeVisible()
+  await panel.getByRole('button', { name: 'Mute radio audio' }).click()
+  await panel.getByRole('button', { name: 'Enable radio audio' }).click()
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'radioAudit').closed)).toBe(1)
+  await page.getByRole('button', { name: 'Resume' }).click()
+  await expect(page.locator('.prompt')).toContainText('Receiver')
+  await page.keyboard.press('KeyE')
+  await expect(frequency).toHaveValue('336')
+  for (let step = 0; step < 13; step++) await frequency.press('ArrowRight')
+  await expect(frequency).toHaveValue('440')
+  await expect(panel.getByRole('status')).toHaveText('Carrier detected')
+  await screenshot(page, 'partial')
+  const tuning = captureDirectory ? await frameSample(page) : undefined
+  await gain.press('End')
+  await frequency.press('ArrowRight')
+  await expect(panel.getByRole('status')).toHaveText('Overload · lower gain')
+  for (let step = 0; step < 30; step++) await gain.press('ArrowLeft')
+  await expect(panel.getByRole('status')).toHaveText('Transmission 001 recovered · saved to Archive', { timeout: 9000 })
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'radioAudit').recovered)).toEqual(['001'])
+  await screenshot(page, 'recovered')
+  await panel.getByRole('button', { name: 'Read transcript' }).click()
+  await expect(panel.locator('#receiver-transcript')).toContainText('ORIGIN: EARTH')
+  if (captureDirectory) {
+    await writeFile(`${captureDirectory}/performance.json`,
+      JSON.stringify({ chrome: page.context().browser()?.version(), quality: 'Low', exploration, tuning }, null, 2) + '\n')
+  }
+  await panel.getByRole('button', { name: 'Leave receiver' }).click()
+  await page.getByRole('button', { name: 'Resume' }).click()
 
   await aim(page, -Math.PI / 2)
   await forwardUntil(page, ({ x }) => x >= 3.65)
@@ -192,6 +293,10 @@ test('visits the receiver, cabinet and exit through first-person traversal', asy
   await forwardUntil(page, ({ x }) => x >= 2.75)
   await aimAt(page, 3.25, 1.29, 4.17)
   await verifyInspection(page, 'Exit', 'The next transmission has not yet been recovered.')
+  await page.reload()
+  await page.getByRole('button', { name: 'Read the archive' }).click()
+  await expect(page.locator('.archive-transmission')).toContainText('SIGNAL STILL ACTIVE')
+
 })
 
 test('supports simultaneous thumbstick movement and touch look, then pause and resume', async ({ browser }) => {
@@ -247,4 +352,32 @@ test('can read the archive and retry after losing WebGL', async ({ page }) => {
   await page.getByRole('button', { name: 'Back' }).click()
   await page.getByRole('button', { name: 'Retry graphics' }).click()
   await expect(page.getByRole('button', { name: 'Enter Signal' })).toBeEnabled()
+})
+
+test('opens and adjusts the instrument with touch and leaves without movement', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: 'http://127.0.0.1:4179',
+    viewport: { width: 960, height: 600 }, isMobile: true, hasTouch: true })
+  try {
+    const page = await context.newPage()
+    await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ debug: true })), SETTINGS_KEY)
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Enter Signal' }).tap()
+    await expect(page.getByTestId('diagnostics')).toBeVisible()
+    await approachReceiver(page)
+    await page.getByRole('button', { name: 'Inspect', exact: true }).tap()
+    const panel = page.getByRole('region', { name: 'Receiver controls' })
+    await page.setViewportSize({ width: 430, height: 800 })
+    const gain = panel.getByRole('slider', { name: 'Gain' })
+    const bounds = (await gain.boundingBox())!
+    await page.touchscreen.tap(bounds.x + bounds.width * 0.75, bounds.y + bounds.height / 2)
+    await expect(gain).not.toHaveValue('100')
+    if (captureDirectory) await page.waitForTimeout(900)
+    await screenshot(page, 'touch')
+    await panel.getByRole('button', { name: 'Tuning hint' }).tap()
+    await expect(panel.getByText(/Sweep slowly/)).toBeVisible()
+    await panel.getByRole('button', { name: 'Leave receiver' }).tap()
+    await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible()
+  } finally {
+    await context.close()
+  }
 })

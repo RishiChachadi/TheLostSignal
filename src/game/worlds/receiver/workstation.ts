@@ -96,15 +96,12 @@ function addRadio(props: StaticGeometry, metal: StaticGeometry, glow: StaticGeom
   const dialY = y + 0.091
   const dialZ = z + 0.252
   axial(metal, [front + 0.009, dialY, dialZ], 0.119, 0.025, '#555146', 22)
-  axial(metal, [front + 0.046, dialY, dialZ], 0.087, 0.065, '#7d7666', 22)
-  axial(metal, [front + 0.084, dialY, dialZ], 0.071, 0.014, '#a7a093', 22)
   for (let notch = 0; notch < 17; notch++) {
     const angle = -2.32 + notch * 0.29
     metal.box([front + 0.024, dialY + Math.cos(angle) * 0.106, dialZ + Math.sin(angle) * 0.106],
       [0.004, 0.014, 0.003], '#c2aa78', [angle, 0, 0])
   }
-  metal.box([front + 0.093, dialY + 0.049, dialZ - 0.017], [0.004, 0.018, 0.005], graphite, [-0.3, 0, 0])
-  for (const [index, offset] of [0.14, 0.244, 0.35].entries()) {
+  for (const [index, offset] of [0.244, 0.35].entries()) {
     const knob = [front + 0.025, y - 0.113, z + offset] as Triplet
     axial(metal, knob, 0.033 - index * 0.003, 0.045, index === 0 ? brass : graphite, 12)
     metal.box([front + 0.05, knob[1] + 0.01, knob[2]], [0.005, 0.011, 0.005], paleMetal)
@@ -115,9 +112,8 @@ function addRadio(props: StaticGeometry, metal: StaticGeometry, glow: StaticGeom
     rod(metal, [front + 0.017, y - 0.181, toggleZ], [front + 0.044, y - 0.165, toggleZ],
       0.007, paleMetal, 6)
   }
-  for (const [offset, color] of [[0.169, '#d3975b'], [0.226, '#a9ab76'], [0.283, '#644139']] as const) {
+  for (const offset of [0.169, 0.226, 0.283]) {
     axial(metal, [front + 0.008, y - 0.202, z + offset], 0.013, 0.013, graphite, 8)
-    axial(glow, [front + 0.017, y - 0.202, z + offset], 0.009, 0.006, color, 8)
   }
   for (const yz of [-1, 1]) {
     for (const zz of [-1, 1]) axial(metal, [front + 0.005, y + yz * 0.243, z + zz * 0.422], 0.011, 0.008, '#504b42', 8)

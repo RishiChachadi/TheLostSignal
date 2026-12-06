@@ -1,0 +1,167 @@
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import { CanvasTexture, SRGBColorSpace } from 'three'
+import type { Instrument } from '../../../ui/useInstrument'
+import { amplification, TICK, tuning } from '../../signal/receiverSignal'
+import { receiverTransmission } from '../../signal/transmissions'
+import { CathodeScreen } from './CathodeScreen'
+import { radio, type Triplet } from './layout'
+
+const [[, y, z]] = radio
+const front = -4.817
+
+function Knob({ position, radius, fraction, enabled, step, adjust }: {
+  position: Triplet; radius: number; fraction: number; enabled: boolean;
+  step: number; adjust?: (value: number, relative: boolean) => void
+}) {
+  const drag = useRef<{ id: number; x: number; y: number; remainder: number; moved: boolean } | null>(null)
+  useEffect(() => { if (!enabled) drag.current = null }, [enabled])
+  const capture = (event: ThreeEvent<PointerEvent>) => event.target as Element
+  return <group position={position} rotation-x={-2.32 + 4.64 * fraction}
+    onPointerDown={(event) => {
+      if (!enabled || event.button !== 0 || drag.current) return
+      event.stopPropagation()
+      capture(event).setPointerCapture(event.pointerId)
+      drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, remainder: 0, moved: false }
+    }}
+    onPointerMove={(event) => {
+      const pointer = drag.current
+      if (!enabled || pointer?.id !== event.pointerId) return
+      event.stopPropagation()
+      pointer.remainder += event.clientX - pointer.x + pointer.y - event.clientY
+      pointer.x = event.clientX
+      pointer.y = event.clientY
+      const clicks = Math.trunc(pointer.remainder / 10)
+      if (!clicks) return
+      pointer.remainder -= clicks * 10
+      pointer.moved = true
+      adjust?.(clicks * step, true)
+    }}
+    onPointerUp={(event) => {
+      if (drag.current?.id !== event.pointerId) return
+      event.stopPropagation()
+      if (!drag.current.moved) adjust?.(step, true)
+      drag.current = null
+      capture(event).releasePointerCapture(event.pointerId)
+    }}
+    onPointerCancel={() => { drag.current = null }}
+    onLostPointerCapture={() => { drag.current = null }}>
+    <mesh rotation-z={Math.PI / 2}>
+      <cylinderGeometry args={[radius, radius * 0.90, radius * 0.79, radius > 0.05 ? 22 : 12]} />
+      <meshPhongMaterial color={radius > 0.05 ? '#9b9383' : '#63573f'} shininess={26} />
+    </mesh>
+    <mesh position={[radius * 0.402, radius * 0.62, 0]}>
+      <boxGeometry args={[0.003, radius * 0.45, radius * 0.11]} />
+      <meshBasicMaterial color="#302b23" />
+    </mesh>
+  </group>
+}
+
+function makeSurface(width: number, height: number) {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')!
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.generateMipmaps = false
+  texture.minFilter = texture.magFilter
+  return { context, texture }
+}
+
+function Markings({ label, width, height, position }: { label: string; width: number; height: number; position: Triplet }) {
+  const surface = useMemo(() => {
+    const widthInPixels = Math.round(64 * width / height)
+    const result = makeSurface(widthInPixels, 64)
+    const ctx = result.context
+    ctx.fillStyle = '#413a2d'
+    ctx.fillRect(0, 0, widthInPixels, 64)
+    ctx.fillStyle = '#e9d8ad'
+    ctx.textAlign = 'center'
+    ctx.font = `bold ${height < 0.03 ? 48 : 37}px monospace`
+    ctx.fillText(label, widthInPixels / 2, height < 0.03 ? 49 : 45)
+    return result
+  }, [label, width, height])
+  useEffect(() => () => surface.texture.dispose(), [surface])
+  return <mesh position={position} rotation-y={Math.PI / 2}>
+    <planeGeometry args={[width, height]} />
+    <meshBasicMaterial map={surface.texture} />
+  </mesh>
+}
+
+function ActiveScope({ instrument }: { instrument: Instrument }) {
+  const surface = useMemo(() => makeSurface(512, 294), [])
+  const lastDraw = useRef(-Infinity)
+  useEffect(() => () => surface.texture.dispose(), [surface])
+  useFrame(() => {
+    const now = performance.now()
+    if (now - lastDraw.current < TICK || (instrument.recovered && lastDraw.current === Infinity)) return
+    lastDraw.current = instrument.recovered ? Infinity : now
+    const { context: ctx, texture } = surface
+    const shade = ctx.createRadialGradient(256, 140, 15, 256, 147, 292)
+    shade.addColorStop(0, '#152e27')
+    shade.addColorStop(1, '#081310')
+    ctx.fillStyle = shade
+    ctx.fillRect(0, 0, 512, 294)
+    ctx.fillStyle = '#c3e7bb'
+    if (instrument.recovered) {
+      ctx.font = 'bold 27px monospace'
+      receiverTransmission.lines.forEach((line, i) => ctx.fillText(line, 24, 38 + 31 * i))
+    } else {
+      ctx.strokeStyle = '#39564a'
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      for (let x = 24; x <= 488; x += 58) { ctx.moveTo(x, 42); ctx.lineTo(x, 250) }
+      for (let j = 42; j <= 250; j += 34) { ctx.moveTo(24, j); ctx.lineTo(488, j) }
+      ctx.stroke()
+      ctx.font = '22px monospace'
+      ctx.fillText(`${instrument.frequency} Hz`, 25, 29)
+      ctx.fillText(`GAIN ${instrument.gain}%`, 340, 29)
+      ctx.fillText(instrument.reading.status.toUpperCase(), 25, 280)
+      ctx.strokeStyle = '#c3e7bb'
+      ctx.lineWidth = 3
+      ctx.shadowColor = '#88cf9f'
+      ctx.shadowBlur = 9
+      ctx.beginPath()
+      const wave = instrument.signal.waveform
+      for (let i = 0; i < 80; i++) {
+        const j = i < 40 ? i : 128 + i - 40
+        const x = 24 + i * 464 / 79
+        const height = 145 - wave[j] * 101
+        if (i === 0 || i === 40) ctx.moveTo(x, height)
+        else ctx.lineTo(x, height)
+      }
+      ctx.stroke()
+      ctx.shadowBlur = 0
+    }
+    texture.needsUpdate = true
+  })
+  return <mesh position={[-4.8025, y + 0.045, z - 0.172]} rotation-y={Math.PI / 2}>
+    <planeGeometry args={[0.405, 0.233]} />
+    <meshBasicMaterial map={surface.texture} />
+  </mesh>
+}
+
+export function InstrumentFace({ active = false, instrument }: { active?: boolean; instrument?: Instrument }) {
+  const adjustable = active && !instrument?.recovered
+  const lit = instrument?.recovered || (active && (instrument?.reading.held ?? 0) > 0)
+  return <>
+    <Knob position={[front + 0.047, y + 0.091, z + 0.252]} radius={0.087} enabled={adjustable}
+      fraction={((instrument?.frequency ?? tuning.initial) - tuning.min) / (tuning.max - tuning.min)}
+      step={tuning.step} adjust={instrument?.tune} />
+    <Knob position={[front + 0.026, y - 0.113, z + 0.14]} radius={0.033} enabled={adjustable}
+      fraction={((instrument?.gain ?? amplification.initial) - amplification.min) / (amplification.max - amplification.min)}
+      step={amplification.step} adjust={instrument?.amplify} />
+    <Markings label="RF TUNER  /  Hz" width={0.29} height={0.042} position={[front + 0.005, y + 0.235, z + 0.252]} />
+    <Markings label="GAIN" width={0.11} height={0.024} position={[front + 0.005, y - 0.158, z + 0.14]} />
+    {active && instrument ? <ActiveScope instrument={instrument} /> : <CathodeScreen />}
+    {[0.169, 0.226, 0.283].map((offset, index) => (
+      <mesh key={offset} position={[front + 0.017, y - 0.202, z + offset]} rotation-z={Math.PI / 2}>
+        <cylinderGeometry args={[0.009, 0.009, 0.006, 8]} />
+        <meshBasicMaterial color={index === 0 ? '#d3975b' : index === 1
+          ? (lit ? '#cbf7a8' : '#586142')
+          : (active && instrument?.reading.status.startsWith('Overload') ? '#ff9863' : '#644139')} />
+      </mesh>
+    ))}
+  </>
+}

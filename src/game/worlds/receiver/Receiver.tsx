@@ -4,12 +4,13 @@ import { Vista } from '../../rendering/Vista'
 import type { Quality } from '../../state/settings'
 import { buildRoom } from './buildRoom'
 import { CanyonHaze } from './CanyonHaze'
-import { CathodeScreen } from './CathodeScreen'
+import { InstrumentFace } from './InstrumentFace'
+import type { Instrument } from '../../../ui/useInstrument'
 import { ContactShadows } from './ContactShadows'
 import { buildExterior } from './exterior'
 import { makeConcreteMaps, makePropMap } from './materialMaps'
 
-export function Receiver({ quality }: { quality: Quality }) {
+export function Receiver({ quality, active, instrument }: { quality: Quality; active?: boolean; instrument?: Instrument }) {
   const high = quality === 'high'
   const room = useMemo(buildRoom, [])
   const exterior = useMemo(buildExterior, [])
@@ -73,7 +74,7 @@ export function Receiver({ quality }: { quality: Quality }) {
       <mesh geometry={exterior.cables}>
         <meshLambertMaterial vertexColors />
       </mesh>
-      <CathodeScreen />
+      <InstrumentFace active={active} instrument={instrument} />
       <ContactShadows refined={high} />
     </>
   )

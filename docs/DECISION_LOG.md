@@ -45,3 +45,9 @@ The composition pass moves the title camera back and toward the centre for a sin
 ## Recommended next milestone
 
 Use the Receiver for a short, player-led tuning interaction with owner-approved content, then observe first-time visitors on desktop and touch. Use an extended headful run to check the integrated GPU under sustained heat before adding further rendering effects.
+
+## Milestone 04
+
+The existing receiver face now carries two rotatable controls and a live scope. The same values drive the accessible controls below the console. A coherent amplitude pilot distinguishes the intended transmission from strong interference. Gain changes amplitude and can make a strong signal unusable through clipping. The scope and meter give enough feedback to operate with audio muted.
+
+Recovered IDs are separated from content so future records can add authored memories or project information. The physical exit keeps its locked state. The session restores the original player pose after using the instrument.

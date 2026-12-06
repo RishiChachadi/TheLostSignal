@@ -18,7 +18,7 @@ The target is an Ubuntu laptop with an Intel Core i5-4210U, approximately 8 GB o
 
 ## Current boundary
 
-Milestone 03 covers cinematic rendering in World 00, including materials, contact shadows, lighting, atmosphere, the planet, and three graphics profiles. Preserve the playable layout, controls, interactions, and HTML fallback from Milestone 01. Wait for explicit instruction before starting the next milestone. Puzzle logic, recovered content, other worlds, audio, and deployment are outside this milestone.
+Milestone 04 covers the physical receiver, simulated signal processing, procedural radio audio, and locally recovered transmission records in World 00. Preserve the playable layout, graphics profiles, controls, and HTML fallback. Further transmissions, world changes, and deployment require a separate milestone.
 
 Treat `concept-art/02-hero-view.png` as the primary visual reference, `03-reverse-view.png` as the secondary architectural reference, and `04-floor-plan.png` as the spatial reference. Preserve all original concepts and the design bible. Record significant deviations in the decision log.
 

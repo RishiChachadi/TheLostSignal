@@ -4,11 +4,16 @@ import { MAX_SENSITIVITY, MIN_SENSITIVITY, type Quality } from '../game/state/se
 import { GraphicsBoundary } from './GraphicsBoundary'
 import { DragLook, MoveStick } from './TouchControls'
 import { useGame } from './useGame'
+import { useInstrument } from './useInstrument'
+import { InstrumentPanel } from './InstrumentPanel'
+import { transmissions } from '../game/signal/transmissions'
 
 export function App() {
   const game = useGame()
   const { phase } = game.session
   const playing = phase === 'playing'
+  const operating = phase === 'instrument'
+  const instrument = useInstrument(operating)
   const heading = useRef<HTMLHeadingElement>(null)
   const initiallyMounted = useRef(false)
   const [showControls, setShowControls] = useState(true)
@@ -39,7 +44,7 @@ export function App() {
             <WorldCanvas
               canvas={game.canvas} player={game.player} input={game.input} dpr={game.dpr} quality={game.settings.quality}
               preview={phase === 'entry' || (phase === 'archive' && game.session.archiveReturn === 'entry')}
-              playing={playing} hidden={game.hidden} debug={game.settings.debug} resetVersion={game.resetVersion}
+              playing={playing} operating={operating} instrument={instrument} hidden={game.hidden} debug={game.settings.debug} resetVersion={game.resetVersion}
               onReady={game.onReady} onFailure={game.onFailure}
               onTarget={game.setTarget} onInspect={game.onInspect} onDebug={game.setDebug}
             />
@@ -95,7 +100,9 @@ export function App() {
         </>
       )}
 
-      {!playing && (phase !== 'entry' || game.failed) && (
+      {operating && <InstrumentPanel instrument={instrument} exit={game.pause} />}
+
+      {!playing && !operating && (phase !== 'entry' || game.failed) && (
         <section className="scrim" aria-labelledby="menu-title">
           <div className="panel">
             {phase === 'archive' ? (
@@ -107,6 +114,9 @@ export function App() {
                   <dt>Archive cabinet</dt><dd>Empty folders and a blank transmission log.</dd>
                   <dt>Exit</dt><dd>The next transmission has yet to be recovered.</dd>
                 </dl>
+                {transmissions.filter(({ id }) => instrument.recoveredIds.includes(id)).map((item) => (
+                  <pre className="archive-transmission" key={item.id}>{item.lines.join('\n')}</pre>
+                ))}
                 <button onClick={() => game.dispatch('back')}>Back</button>
               </>
             ) : game.failed ? (

@@ -66,3 +66,15 @@ The four fixed camera views, before-and-after captures, raw counters and native 
 The capture rig records eight matched stationary views, graphics-profile samples, and a 180-second repeatable route through the scene. It advances the same collision-aware player movement used by the game. Pointer lock, touch, inspection, pause, persistence, and recovery are tested separately through the production app. [Visual passes and performance results](screenshots/milestone-03/README.md)
 
 The production build, TypeScript checks, 22 Vitest checks and five Chrome Playwright tests passed. Browser coverage includes switching quality profiles and preserving the Medium setting on reload.
+
+## Milestone 04 signal model
+
+From the Receiver prompt, E or **Inspect** releases pointer lock and focuses the camera on the physical console. The player pose stays in memory while movement is suspended. Escape or **Leave receiver** returns to the pause menu, where **Resume** supplies a fresh pointer-lock gesture. The approach still uses the scene’s raycast and two-metre range.
+
+The simulated baseband is sampled at 2,048 Hz in 256-sample blocks. The source mixes a phase-coherent pilot at 448 Hz, three stationary interference tones, and seeded broadband noise. The pilot changes envelope between the two halves of each block, with the second half at 52% amplitude. The tuner correlates each half with sine and cosine references at the chosen frequency. Their I/Q magnitudes and phase agreement estimate carrier strength and pilot identity. Reconstructing those projections produces the narrow-channel signal displayed on the CRT. A small residual from the raw input represents incomplete rejection.
+
+Gain multiplies the selected waveform and residual together. The limiter measures what fraction of the samples would exceed full scale before clipping the display. A lock requires adequate signal level, pilot coherence, and less than 2.5% clipping for 2.4 consecutive seconds. Moving either control, dropping below the thresholds, or missing the timing window resets the hold. The detector accepts measured signal evidence and never compares a dial position with the carrier configuration.
+
+The simulation processes representative blocks at 20 Hz. The scope reuses a 512 × 294 canvas texture on the glass and stops redrawing after recovery. Optional radio audio uses a separate quiet monitoring mix derived from measured quality, with smoothed gain and context disposal after leaving or losing focus. This is a simplified teaching model using a known amplitude pilot, with a fixed scan band and no RF propagation or real transmission decoding.
+
+The typed `signal-recovered` event carries a transmission record. A versioned local storage list keeps recovered IDs, with metadata and authored text in the content registry. The same record drives the CRT and HTML archive.

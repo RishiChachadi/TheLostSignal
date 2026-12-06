@@ -133,7 +133,7 @@ export function useGame() {
     const keyDown = (event: KeyboardEvent) => {
       const current = sessionRef.current.phase
       if (event.code === 'Escape') {
-        if (current === 'playing') pause()
+        if (current === 'playing' || current === 'instrument') pause()
         if (current === 'settings' || current === 'archive') dispatch('back')
       }
       if (current !== 'playing') return
@@ -164,10 +164,17 @@ export function useGame() {
   }, [settings])
 
   const onInspect = useCallback((item: Inspectable) => {
+    if (item.id === 'receiver' && sessionRef.current.phase === 'playing') {
+      clearInput(input)
+      clearFeedback()
+      dispatch('operate')
+      if (canvas.current && document.pointerLockElement === canvas.current) document.exitPointerLock()
+      return
+    }
     setNotice(item)
     window.clearTimeout(noticeTimer.current)
     noticeTimer.current = window.setTimeout(() => setNotice(null), 4600)
-  }, [])
+  }, [input, clearFeedback, dispatch])
 
   function reset() {
     resetPlayer(player)
