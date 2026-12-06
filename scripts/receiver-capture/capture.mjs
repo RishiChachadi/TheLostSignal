@@ -7,7 +7,7 @@ import { chromium } from '@playwright/test'
 const [label, ...requested] = process.argv.slice(2)
 const milestone = process.env.RECEIVER_MILESTONE ?? '03'
 const views = ['workstation', 'vista', 'entrance', 'exit']
-const extras = ['receiver', 'planet', 'warm', 'threshold', 'traversal']
+const extras = ['receiver', 'planet', 'warm', 'threshold', 'hero', 'traversal']
 if (!['02', '03'].includes(milestone) || !['baseline', 'materials', 'atmosphere', 'final'].includes(label)
     || requested.some((view) => ![...views, ...extras].includes(view))) {
   throw new Error('Run from the project root: node scripts/receiver-capture/capture.mjs baseline|materials|atmosphere|final [views...]')
@@ -60,7 +60,7 @@ try {
   for (const view of requested.length ? requested : views) {
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/${entry}?view=${view}&quality=${quality}&seconds=${traversalSeconds}`)
     await page.waitForFunction(() => window.captureResult !== undefined, undefined,
-      { timeout: view === 'traversal' ? traversalSeconds * 1000 + 45000 : 90000 })
+      { polling: 250, timeout: view === 'traversal' ? traversalSeconds * 1000 + 45000 : 90000 })
     results.views[view] = await page.evaluate(() => window.captureResult)
     if (!metricsOnly && view !== 'traversal') await page.screenshot({ path: join(output, `${view}${suffix}.png`), scale: 'css' })
     console.log(view, results.views[view])

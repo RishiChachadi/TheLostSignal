@@ -64,3 +64,4 @@ Playwright serves the production build on loopback. With Google Chrome already i
 - [Implementation decisions and concept deviations](docs/DECISION_LOG.md)
 - [Asset register](docs/ASSET_REGISTER.md)
 - [Milestone 02 baseline and final screenshots](docs/screenshots/milestone-02/README.md)
+- [Milestone 03 visual passes and Intel GPU measurements](docs/screenshots/milestone-03/README.md)

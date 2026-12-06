@@ -192,7 +192,7 @@ export function Vista() {
           <shaderMaterial vertexShader={planetVertex} fragmentShader={planetFragment}
             uniforms={{
               planet: { value: planetCenter }, sun: { value: sunlight }, axis: { value: ringAxis }, terrain: { value: terrain },
-              dark: { value: new Color('#314856') }, day: { value: new Color('#728ea4') }, rim: { value: new Color('#a8c3d3') },
+              dark: { value: new Color('#314856') }, day: { value: new Color('#687f94') }, rim: { value: new Color('#a8c3d3') },
             }}
           />
         </mesh>
@@ -210,5 +210,6 @@ export function Vista() {
   )
 }
 
-export const previewPosition = new Vector3(-4.67, 1.95, 0.73)
-export const previewTarget = new Vector3(0.44, 1.12, -9.5)
+export const previewPosition = new Vector3(-3.88, 1.74, 1.60)
+export const previewTarget = new Vector3(-1.03, 1.92, -11)
+export const previewFov = 68

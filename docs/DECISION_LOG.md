@@ -33,3 +33,15 @@ The planet sits beyond the far piers. One textured annulus replaces separate tra
 ## Next gate
 
 Milestone 03 can refine the concrete’s surface response, improve contact shadows and atmospheric separation, and calibrate the lamp and orbital silhouettes on the target laptop. Capture integrated-GPU frame times before introducing effects with per-frame cost.
+
+## Milestone 03
+
+Board seams and dripping stains are visible at room scale. The first material capture showed that projecting those seams onto floor slabs created ribbing, so the paving received its own quieter map. A single clipped decal batch grounds the desk, chair, notebook, receiver, archive, cable fittings, and concrete junctions. The CRT trace was widened with derivative-based antialiasing after the first captures showed breakup from across the room.
+
+The lighting pass places cold light above the canyon and keeps warm illumination close to the desktop. Distance fog reduces contrast further from the platform. Medium and High add two depth-tested haze cards in the canyon. Comparison shots supported keeping the shafts soft and distant. Planet cloud bands, a crescent rim and a mutual ring-shadow approximation use finite geometry and depth against the existing piers.
+
+The composition pass moves the title camera back and toward the centre for a single view of the lamp, console, planet and staircase. The eight comparison poses stay fixed. A baked lightwell increases illumination around the observation bay and upper stair. High adds a cached local shadow pass for the lamp and stationary props. [Visual comparisons and measurements](screenshots/milestone-03/README.md)
+
+## Recommended next milestone
+
+Use the Receiver for a short, player-led tuning interaction with owner-approved content, then observe first-time visitors on desktop and touch. Use an extended headful run to check the integrated GPU under sustained heat before adding further rendering effects.

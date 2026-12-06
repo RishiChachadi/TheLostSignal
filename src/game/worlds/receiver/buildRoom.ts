@@ -1,6 +1,7 @@
 import { CylinderGeometry } from 'three'
 import { randomGenerator, StaticGeometry } from '../../rendering/staticGeometry'
 import { addInteriorCables } from './cables'
+import { bakeLightwell } from './bakedLighting'
 import { exit, floors, parapets, walls, type Box } from './layout'
 import { addCabinet, addWorkstation } from './workstation'
 
@@ -110,7 +111,7 @@ export function buildRoom() {
   addExit(metal, glow)
   addInteriorCables(props)
   return {
-    masonry: masonry.finish(), paving: paving.finish(), props: props.finish(), wood: wood.finish(),
+    masonry: masonry.finish(), paving: bakeLightwell(paving.finish(), 'paving'), props: props.finish(), wood: wood.finish(),
     metal: metal.finish(), fabric: fabric.finish(), glow: glow.finish(),
   }
 }

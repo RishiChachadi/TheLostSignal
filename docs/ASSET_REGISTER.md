@@ -11,10 +11,15 @@
 | Piers, distant frames and helical stair | Original procedural geometry in `src/game/worlds/receiver/exterior.ts` | Layered sections and wedge treads merged into cullable groups |
 | Workstation and archive | Original procedural geometry in `src/game/worlds/receiver/workstation.ts` | Chamfered solids, lathed parts, cable curves, and modeled control markings and paper |
 | Receiver leads, cable bundles and mount hardware | Original procedural curves in `src/game/worlds/receiver/cables.ts` | Static tubes, floor clamps, feedthrough covers and pier mounts |
-| Concrete and wood maps | Seeded textures in `src/game/worlds/receiver/Receiver.tsx` | Two 128 × 128 textures generated in memory |
-| Sky, stars, planet and rings | Original procedural geometry and shaders in `src/game/rendering/Vista.tsx` | Distant scene surfaces and a generated one-dimensional ring texture |
+| Board-formed concrete | Seeded textures in `src/game/worlds/receiver/materialMaps.ts` | Three 256 × 256 maps for albedo, relief and specular variation |
+| Paving, wood, enamel and fabric | Seeded textures in `src/game/worlds/receiver/materialMaps.ts` | Four 128 × 128 sRGB maps with shallow grain and wear |
+| Contact occlusion | Original procedural decals in `src/game/worlds/receiver/ContactShadows.tsx` | One merged batch and a shared 64 × 64 linear falloff texture |
+| CRT phosphor | Original shader in `src/game/worlds/receiver/CathodeScreen.tsx` | Analytic, static trace and scanlines on the existing bezel |
+| Sky, stars, planet and rings | Original procedural geometry and shaders in `src/game/rendering/Vista.tsx` | 256 × 128 linear cloud-density map and one 160 × 1 sRGB ring strip with linear alpha |
+| Lightwell and canyon haze | Authored vertex-color grading, lights, and gradient cards | Static color grading and optional world-space translucency |
 | Signal favicon | Original waveform drawn for this milestone in `public/signal.png` | Local 64 × 64 PNG |
 | Typography | System font stacks | No downloaded fonts |
 | Development captures | Chromium screenshots of the procedural Receiver | Baseline and final QA imagery under `docs/screenshots/milestone-02/` |
+| Cinematic comparison captures | Chromium screenshots of the procedural Receiver | Eight matching views and material, atmosphere, and final QA panels under `docs/screenshots/milestone-03/` |
 
 The source references are preserved in place. Their original licensing is undocumented in the repository. Runtime art is generated locally or created for this milestone. Runtime code dependencies and their versions are recorded in the npm lockfile and retain their upstream licenses.

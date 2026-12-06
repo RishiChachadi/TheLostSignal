@@ -63,6 +63,8 @@ test('looks while walking with pointer lock and handles resize, pause, reset and
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await expect(page.getByLabel('Graphics quality')).toHaveValue('low')
+  await page.getByLabel('Graphics quality').selectOption({ label: 'High' })
+  await expect(page.getByLabel('Graphics quality')).toHaveValue('high')
   await page.getByLabel('Graphics quality').selectOption({ label: 'Medium' })
   await page.getByLabel('Look sensitivity').press('ArrowRight')
   await expect(page.getByLabel('Look sensitivity')).toHaveValue('1.05')

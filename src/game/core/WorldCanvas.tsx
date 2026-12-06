@@ -2,8 +2,8 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef, type RefObject } from 'react'
 import { PerspectiveCamera, Ray } from 'three'
 import { findInspectable, inspectables, occluders, type Inspectable } from '../interactions/inspect'
-import { previewPosition, previewTarget } from '../rendering/Vista'
-import { receiverRenderConfig } from '../rendering/receiverRenderConfig'
+import { previewFov, previewPosition, previewTarget } from '../rendering/Vista'
+import { receiverRenderConfig, staticPracticalShadows } from '../rendering/receiverRenderConfig'
 import { EYE_HEIGHT } from '../worlds/receiver/layout'
 import { Receiver } from '../worlds/receiver/Receiver'
 import type { Quality } from '../state/settings'
@@ -41,7 +41,7 @@ function PlayerView({ player, input, preview, playing, debug, resetVersion, onTa
   const { camera, invalidate, size } = useThree()
   useEffect(() => {
     if (camera instanceof PerspectiveCamera) {
-      camera.fov = preview ? 64 : 58
+      camera.fov = preview ? previewFov : 58
       camera.updateProjectionMatrix()
     }
     if (preview) {
@@ -122,6 +122,7 @@ export function WorldCanvas({ canvas, onReady, onFailure, dpr, quality, hidden, 
     <Canvas
       dpr={dpr}
       gl={receiverRenderConfig}
+      shadows={quality === 'high' ? staticPracticalShadows : false}
       camera={{ near: 0.07, far: 390, fov: 58 }}
       frameloop={hidden ? 'never' : view.playing ? 'always' : 'demand'}
     >

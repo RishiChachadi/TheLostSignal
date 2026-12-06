@@ -1,6 +1,7 @@
 import { BufferGeometry, Euler, Float32BufferAttribute, Vector3 } from 'three'
 import { StaticGeometry } from '../../rendering/staticGeometry'
 import { addExteriorCables } from './cables'
+import { bakeLightwell } from './bakedLighting'
 import { exteriorPiers, type Triplet } from './layout'
 
 const concrete = '#74828a'
@@ -141,7 +142,7 @@ function buildStaircase() {
       batch.add(tread(angle, y, stair.outer), [0, 0, 0], colors[index % colors.length],
         undefined, undefined, true)
     }
-    flights.push(batch.finish())
+    flights.push(bakeLightwell(batch.finish(), 'stair'))
   }
   return flights
 }
@@ -153,7 +154,7 @@ export function buildExterior() {
   addSpans(concreteBatch)
   addExteriorCables(cables)
   return {
-    concrete: concreteBatch.finish(), distant: buildFarStructures(),
+    concrete: bakeLightwell(concreteBatch.finish(), 'pier'), distant: buildFarStructures(),
     staircase: buildStaircase(), cables: cables.finish(),
   }
 }

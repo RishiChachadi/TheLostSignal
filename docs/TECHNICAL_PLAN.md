@@ -6,7 +6,7 @@ Vite serves a React interface around one React Three Fiber canvas. The renderer 
 
 The floor is a union of rectangles. A 0.27 m half-width player footprint must remain on the union and clear of axis-aligned obstacles. The solver moves along each axis in substeps for wall sliding and resistance to tunneling. The player remains at a fixed floor elevation with an eye height of 1.70 m. A separate ray against inspection bounds and occluders uses the nearest visible hit within 2 m. Render meshes add detail independently of these simplified shapes.
 
-The active canvas draws every frame in play, on demand at entry and in menus, and suspends when the document is hidden. It uses a cold hemisphere light, a directional fill, one warm desk spotlight, and distance fog. Static geometry is merged by material and location, with independent vertical bands for the stair and a separate far-structure batch. Two 128 × 128 generated maps supply concrete and wood variation. The sky and planet use lightweight procedural shading, and a single textured annulus supplies the ring bands. Nothing in the reference directory is fetched at runtime.
+The active canvas draws every frame in play, on demand at entry and in menus, and suspends when the document is hidden. ACES filmic tone mapping, fixed exposure, and sRGB output are shared by the game and capture rig. Static geometry is merged by material and location, with independent stair bands and a separate far-structure batch. A cold key and one warm spot light the scene. Baked vertex-color exposure and camera-independent contact decals add local shading. Distance fog and an optional pair of haze cards separate the canyon layers. The planet and one ring annulus use procedural maps and shaders. The reference images stay in the repository.
 
 ## Coordinate map
 
@@ -31,18 +31,18 @@ Coordinates are in metres. Origin is the center of the main slab on its surface.
 | Floor cables | From (−5.44, 0.019, −0.57) below the desk, around the L partition, to (5.52, 0.019, 1.65) | Five lanes feed into a deck service box. The exterior run starts below the parapet |
 | Nearest exterior piers | X/Z (−9.6, −10.5), (3.5, −14.7), (16.4, −14), (23, −2.8) | Layered piers roughly 59 to 76 m high |
 | Suspended spiral stair | Axis X 11.2, Z −8.9 | 2.02 to 4.48 m tread radii. Runs from roughly Y −23 to 23 |
-| Ringed planet | (−12, 24, −227) | 35 m sphere radius and 73 m outer ring radius |
+| Ringed planet | (−8, 29, −233) | 34 m scene-space sphere radius and 76 m outer ring radius |
 
 ## Graphics settings
 
-Low caps DPR at 0.85, Standard at 1, and High at 1.4. Each also respects native DPR and adapts to a drawing-buffer budget of roughly 1.85 million pixels on large windows. A higher setting may produce the same resolution on a low-DPR display. The optional debug overlay reports the rendered camera’s position and viewing angles, draw calls, triangles, and effective DPR. It updates four times per second.
+Low caps DPR at 0.85 and uses Lambert concrete, baked occlusion and distance fog. Medium caps DPR at 1 and adds concrete normals and specular variation in the room, plus two distant haze cards. High caps DPR at 1.4 and adds denser contact occlusion and a 512 × 512 PCF desk-lamp shadow map cached for the static room. Each profile respects native DPR and a drawing-buffer budget of roughly 1.85 million pixels. The persisted identifier `standard` still selects the middle tier. The debug overlay reports camera pose, draw calls, triangles and effective DPR.
 
 ## Hardware benchmark checklist
 
 1. Use a production build via `npm run build` and `npm run preview`.
 2. Record OS, Chromium version, the WebGL renderer from browser GPU information, power mode, viewport, and DPR. Confirm the integrated graphics renderer is active for a hardware benchmark.
 3. At Low quality, enter, walk the corridor and archive route, inspect the three objects, then face the exterior for at least 20 seconds. Record draw calls and triangles with the debug overlay. Capture a browser performance trace with debug disabled and record median and 95th-percentile frame time.
-4. Repeat at Standard and resize the window. Check that Escape, tab changes, reset, and graphics recovery leave the game usable.
+4. Repeat at Medium and resize the window. Check that Escape, tab changes, reset, and graphics recovery leave the game usable.
 5. Report the viewport, graphics profile, renderer, and actual measurements together. Keep software-rendered observations distinct from the target integrated-GPU benchmark.
 
 ## Milestone 01 verification
@@ -60,3 +60,9 @@ At spawn with the same 960 × 600 viewport and Low profile, Chrome with SwiftSha
 ## Milestone 02 visual verification
 
 The four fixed camera views, before-and-after captures, raw counters and native Intel timing samples are in the [Milestone 02 comparison](screenshots/milestone-02/README.md). The QA page renders the same Receiver scene and sits outside the game’s production entry point. Camera positions and quality settings are fixed in the capture source.
+
+## Milestone 03 visual verification
+
+The capture rig records eight matched stationary views, graphics-profile samples, and a 180-second repeatable route through the scene. It advances the same collision-aware player movement used by the game. Pointer lock, touch, inspection, pause, persistence, and recovery are tested separately through the production app. [Visual passes and performance results](screenshots/milestone-03/README.md)
+
+The production build, TypeScript checks, 22 Vitest checks and five Chrome Playwright tests passed. Browser coverage includes switching quality profiles and preserving the Medium setting on reload.

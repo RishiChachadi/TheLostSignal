@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { receiverRenderConfig } from '../../src/game/rendering/receiverRenderConfig'
+import { receiverRenderConfig, staticPracticalShadows } from '../../src/game/rendering/receiverRenderConfig'
+import { previewFov, previewPosition, previewTarget } from '../../src/game/rendering/Vista'
 import { renderScale, type Quality } from '../../src/game/state/settings'
 import { Receiver } from '../../src/game/worlds/receiver/Receiver'
 import { EYE_HEIGHT, type Triplet } from '../../src/game/worlds/receiver/layout'
@@ -16,6 +17,7 @@ const poses: Record<string, { eye: Triplet; target: Triplet }> = {
   planet: { eye: [0.35, 1.70, -4.23], target: [-9, 28, -227] },
   warm: { eye: [-2.70, 1.70, -2.63], target: [-4.85, 1.05, -0.84] },
   threshold: { eye: [-3.94, 1.78, 1.23], target: [0.72, 1.87, -11] },
+  hero: { eye: previewPosition.toArray(), target: previewTarget.toArray() },
 }
 const query = new URLSearchParams(location.search)
 const pose = poses[query.get('view') ?? ''] ?? poses.vista
@@ -73,6 +75,7 @@ function Capture() {
     Object.assign(window, { captureResult: {
       calls: stats.calls, triangles: stats.triangles, dpr: gl.getPixelRatio(),
       buffer: [context.drawingBufferWidth, context.drawingBufferHeight],
+      lampShadow: gl.shadowMap.enabled,
       medianMs: percentile(intervals, 0.5), p95Ms: percentile(intervals, 0.95),
       ...(traversalSeconds ? {
         traversal: {
@@ -93,7 +96,8 @@ function Capture() {
 createRoot(document.getElementById('root')!).render(
   <Canvas dpr={renderScale(quality, devicePixelRatio, innerWidth, innerHeight)}
     gl={receiverRenderConfig}
-    camera={{ near: 0.07, far: 390, fov: pose === poses.threshold ? 64 : 58 }}>
+    shadows={quality === 'high' ? staticPracticalShadows : false}
+    camera={{ near: 0.07, far: 390, fov: pose === poses.hero ? previewFov : pose === poses.threshold ? 64 : 58 }}>
     <Receiver quality={quality} />
     <Capture />
   </Canvas>,
