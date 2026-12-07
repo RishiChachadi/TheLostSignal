@@ -8,11 +8,13 @@ import type { Quality } from '../../state/settings'
 import { buildRoom } from './buildRoom'
 import { CanyonHaze } from './CanyonHaze'
 import { ExitDoor } from './ExitDoor'
+import { Headphones } from './Headphones'
 import { InstrumentFace } from './InstrumentFace'
 import type { Instrument } from '../../../ui/useInstrument'
 import { ContactShadows } from './ContactShadows'
 import { buildExterior } from './exterior'
 import { useSurfaceMaterials } from '../../rendering/materials/surfaceLibrary'
+import { lampBulb } from './practicalLamp'
 import { receiverSurfaces } from './receiverMaterials'
 
 const lampIntensity = 21
@@ -90,7 +92,7 @@ export function Receiver({
       <directionalLight color="#b8e1ec" intensity={2.7} position={[16, 18, 3]} />
       <primitive object={lampTarget} />
       <spotLight ref={lampLight} color="#ffbf79" intensity={lampIntensity} distance={3.5} decay={2} angle={0.83}
-        penumbra={0.80} position={[-4.879, 1.475, -0.105]} target={lampTarget}
+        penumbra={0.80} position={lampBulb} target={lampTarget}
         castShadow={high} shadow-mapSize-width={512} shadow-mapSize-height={512}
         shadow-camera-near={0.12} shadow-camera-far={3.4} shadow-normalBias={0.012} />
       <Vista />
@@ -124,6 +126,7 @@ export function Receiver({
       </mesh>
       <mesh geometry={exterior.cables} material={materials.rubber} />
       <ExitDoor anomalyState={anomalyState} doorOpen={doorOpen} doorMaterial={materials.enamel} />
+      <Headphones materials={materials} shadows={high} />
       <InstrumentFace active={active} instrument={instrument} onFocusControl={onFocusControl} />
       <ContactShadows refined={high} />
     </>

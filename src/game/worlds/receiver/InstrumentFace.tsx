@@ -1,6 +1,6 @@
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { CanvasTexture, SRGBColorSpace } from 'three'
+import { CanvasTexture, LatheGeometry, SRGBColorSpace, Vector2 } from 'three'
 import type { Instrument } from '../../../ui/useInstrument'
 import { amplification, TICK, tuning } from '../../signal/receiverSignal'
 import { receiverTransmission } from '../../signal/transmissions'
@@ -14,10 +14,29 @@ export function knobRotation(fraction: number) {
   return 2.32 - 4.64 * fraction
 }
 
+export function buildKnob(radius: number) {
+  const half = radius * 0.395
+  const profile = [[0, -half], [radius * 0.78, -half], [radius * 0.91, -half * 0.88],
+    [radius, -half * 0.55], [radius, half * 0.65], [radius * 0.88, half], [0, half]]
+  const teeth = radius > 0.05 ? 24 : 16
+  const geometry = new LatheGeometry(profile.map(([r, h]) => new Vector2(r, h)), teeth * 2)
+  const position = geometry.getAttribute('position')
+  for (let ring = 1; ring < teeth * 2; ring += 2) {
+    for (const edge of [3, 4]) {
+      const i = ring * profile.length + edge
+      position.setXYZ(i, position.getX(i) * 0.91, position.getY(i), position.getZ(i) * 0.91)
+    }
+  }
+  geometry.computeVertexNormals()
+  return geometry
+}
+
 function Knob({ position, radius, fraction, enabled, step, adjust, onSelect }: {
   position: Triplet; radius: number; fraction: number; enabled: boolean;
   step: number; adjust?: (value: number, relative: boolean) => void; onSelect?: () => void
 }) {
+  const geometry = useMemo(() => buildKnob(radius), [radius])
+  useEffect(() => () => geometry.dispose(), [geometry])
   const drag = useRef<{ id: number; x: number; y: number; remainder: number; moved: boolean } | null>(null)
   useEffect(() => { if (!enabled) drag.current = null }, [enabled])
   const capture = (event: ThreeEvent<PointerEvent>) => event.target as Element
@@ -56,8 +75,7 @@ function Knob({ position, radius, fraction, enabled, step, adjust, onSelect }: {
     }}
     onPointerCancel={() => { drag.current = null }}
     onLostPointerCapture={(event) => { finishDrag(capture(event), event.pointerId, false) }}>
-    <mesh rotation-z={Math.PI / 2}>
-      <cylinderGeometry args={[radius, radius * 0.90, radius * 0.79, radius > 0.05 ? 22 : 12]} />
+    <mesh geometry={geometry} rotation-z={Math.PI / 2}>
       <meshStandardMaterial color={radius > 0.05 ? '#c3b6a1' : '#655346'}
         roughness={radius > 0.05 ? 0.38 : 0.5} metalness={radius > 0.05 ? 0.58 : 0} />
     </mesh>

@@ -87,3 +87,8 @@ The amber ceiling and wall spill and the turquoise passage bounce are baked into
 ## Milestone 07A.2
 
 Local CC0 materials add cast pores, vertical form marks, scratched paving, along-grain timber, woven upholstery and restrained enamel wear. The cast albedo combines two source maps to fit the existing joints within one texture. The large surfaces still use vertex tint for broad amber and turquoise spill. The scene assigns separate finishes to exposed hardware, Bakelite, and rubber while retaining the existing meshes and control positions. [Material workflow and QA](MATERIAL_PIPELINE.md)
+
+
+## Milestone 07A.3
+
+The chair, desk, lamp, functional receiver and cabinet use fitted, original geometry. The Poly Haven Desk Lamp Arm 01 was screened for fit. Its clamp mount and 26,000 triangles made it unsuitable for the existing tabletop and fixed light origin. The local headphone GLB exercises the real import path, with the same placement and shapes authored at lower detail in code as a fallback. Existing materials and the workstation footprint govern the prop work. [Poly Haven candidate](https://polyhaven.com/a/desk_lamp_arm_01) · [Prop workflow](PROP_PIPELINE.md)

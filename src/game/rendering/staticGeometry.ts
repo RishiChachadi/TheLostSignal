@@ -86,6 +86,11 @@ export class StaticGeometry {
     this.add(geometry, position, color, rotation)
   }
 
+  get triangleCount() {
+    return this.pieces.reduce((count, geometry) => count
+      + (geometry.index?.count ?? geometry.getAttribute('position').count) / 3, 0)
+  }
+
   finish() {
     const merged = mergeGeometries(this.pieces)
     for (const piece of this.pieces) piece.dispose()

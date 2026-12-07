@@ -7,6 +7,10 @@ import { renderScale, type Quality } from '../../src/game/state/settings'
 import { Receiver } from '../../src/game/worlds/receiver/Receiver'
 import { EYE_HEIGHT, type Triplet } from '../../src/game/worlds/receiver/layout'
 import { createTraversal } from './traversal'
+import { createReceiverSignal } from '../../src/game/signal/receiverSignal'
+import { InstrumentPanel } from '../../src/ui/InstrumentPanel'
+import type { Instrument } from '../../src/ui/useInstrument'
+import '../../src/style.css'
 
 const poses: Record<string, { eye: Triplet; target: Triplet }> = {
   workstation: { eye: [-2.55, 1.70, 1.27], target: [-4.83, 1.03, -0.88] },
@@ -30,12 +34,34 @@ const materialPoses: typeof poses = {
   'wall-detail': { eye: [-4.08, 1.84, -2.02], target: [-5.65, 1.53, -0.81] },
   'timber-detail': { eye: [-3.95, 1.26, 0.44], target: [-4.91, 0.80, -0.38] },
 }
+const instrumentPose = { eye: [-3.64, 1.31, -1.33], target: [-4.80, 1.135, -1.33] } satisfies typeof poses[string]
+const propPoses: typeof poses = {
+  chair: { eye: [-2.65, 1.25, -1.12], target: [-3.52, 0.5, -0.24] },
+  joinery: { eye: [-3.51, 1.00, 0.30], target: [-4.59, 0.50, -0.67] },
+  'lamp-headphones': { eye: [-4.00, 1.43, 0.66], target: [-5.04, 1.18, -0.06] },
+  'active-tuning': instrumentPose, 'recovered-display': instrumentPose,
+  artifacts: { eye: [-3.77, 1.52, 0.30], target: [-4.65, 0.86, -0.94] },
+}
 const query = new URLSearchParams(location.search)
 const view = query.get('view') ?? ''
-const pose = materialPoses[view] ?? cinematicPoses[view] ?? poses[view] ?? poses.vista
+const pose = propPoses[view] ?? materialPoses[view] ?? cinematicPoses[view] ?? poses[view] ?? poses.vista
 const qualityParam = query.get('quality')
 const quality: Quality = qualityParam === 'high' || qualityParam === 'standard' ? qualityParam : 'low'
 const traversalSeconds = query.get('view') === 'traversal' ? Number(query.get('seconds')) || 180 : 0
+
+function instrumentFixture(recovered: boolean): Instrument {
+  const signal = createReceiverSignal()
+  const frequency = recovered ? 448 : 440
+  const gain = 75
+  signal.analyze(frequency, gain / 100, 431)
+  return {
+    frequency, gain, signal, recovered, muted: true, recoveredIds: recovered ? ['001'] : [],
+    reading: { status: recovered ? 'Transmission 001 recovered' : 'Carrier detected', quality: 72, held: 0 },
+    tune() {}, amplify() {}, resetInstrument() {}, async toggleAudio() {},
+  }
+}
+
+const instrument = pose === instrumentPose ? instrumentFixture(view === 'recovered-display') : undefined
 
 function percentile(values: number[], proportion: number) {
   const ordered = values.slice().sort((a, b) => a - b)
@@ -84,11 +110,15 @@ function Capture() {
       stats.triangles = Math.max(stats.triangles, gl.info.render.triangles)
     }
     stats.previous = now
-    if (traversalSeconds ? stats.elapsed < traversalSeconds * 1000 : stats.intervals.length < 48) return
+    if (traversalSeconds ? stats.elapsed < traversalSeconds * 1000
+      : stats.intervals.length < 48 || (query.get('props') === '1' && stats.elapsed < 2200)) return
     const { intervals } = stats
     const context = gl.getContext()
     const extension = context.getExtension('WEBGL_debug_renderer_info')
     Object.assign(window, { captureResult: {
+      ...(query.get('props') === '1' ? {
+        propDecodeMs: performance.getEntriesByName('static-prop-decode').map((entry) => entry.duration),
+      } : {}),
       textures: gl.info.memory.textures, programs: gl.info.programs?.length, initialRenderMs: initialRenders,
       calls: stats.calls, triangles: stats.triangles, dpr: gl.getPixelRatio(),
       buffer: [context.drawingBufferWidth, context.drawingBufferHeight],
@@ -113,13 +143,16 @@ function Capture() {
 }
 
 createRoot(document.getElementById('root')!).render(
+  <>
   <Canvas dpr={renderScale(quality, devicePixelRatio, innerWidth, innerHeight)}
     gl={query.get('msaa') === '0' ? { ...receiverRenderConfig, antialias: false } : receiverRenderConfig}
     shadows={quality === 'high' && query.get('shadow') !== '0' ? staticPracticalShadows : false}
-    camera={{ near: 0.07, far: 390, fov: pose === poses.hero ? previewFov : pose === poses.threshold ? 64 : 58 }}>
-    <Receiver quality={quality}
+    camera={{ near: 0.07, far: 390, fov: pose === poses.hero ? previewFov : pose === poses.threshold ? 64 : pose === instrumentPose ? 46 : 58 }}>
+    <Receiver quality={quality} active={Boolean(instrument)} instrument={instrument}
       anomalyState={view === 'passage' ? 'resolved' : view === 'stair-transformed' ? 'transformed' : 'dormant'}
       doorOpen={view === 'passage'} />
     <Capture />
-  </Canvas>,
+  </Canvas>
+  {instrument && <InstrumentPanel instrument={instrument} exit={() => {}} />}
+  </>,
 )

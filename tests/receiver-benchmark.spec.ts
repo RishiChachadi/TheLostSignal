@@ -76,6 +76,10 @@ async function finishCapture(page: Page, quality: Quality, startup: { entryReady
     const gl = canvas.getContext('webgl2')!
     const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
     const textures = resources.filter(({ name }) => name.endsWith('.webp'))
+    const models = resources.filter(({ name }) => name.endsWith('.glb') || name.endsWith('.gltf'))
+    const propDecode = performance.getEntriesByName('static-prop-decode').map((entry) => ({
+      startMs: Math.round(entry.startTime), durationMs: Math.round(entry.duration * 10) / 10,
+    }))
     const ext = gl.getExtension('WEBGL_debug_renderer_info')
     const antialias = gl.getContextAttributes()?.antialias
     const samples = gl.getParameter(gl.SAMPLES)
@@ -83,9 +87,13 @@ async function finishCapture(page: Page, quality: Quality, startup: { entryReady
       elapsedMs: Math.round(capture.end - capture.start), firstFrameOffsetMs: capture.firstFrame - capture.start,
       renderer: ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
       buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight], antialias, samples,
+      propDecode,
       settledResources: {
         transferBytes: resources.reduce((total, entry) => total + entry.transferSize, 0),
         textures: textures.length,
+        models: models.length,
+        modelBytes: models.reduce((total, entry) => total + entry.decodedBodySize, 0),
+        lastModelResponseMs: Math.round(Math.max(0, ...models.map((entry) => entry.responseEnd))),
         textureBytes: textures.reduce((total, entry) => total + entry.decodedBodySize, 0),
         lastTextureResponseMs: Math.round(Math.max(0, ...textures.map((entry) => entry.responseEnd))),
       },

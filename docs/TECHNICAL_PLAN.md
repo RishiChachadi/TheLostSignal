@@ -114,3 +114,8 @@ The [cinematic foundation log](screenshots/milestone-07a.1/README.md) records se
 ## Milestone 07A.2 material verification
 
 Material definitions share local PBR maps, physical UV projections, and a neutral start-up fallback. The Receiver keeps its established lighting and uses the same controls, bounds, camera and world data. [Material workflow](MATERIAL_PIPELINE.md) · [Matched QA and Intel benchmark](screenshots/milestone-07a.2/README.md)
+
+
+## Milestone 07A.3 static props
+
+The scene can load a local glTF or GLB as a static prop. The prop cache shares decoded geometry and embedded resources across live instances. Collision, inspection volumes and light placement come from the Receiver's layout and authored coordinates. An original headphone GLB uses the same shared materials as its procedural fallback. [Prop workflow](PROP_PIPELINE.md) · [Matched QA and Intel benchmark](screenshots/milestone-07a.3/README.md)

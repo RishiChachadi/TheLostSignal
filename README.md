@@ -68,6 +68,8 @@ Playwright serves the production build on loopback. With Google Chrome already i
 - [M07A.1 cinematic comparison and hardware measurements](docs/screenshots/milestone-07a.1/README.md)
 - [M07A.2 material comparisons and hardware measurements](docs/screenshots/milestone-07a.2/README.md)
 - [Material authoring workflow](docs/MATERIAL_PIPELINE.md)
+- [M07A.3 prop comparisons and hardware measurements](docs/screenshots/milestone-07a.3/README.md)
+- [Static prop asset workflow](docs/PROP_PIPELINE.md)
 - [Proposed architecture for additional worlds](docs/WORLD_ARCHITECTURE.md)
 - [Milestone 02 baseline and final screenshots](docs/screenshots/milestone-02/README.md)
 - [Milestone 03 visual passes and Intel GPU measurements](docs/screenshots/milestone-03/README.md)

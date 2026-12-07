@@ -7,17 +7,21 @@ import { chromium } from '@playwright/test'
 const [label, ...requested] = process.argv.slice(2)
 const milestone = process.env.RECEIVER_MILESTONE ?? '03'
 const materials = milestone === '07a.2'
-const cinematic = milestone === '07a.1' || materials
-const views = materials
+const props = milestone === '07a.3'
+const cinematic = milestone === '07a.1' || materials || props
+const views = props
+  ? ['hero', 'workstation', 'chair', 'joinery', 'lamp-headphones', 'receiver',
+    'active-tuning', 'recovered-display', 'cabinet', 'artifacts']
+  : materials
   ? ['hero', 'workstation', 'receiver', 'chair-floor', 'cabinet', 'stair-original', 'stair-transformed',
     'passage', 'wall-detail', 'timber-detail']
   : cinematic
   ? ['hero', 'workstation', 'vista', 'stair-original', 'stair-transformed', 'exit', 'passage']
   : ['workstation', 'vista', 'entrance', 'exit']
 const extras = ['receiver', 'planet', 'warm', 'threshold', 'hero', 'traversal']
-if (!['02', '03', '07a.1', '07a.2'].includes(milestone) || !(cinematic ? ['before', 'after'] : ['baseline', 'materials', 'atmosphere', 'final']).includes(label)
+if (!['02', '03', '07a.1', '07a.2', '07a.3'].includes(milestone) || !(cinematic ? ['before', 'after'] : ['baseline', 'materials', 'atmosphere', 'final']).includes(label)
     || requested.some((view) => ![...views, ...extras].includes(view))) {
-  throw new Error('Run from the project root: node scripts/receiver-capture/capture.mjs baseline|materials|atmosphere|final [views...]. For RECEIVER_MILESTONE=07a.1 or 07a.2, use before|after.')
+  throw new Error('Run from the project root: node scripts/receiver-capture/capture.mjs baseline|materials|atmosphere|final [views...]. For RECEIVER_MILESTONE=07a.1 through 07a.3, use before|after.')
 }
 
 const output = resolve(`docs/screenshots/milestone-${milestone}`, label)
@@ -72,7 +76,7 @@ try {
     if (['error', 'warning'].includes(message.type())) errors.push(message.text())
   })
   for (const view of requested.length ? requested : views) {
-    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/${entry}?view=${view}&quality=${quality}&seconds=${traversalSeconds}&msaa=${disableMsaa ? 0 : 1}&shadow=${disableShadow ? 0 : 1}`)
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/${entry}?view=${view}&quality=${quality}&seconds=${traversalSeconds}&msaa=${disableMsaa ? 0 : 1}&shadow=${disableShadow ? 0 : 1}&props=${props ? 1 : 0}`)
     await page.waitForFunction(() => window.captureResult !== undefined, undefined,
       { polling: 250, timeout: view === 'traversal' ? traversalSeconds * 1000 + 45000 : 90000 })
     results.views[view] = await page.evaluate(() => window.captureResult)

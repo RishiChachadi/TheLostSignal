@@ -10,14 +10,14 @@
 | `concept-art/receiver-revised-gemini-concept.png` | Revised Gemini concept supplied by the owner | Primary reference for M07A.1 color, lighting and atmosphere. No runtime use |
 | Station concrete and exit | Original procedural geometry in `src/game/worlds/receiver/buildRoom.ts` | Cast slabs, formwork seams, corridor fittings and a sealed bulkhead |
 | Piers, distant frames and helical stair | Original procedural geometry in `src/game/worlds/receiver/exterior.ts` | Layered sections and wedge treads merged into cullable groups |
-| Workstation and archive | Original procedural geometry in `src/game/worlds/receiver/workstation.ts` | Chamfered solids, lathed parts, cable curves, and modeled control markings and paper |
+| Workstation, chair and archive | Original project geometry | See the M07A.3 prop inventory below |
 | Receiver leads, cable bundles and mount hardware | Original procedural curves in `src/game/worlds/receiver/cables.ts` | Static tubes, floor clamps, feedthrough covers and pier mounts |
 | Receiver surface maps | Five locally shipped CC0 sets, plus one blended albedo source from Poly Haven | Concrete, paving, timber, upholstery and enamel. See the material inventory below |
 | Contact occlusion | Original procedural decals in `src/game/worlds/receiver/ContactShadows.tsx` | One merged batch and a shared 64 × 64 linear falloff texture |
 | CRT phosphor | Original shader in `src/game/worlds/receiver/CathodeScreen.tsx` | Idle shader and an on-demand canvas for live samples and recovered text |
 | Sky, stars, planet and rings | Original procedural geometry and shaders in `src/game/rendering/Vista.tsx` | 256 × 128 linear cloud-density map, 128 × 64 linear dust mask, seeded star points, atmospheric shell and a 160 × 1 sRGB ring strip with linear alpha |
 | Lightwell and canyon haze | Authored vertex-color grading, lights, and gradient cards | Static grading, room and passage light spill, and optional world-space translucency |
-| Receiver dials and markings | Original primitives and canvas lettering in `InstrumentFace.tsx` | Physical frequency and gain controls with a lock indicator |
+| Receiver dials and markings | Original machined profiles and canvas lettering in `InstrumentFace.tsx` | Physical frequency and gain controls with a lock indicator |
 | Radio sound | Web Audio synthesis in `src/game/signal/radioAudio.ts` | Seeded filtered noise, a quiet monitor carrier and an acquisition tone |
 | Canyon & passage sound | Web Audio synthesis in `src/game/signal/canyonAudio.ts` | Structural resonance cue and filtered distant water ambience |
 | Electrical hum, concrete steps, paper, card shuffle and shoreline ambience | Original Web Audio synthesis in `src/game/signal/canyonAudio.ts` | Quiet station oscillator and shaped envelopes over the existing filtered noise buffer |
@@ -49,6 +49,23 @@ The original-resolution column lists the provider's largest available maps and t
 | [Green Metal Rust](https://polyhaven.com/a/green_metal_rust) | Rob Tuytel | 8K / 1024² | 512² albedo, 256² GL normal and roughness | Painted receiver case, lamp, cabinet and bulkhead | 1.33 / 2.00 |
 
 All source sets are CC0 and each map is served with the local build. The receipt, personal artifacts and their publishing rules continue to use the existing content registry. The source textures and conversion parameters are recorded in the [material pipeline](MATERIAL_PIPELINE.md).
+
+## M07A.3 prop inventory
+
+The project authored each prop geometry below. The headphones are imported from the project's own standalone GLB. The procedural sources and their derivatives use the repository's distribution terms. The inherited photographic maps retain their individual CC0 licences as listed above.
+
+| Prop | Origin | Triangles | Finish and texture use | Separate shipped file |
+| --- | --- | ---: | --- | --- |
+| Swivel chair | [Original chair model](../src/game/worlds/receiver/chairGeometry.ts) | 3,840 | Shared 512² upholstery albedo and 256² normal, shared enamel on the base, scalar metal and rubber | Part of room code |
+| Wooden desk | [Original workstation model](../src/game/worlds/receiver/workstation.ts) | 1,700 | Shared 512² timber albedo and normal and 256² roughness, scalar handle finishes | Part of room code |
+| Articulated lamp | [Original workstation model](../src/game/worlds/receiver/workstation.ts) | 2,476 | Shared 512² enamel albedo and 256² detail; scalar rim and bulb | Part of room code |
+| Vintage headphones | [Original model and fallback](../src/game/worlds/receiver/headphoneGeometry.ts) · [GLB exporter](../scripts/props/export-headphones.ts) | 2,338 / 1,128 fallback | Three finish slots using geometry colors. Shared scalar rubber, Bakelite and metal | [Receiver headphones GLB](../src/assets/props/receiver-headphones.glb), 87,216 bytes |
+| Functional receiver | [Original chassis](../src/game/worlds/receiver/workstation.ts) · [Physical panel](../src/game/worlds/receiver/InstrumentFace.tsx) | 4,386 | Shared enamel, scalar hardware and plastics. Existing CRT and printed canvas labels | Part of room code |
+| Archive cabinet | [Original cabinet](../src/game/worlds/receiver/workstation.ts) | 2,184 | Shared enamel, scalar pulls, and colored shelf content | Part of room code |
+| Mug, notebook and desk objects | [Original workstation objects](../src/game/worlds/receiver/workstation.ts) | 1,896 | Vertex colors and scalar fittings | Part of room code |
+| Personal props | [Original personal prop geometry](../src/game/worlds/receiver/personalProps.ts) | 1,292 in production | Vertex colors. Shared author-approved content | Part of room code |
+
+The GLB uses 82,888 bytes of decoded vertex and index data and contains no images. Existing WebP dimensions and the estimated material texture memory remain at the M07A.2 budget. The carved knob meshes and dial markings are counted in the receiver figure. [Acquisition and authoring workflow](PROP_PIPELINE.md)
 
 ## Receiver preview distribution
 

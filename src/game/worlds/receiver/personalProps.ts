@@ -24,16 +24,16 @@ export function addPersonalProps(batch: StaticGeometry) {
         break
       }
       case 'postcard': {
-        box([0, 0, 0], [0.174, 0.006, 0.105], '#dacfaa')
+        box([0, -0.0046, 0], [0.174, 0.0026, 0.105], '#dacfaa')
         const bands = [
           [-0.051, 0.057, '#9db4b6'], [-0.009, 0.028, '#4e858e'],
           [0.016, 0.024, '#80a7a2'], [0.046, 0.037, '#bf976c'],
           [0.024, 0.005, '#e9dbb8'],
         ] as const
-        for (const [offset, width, color] of bands) box([offset, 0.0035, 0], [width, 0.001, 0.089], color)
-        batch.add(new CylinderGeometry(0.009, 0.009, 0.001, 12), [x - 0.06, y + 0.0045, z - 0.023], '#e5c39a')
+        for (const [offset, width, color] of bands) box([offset, -0.0031, 0], [width, 0.0004, 0.089], color)
+        batch.add(new CylinderGeometry(0.009, 0.009, 0.0004, 12), [x - 0.06, y - 0.00275, z - 0.023], '#e5c39a')
         for (let i = 0; i < 5; i++) {
-          box([0.001 + i * 0.003, 0.0045, -0.033 + i * 0.016], [0.002, 0.001, 0.012], '#d2dccc', [0, 0.16, 0])
+          box([0.001 + i * 0.003, -0.0027, -0.033 + i * 0.016], [0.002, 0.00035, 0.012], '#d2dccc', [0, 0.16, 0])
         }
         break
       }

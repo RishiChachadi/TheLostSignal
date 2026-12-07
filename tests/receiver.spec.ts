@@ -134,6 +134,33 @@ test('starts and reaches the receiver with missing and corrupt material images',
   expect(errors).toEqual([])
 })
 
+for (const missing of [true, false]) {
+  test(`keeps the receiver playable with a ${missing ? 'missing' : 'corrupt'} prop model`, async ({ page }) => {
+    test.skip(previewArtifacts)
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('console', (message) => {
+      if (message.type() === 'warning' || (message.type() === 'error' && !message.text().includes('404'))) {
+        errors.push(message.text())
+      }
+    })
+
+    await page.route(/\/assets\/receiver-headphones-[^/]+\.glb$/, (route) => route.fulfill(missing
+      ? { status: 404 }
+      : { status: 200, contentType: 'model/gltf-binary', body: 'invalid GLB' }))
+    await installDragMode(page)
+    const downloaded = page.waitForResponse((response) => response.url().endsWith('.glb'))
+    await page.goto('/')
+    await enterWithDrag(page)
+    expect((await downloaded).status()).toBe(missing ? 404 : 200)
+    await approachReceiver(page)
+    await page.keyboard.press('KeyE')
+    await expect(page.getByRole('slider', { name: 'Frequency' })).toBeVisible()
+    expect(await page.evaluate(() => performance.getEntriesByName('static-prop-decode').length)).toBe(0)
+    expect(errors).toEqual([])
+  })
+}
+
 test('turns while strafing along a corridor wall without releasing pointer lock', async ({ page }) => {
   await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ debug: true })), SETTINGS_KEY)
   await page.goto('/')
