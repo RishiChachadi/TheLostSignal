@@ -92,3 +92,10 @@ Local CC0 materials add cast pores, vertical form marks, scratched paving, along
 ## Milestone 07A.3
 
 The chair, desk, lamp, functional receiver and cabinet use fitted, original geometry. The Poly Haven Desk Lamp Arm 01 was screened for fit. Its clamp mount and 26,000 triangles made it unsuitable for the existing tabletop and fixed light origin. The local headphone GLB exercises the real import path, with the same placement and shapes authored at lower detail in code as a fallback. Existing materials and the workstation footprint govern the prop work. [Poly Haven candidate](https://polyhaven.com/a/desk_lamp_arm_01) · [Prop workflow](PROP_PIPELINE.md)
+
+
+## Milestone 07A.4
+
+The exterior celestial vista now lives in modular components under `src/game/rendering/celestial/` (`CosmicSkyDome`, `Starfield`, `GasGiant`, and `celestialTextures`) composed through `Vista.tsx`. Cloud bands are nested inside the same `RING_TILT` transform as the rings so zonal belts stay coplanar with the Cassini and Encke ring divisions, mutual planet-on-ring umbra and ring-on-planet multi-band shadows are evaluated analytically in the shaders, and cosmic dust relies on precomputed periodic RGBA octaves with zero ray marching or fullscreen post-processing.
+
+Lowering scene exponential fog density from `0.018` (`#395867`) to `0.0112` (`#243d4d`) and baking vertical lightwell gradients onto `exterior.distant` preserve silhouette separation across foreground piers, the helical staircase, suspended frames, and distant monoliths without altering geometry or anomaly visibility bounds. Targeted Intel HD Graphics 4400 profiling traced High active-tuning spikes to 20 Hz CPU `ctx.shadowBlur` redraws on the CRT canvas and full-scene React reconciliations riding above High's `1.4× DPR` (`1344 × 840`) MSAA fill rate; replacing `shadowBlur` with a dual-pass stroke and isolating static room geometry in `memo(StationArchitecture)` cut High >50 ms frames by 73% without degrading Low or Medium quality. [Celestial pipeline](CELESTIAL_PIPELINE.md) · [Matched captures and Intel benchmark](screenshots/milestone-07a.4/README.md)

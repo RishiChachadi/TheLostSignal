@@ -167,10 +167,8 @@ function ActiveScope({ instrument }: { instrument: Instrument }) {
       ctx.fillText(`${instrument.frequency} Hz`, 25, 29)
       ctx.fillText(`GAIN ${instrument.gain}%`, 340, 29)
       ctx.fillText(instrument.reading.status.toUpperCase(), 25, 280)
-      ctx.strokeStyle = '#c3e7bb'
-      ctx.lineWidth = 3
-      ctx.shadowColor = '#88cf9f'
-      ctx.shadowBlur = 9
+      ctx.lineJoin = 'round'
+      ctx.lineCap = 'round'
       ctx.beginPath()
       const wave = instrument.signal.waveform
       for (let i = 0; i < 80; i++) {
@@ -180,8 +178,16 @@ function ActiveScope({ instrument }: { instrument: Instrument }) {
         if (i === 0 || i === 40) ctx.moveTo(x, height)
         else ctx.lineTo(x, height)
       }
+      // Dual-pass phosphor trace avoids slow CPU shadowBlur stalls at high resolutions.
+      ctx.save()
+      ctx.strokeStyle = '#88cf9f'
+      ctx.globalAlpha = 0.22
+      ctx.lineWidth = 7
       ctx.stroke()
-      ctx.shadowBlur = 0
+      ctx.restore()
+      ctx.strokeStyle = '#c3e7bb'
+      ctx.lineWidth = 3
+      ctx.stroke()
     }
     texture.needsUpdate = true
   }

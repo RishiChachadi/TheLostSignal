@@ -155,7 +155,7 @@ export function buildExterior() {
   addSpans(concreteBatch)
   addExteriorCables(cables)
   return {
-    concrete: bakeLightwell(concreteBatch.finish(), 'pier'), distant: buildFarStructures(),
+    concrete: bakeLightwell(concreteBatch.finish(), 'pier'), distant: bakeLightwell(buildFarStructures(), 'distant'),
     staircase: buildStaircase(), cables: cables.finish(),
   }
 }

@@ -42,9 +42,25 @@ const propPoses: typeof poses = {
   'active-tuning': instrumentPose, 'recovered-display': instrumentPose,
   artifacts: { eye: [-3.77, 1.52, 0.30], target: [-4.65, 0.86, -0.94] },
 }
+const cosmosPoses: typeof poses = {
+  'workstation-exterior': { eye: [-4.05, 1.66, 2.35], target: [-1.45, 2.05, -14] },
+  planet: { eye: [0.0, 1.70, -4.85], target: [0.0, 30, -233] },
+  rings: { eye: [-1.45, 1.70, -4.85], target: [0.0, 30, -233] },
+  'distant-structures': { eye: [-1.75, 1.70, -4.85], target: [16, 6, -58] },
+  parapet: { eye: [-0.25, 1.70, -4.88], target: [0.2, 7.0, -40] },
+  'east-vista': { eye: [4.95, 1.70, -3.45], target: [-0.8, 6.0, -42] },
+}
+const cosmosFov: Record<string, number> = {
+  'workstation-exterior': 62,
+  planet: 46,
+  rings: 42,
+  'distant-structures': 56,
+  parapet: 62,
+  'east-vista': 60,
+}
 const query = new URLSearchParams(location.search)
 const view = query.get('view') ?? ''
-const pose = propPoses[view] ?? materialPoses[view] ?? cinematicPoses[view] ?? poses[view] ?? poses.vista
+const pose = cosmosPoses[view] ?? propPoses[view] ?? materialPoses[view] ?? cinematicPoses[view] ?? poses[view] ?? poses.vista
 const qualityParam = query.get('quality')
 const quality: Quality = qualityParam === 'high' || qualityParam === 'standard' ? qualityParam : 'low'
 const traversalSeconds = query.get('view') === 'traversal' ? Number(query.get('seconds')) || 180 : 0
@@ -147,7 +163,7 @@ createRoot(document.getElementById('root')!).render(
   <Canvas dpr={renderScale(quality, devicePixelRatio, innerWidth, innerHeight)}
     gl={query.get('msaa') === '0' ? { ...receiverRenderConfig, antialias: false } : receiverRenderConfig}
     shadows={quality === 'high' && query.get('shadow') !== '0' ? staticPracticalShadows : false}
-    camera={{ near: 0.07, far: 390, fov: pose === poses.hero ? previewFov : pose === poses.threshold ? 64 : pose === instrumentPose ? 46 : 58 }}>
+    camera={{ near: 0.07, far: 390, fov: cosmosFov[view] ?? (pose === poses.hero ? previewFov : pose === poses.threshold ? 64 : pose === instrumentPose ? 46 : 58) }}>
     <Receiver quality={quality} active={Boolean(instrument)} instrument={instrument}
       anomalyState={view === 'passage' ? 'resolved' : view === 'stair-transformed' ? 'transformed' : 'dormant'}
       doorOpen={view === 'passage'} />

@@ -119,3 +119,8 @@ Material definitions share local PBR maps, physical UV projections, and a neutra
 ## Milestone 07A.3 static props
 
 The scene can load a local glTF or GLB as a static prop. The prop cache shares decoded geometry and embedded resources across live instances. Collision, inspection volumes and light placement come from the Receiver's layout and authored coordinates. An original headphone GLB uses the same shared materials as its procedural fallback. [Prop workflow](PROP_PIPELINE.md) · [Matched QA and Intel benchmark](screenshots/milestone-07a.3/README.md)
+
+
+## Milestone 07A.4 celestial rendering
+
+A modular celestial pipeline under `src/game/rendering/celestial/` separates cosmic sky, spectral starfield, and ringed gas giant rendering from Receiver room physics and anomaly bounds. All sky and planetary detail textures are synthesized deterministically on CPU startup, leaving atmospheric perspective (`#243d4d` exponential fog at `0.0112`), `distant` vertex grading, and the High-quality `ActiveScope` / `StationArchitecture` optimizations documented for future worlds. [Celestial pipeline](CELESTIAL_PIPELINE.md) · [Matched views and Intel benchmark](screenshots/milestone-07a.4/README.md)

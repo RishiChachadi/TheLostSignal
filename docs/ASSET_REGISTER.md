@@ -15,8 +15,8 @@
 | Receiver surface maps | Five locally shipped CC0 sets, plus one blended albedo source from Poly Haven | Concrete, paving, timber, upholstery and enamel. See the material inventory below |
 | Contact occlusion | Original procedural decals in `src/game/worlds/receiver/ContactShadows.tsx` | One merged batch and a shared 64 × 64 linear falloff texture |
 | CRT phosphor | Original shader in `src/game/worlds/receiver/CathodeScreen.tsx` | Idle shader and an on-demand canvas for live samples and recovered text |
-| Sky, stars, planet and rings | Original procedural geometry and shaders in `src/game/rendering/Vista.tsx` | 256 × 128 linear cloud-density map, 128 × 64 linear dust mask, seeded star points, atmospheric shell and a 160 × 1 sRGB ring strip with linear alpha |
-| Lightwell and canyon haze | Authored vertex-color grading, lights, and gradient cards | Static grading, room and passage light spill, and optional world-space translucency |
+| Sky, stars, planet and rings | Original procedural geometry, textures and shaders in `src/game/rendering/celestial/` via `src/game/rendering/Vista.tsx` | 1024 × 512 seamless gas-giant cloud/relief map, 512 × 256 seamless RGBA cosmic dust map, 2,400 seeded spectral star points, 1.042 × R exosphere shell and a 512 × 2 linear radial ring map ([Celestial pipeline](CELESTIAL_PIPELINE.md)) |
+| Lightwell and canyon haze | Authored vertex-color grading (`pier`, `stair`, `distant`), lights and gradient cards | Static room/exterior grading, `#243d4d` depth fog (`0.0112`), and three world-space `CanyonHaze` shafts on Medium/High |
 | Receiver dials and markings | Original machined profiles and canvas lettering in `InstrumentFace.tsx` | Physical frequency and gain controls with a lock indicator |
 | Radio sound | Web Audio synthesis in `src/game/signal/radioAudio.ts` | Seeded filtered noise, a quiet monitor carrier and an acquisition tone |
 | Canyon & passage sound | Web Audio synthesis in `src/game/signal/canyonAudio.ts` | Structural resonance cue and filtered distant water ambience |

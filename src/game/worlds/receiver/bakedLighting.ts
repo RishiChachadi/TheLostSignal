@@ -1,7 +1,7 @@
 import type { BufferGeometry } from 'three'
 
 // The stationary lightwell is evaluated once on the structural vertices.
-export function bakeLightwell(geometry: BufferGeometry, surface: 'paving' | 'pier' | 'stair') {
+export function bakeLightwell(geometry: BufferGeometry, surface: 'paving' | 'pier' | 'stair' | 'distant') {
   const positions = geometry.getAttribute('position')
   const colors = geometry.getAttribute('color')
   for (let i = 0; i < positions.count; i++) {
@@ -11,6 +11,15 @@ export function bakeLightwell(geometry: BufferGeometry, surface: 'paving' | 'pie
     const pool = Math.exp(-(((x - 0.65) / 3.7) ** 2 + ((z + 3.45) / 2.2) ** 2))
     const upper = Math.max(0, Math.min(1, (y + 6) / 31))
     const aperture = Math.exp(-(((x - 12) / 12) ** 2 + ((z + 13.4) / 9.5) ** 2))
+    if (surface === 'distant') {
+      // Deep chasm monoliths fade darker below and catch cool high-altitude planetary scatter above.
+      const elevation = Math.max(0, Math.min(1, (y + 38) / 76))
+      const depthShade = 0.66 + elevation * 0.44
+      const coolShift = 0.08 + (1 - elevation) * 0.06
+      colors.setXYZ(i, colors.getX(i) * depthShade, colors.getY(i) * (depthShade + 0.02),
+        colors.getZ(i) * (depthShade + coolShift))
+      continue
+    }
     const exposure = surface === 'paving'
       ? 0.96 + pool * 0.45
       : surface === 'stair'
