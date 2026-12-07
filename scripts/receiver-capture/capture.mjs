@@ -6,27 +6,35 @@ import { chromium } from '@playwright/test'
 
 const [label, ...requested] = process.argv.slice(2)
 const milestone = process.env.RECEIVER_MILESTONE ?? '03'
-const views = ['workstation', 'vista', 'entrance', 'exit']
+const cinematic = milestone === '07a.1'
+const views = cinematic
+  ? ['hero', 'workstation', 'vista', 'stair-original', 'stair-transformed', 'exit', 'passage']
+  : ['workstation', 'vista', 'entrance', 'exit']
 const extras = ['receiver', 'planet', 'warm', 'threshold', 'hero', 'traversal']
-if (!['02', '03'].includes(milestone) || !['baseline', 'materials', 'atmosphere', 'final'].includes(label)
+if (!['02', '03', '07a.1'].includes(milestone) || !(cinematic ? ['before', 'after'] : ['baseline', 'materials', 'atmosphere', 'final']).includes(label)
     || requested.some((view) => ![...views, ...extras].includes(view))) {
-  throw new Error('Run from the project root: node scripts/receiver-capture/capture.mjs baseline|materials|atmosphere|final [views...]')
+  throw new Error('Run from the project root: node scripts/receiver-capture/capture.mjs baseline|materials|atmosphere|final [views...]. For RECEIVER_MILESTONE=07a.1, use before|after.')
 }
 
 const output = resolve(`docs/screenshots/milestone-${milestone}`, label)
-const temp = await mkdtemp(join(tmpdir(), 'receiver-capture-'))
 const nativeGl = process.env.PLAYWRIGHT_NATIVE_GL === '1'
 const softwareGl = process.env.PLAYWRIGHT_SOFTWARE_GL === '1'
 const metricsOnly = process.env.RECEIVER_METRICS_ONLY === '1'
 const preset = process.env.RECEIVER_QUALITY ?? 'low'
 const quality = { low: 'low', medium: 'standard', high: 'high' }[preset]
 if (!quality) throw new Error('RECEIVER_QUALITY must be low, medium, or high.')
+const disableMsaa = process.env.RECEIVER_CAPTURE_MSAA === '0'
+const disableShadow = process.env.RECEIVER_CAPTURE_SHADOW === '0'
+if ((disableMsaa || disableShadow) && (!cinematic || !metricsOnly || requested.length !== 1 || requested[0] !== 'traversal')) {
+  throw new Error('The MSAA and shadow overrides are only for M07A.1 metrics-only traversal runs.')
+}
 const traversalSeconds = Number(process.env.RECEIVER_TRAVERSAL_SECONDS ?? 180)
 if (!Number.isFinite(traversalSeconds) || traversalSeconds < 2 || traversalSeconds > 600) {
   throw new Error('RECEIVER_TRAVERSAL_SECONDS must be between 2 and 600.')
 }
 const graphicsArgs = nativeGl ? ['--enable-gpu', '--use-gl=angle', '--use-angle=gl']
   : softwareGl ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []
+const temp = await mkdtemp(join(tmpdir(), 'receiver-capture-'))
 let server
 let browser
 try {
@@ -45,7 +53,9 @@ try {
   })
   const viewport = { width: 1200, height: 750 }
   const suffix = preset === 'low' ? '' : `-${preset}`
-  const measurementFile = join(output, `measurements${nativeGl ? '-native' : ''}${suffix}.json`)
+  const variant = cinematic && metricsOnly && requested.length === 1 && requested[0] === 'traversal'
+    ? `-traversal${disableMsaa ? '-no-msaa' : ''}${disableShadow ? '-no-shadow' : ''}` : ''
+  const measurementFile = join(output, `measurements${nativeGl ? '-native' : ''}${suffix}${variant}.json`)
   const previous = requested.length ? await readFile(measurementFile, 'utf8').catch((error) => {
     if (error.code !== 'ENOENT') throw error
     return '{}'
@@ -58,7 +68,7 @@ try {
     if (['error', 'warning'].includes(message.type())) errors.push(message.text())
   })
   for (const view of requested.length ? requested : views) {
-    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/${entry}?view=${view}&quality=${quality}&seconds=${traversalSeconds}`)
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/${entry}?view=${view}&quality=${quality}&seconds=${traversalSeconds}&msaa=${disableMsaa ? 0 : 1}&shadow=${disableShadow ? 0 : 1}`)
     await page.waitForFunction(() => window.captureResult !== undefined, undefined,
       { polling: 250, timeout: view === 'traversal' ? traversalSeconds * 1000 + 45000 : 90000 })
     results.views[view] = await page.evaluate(() => window.captureResult)

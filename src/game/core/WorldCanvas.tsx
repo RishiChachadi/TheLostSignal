@@ -25,6 +25,8 @@ export interface Diagnostics {
   calls: number
   triangles: number
   dpr: number
+  bufferWidth: number
+  bufferHeight: number
 }
 
 interface ViewProps {
@@ -175,6 +177,7 @@ function PlayerView({
         x: camera.position.x, y: camera.position.y, z: camera.position.z,
         yaw: camera.rotation.y, pitch: camera.rotation.x,
         calls: gl.info.render.calls, triangles: gl.info.render.triangles, dpr: gl.getPixelRatio(),
+        bufferWidth: gl.getContext().drawingBufferWidth, bufferHeight: gl.getContext().drawingBufferHeight,
       })
     }
   })

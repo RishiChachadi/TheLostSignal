@@ -64,10 +64,11 @@ export function makeConcreteMaps() {
       const crack = v > 0.36 && v < 0.73
         ? Math.max(0, 1 - Math.abs(u - crackU) * 390) * Math.sin((v - 0.36) * (Math.PI / 0.37))
         : 0
-      const tone = 222 + boards[board] + (mist - 0.5) * 27 + (grain - 0.5) * 26 + (pore - 0.5) * 15
+      const tone = 222 + boards[board] + (mist - 0.5) * 34 + (grain - 0.5) * 17 + (pore - 0.5) * 15
         - seam * 23 - edgeWear * 7 - discoloration * 44 - crack * 28 - (random() < 0.03 ? 11 : 0)
       const index = (y * edge + x) * 4
-      albedo.set([clamp(tone + 1), clamp(tone), clamp(tone - 2.7 - discoloration * 12), 255], index)
+      const mineralTint = (mist - 0.45) * 8 + discoloration * 21
+      albedo.set([clamp(tone + mineralTint), clamp(tone), clamp(tone - mineralTint - 1.5), 255], index)
       const specular = clamp(56 + pore * 47 + discoloration * 65 - edgeWear * 18)
       roughness.set([specular, specular, specular, 255], index)
       relief[index / 4] = pore * 0.22 + grain * 0.34 - seam * 0.37 - crack * 0.28 + flaws(u, v) * 0.16

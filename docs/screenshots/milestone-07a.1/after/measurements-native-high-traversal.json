@@ -1,0 +1,44 @@
+{
+  "browser": "157.0.8103.78",
+  "viewport": {
+    "width": 1200,
+    "height": 750
+  },
+  "quality": "high",
+  "views": {
+    "traversal": {
+      "calls": 34,
+      "triangles": 41736,
+      "dpr": 1.4,
+      "buffer": [
+        1680,
+        1050
+      ],
+      "lampShadow": true,
+      "antialias": true,
+      "samples": 4,
+      "outputColorSpace": "srgb",
+      "toneMapping": 4,
+      "exposure": 1.04,
+      "medianMs": 22.700000000186265,
+      "p95Ms": 38.5,
+      "traversal": {
+        "metres": 76.427,
+        "laps": 1,
+        "waypoint": 6,
+        "seconds": 30.019700000000185,
+        "frames": 1242,
+        "over33Ms": 134,
+        "longestMs": 212.10000000009313,
+        "minutes": [
+          {
+            "frames": 1242,
+            "medianMs": 22.700000000186265,
+            "p95Ms": 38.5
+          }
+        ]
+      },
+      "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)"
+    }
+  }
+}

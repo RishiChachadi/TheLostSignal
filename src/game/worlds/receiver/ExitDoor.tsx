@@ -43,8 +43,25 @@ const waterFragment = /* glsl */ `
     float ripple = sin(dist * 11.0 - uTime * 1.15) * exp(-dist * 1.45) * 0.5 + 0.5;
     float wave = sin(vUv.y * 28.0 + uTime * 0.65 + sin(vUv.x * 14.0) * 0.8) * 0.5 + 0.5;
     float skylight = exp(-pow((vUv.y - 0.74) * 3.4, 2.0)) * (1.0 - abs(vUv.x - 0.5) * 0.9);
-    vec3 color = mix(uBase, uSheen, skylight * (0.28 + 0.22 * ripple + 0.10 * wave));
+    float reflectionX = vUv.x - 0.5 + 0.024 * sin(vUv.y * 55.0 + uTime * 0.55);
+    float reflectedSlot = exp(-reflectionX * reflectionX * 22.0) * smoothstep(0.18, 0.9, vUv.y);
+    vec3 color = mix(uBase, uSheen, skylight * (0.13 + 0.17 * ripple + 0.09 * wave)
+      + reflectedSlot * (0.10 + 0.38 * wave));
     gl_FragColor = vec4(color, 0.92);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`
+
+const apertureFragment = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    float horizon = 0.31 + 0.032 * sin(vUv.x * 5.0);
+    float bank = exp(-abs(vUv.y - horizon) * 8.0);
+    float veil = smoothstep(0.04, 0.58, vUv.x) * (1.0 - smoothstep(0.76, 1.0, vUv.x));
+    float fold = 0.70 + 0.15 * sin(vUv.x * 19.0 + vUv.y * 3.0) + 0.15 * sin(vUv.x * 36.0);
+    vec3 color = mix(vec3(0.006, 0.020, 0.033), vec3(0.065, 0.25, 0.24), bank * veil * fold);
+    gl_FragColor = vec4(color, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -52,8 +69,8 @@ const waterFragment = /* glsl */ `
 
 const waterUniforms = {
   uTime: { value: 0 },
-  uBase: { value: new Color('#081016') },
-  uSheen: { value: new Color('#6e95a8') },
+  uBase: { value: new Color('#07161c') },
+  uSheen: { value: new Color('#65aaa6') },
 }
 
 const reducedMotionQuery = typeof matchMedia === 'function'
@@ -114,6 +131,12 @@ export function ExitDoor({
           <meshBasicMaterial color={indicatorColor} />
         </mesh>
       </group>
+      {doorOpen && (
+        <mesh position={[3.25, 1.49, 10.74]} rotation-y={Math.PI}>
+          <planeGeometry args={[2.53, 1.23]} />
+          <shaderMaterial vertexShader={waterVertex} fragmentShader={apertureFragment} />
+        </mesh>
+      )}
       <mesh position={[3.25, 0.008, 8.2]} rotation-x={-Math.PI / 2}>
         <planeGeometry args={[2.2, 4.0]} />
         <shaderMaterial

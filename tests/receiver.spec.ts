@@ -176,10 +176,15 @@ test('visits the receiver, cabinet and exit through first-person traversal', asy
   await page.addInitScript((key) => {
     localStorage.setItem(key, JSON.stringify({ sensitivity: 1, quality: 'low', debug: true }))
     Object.defineProperty(HTMLCanvasElement.prototype, 'requestPointerLock', { value: undefined })
-    const audit = { closed: 0, recovered: [] as string[] }
+    const audit = { created: 0, closed: 0, recovered: [] as string[] }
     Object.assign(window, { radioAudit: audit })
     const NativeContext = window.AudioContext
     window.AudioContext = class extends NativeContext {
+      constructor(options?: AudioContextOptions) {
+        super(options)
+        audit.created++
+      }
+
       override async close() {
         await super.close()
         audit.closed++
@@ -226,6 +231,10 @@ test('visits the receiver, cabinet and exit through first-person traversal', asy
   await expect(gain).toBeFocused()
   await page.keyboard.press('ArrowLeft')
   await expect(gain).toHaveValue('100')
+  const openAudioContexts = () => page.evaluate(() => {
+    const audit = Reflect.get(window, 'radioAudit')
+    return audit.created - audit.closed
+  })
   const audio = panel.getByRole('button', { name: 'Enable radio audio' })
   await audio.click()
   await expect(panel.getByRole('button', { name: 'Mute radio audio' })).toBeVisible()
@@ -233,19 +242,20 @@ test('visits the receiver, cabinet and exit through first-person traversal', asy
   await panel.getByRole('button', { name: 'Enable radio audio' }).click()
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
-  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'radioAudit').closed)).toBe(1)
+  await expect.poll(openAudioContexts).toBe(0)
   await page.getByRole('button', { name: 'Resume' }).click()
   await expect(page.locator('.prompt')).toContainText('Receiver')
   await page.keyboard.press('KeyE')
   await expect(frequency).toHaveValue('336')
   await panel.getByRole('button', { name: 'Enable radio audio' }).click()
   await expect(panel.getByRole('button', { name: 'Mute radio audio' })).toBeVisible()
+  await expect.poll(openAudioContexts).toBe(1)
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: true })
     document.dispatchEvent(new Event('visibilitychange'))
   })
   await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible()
-  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'radioAudit').closed)).toBe(2)
+  await expect.poll(openAudioContexts).toBe(0)
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: false })
     document.dispatchEvent(new Event('visibilitychange'))

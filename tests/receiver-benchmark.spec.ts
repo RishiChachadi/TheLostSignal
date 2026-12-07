@@ -7,6 +7,11 @@ import {
   aim, aimAt, approachArtifact, approachReceiver, enterWithDrag, forwardUntil, installDragMode, openArtifact, readPose,
 } from './receiver-controls'
 
+const lowDurationMs = Number(process.env.RECEIVER_BENCHMARK_LOW_MS ?? 288_000)
+if (!Number.isFinite(lowDurationMs) || lowDurationMs <= 0) {
+  throw new Error('RECEIVER_BENCHMARK_LOW_MS must be a positive number of milliseconds.')
+}
+
 interface FrameCapture {
   start: number
   firstFrame: number
@@ -70,9 +75,12 @@ async function finishCapture(page: Page, quality: Quality, startup: { entryReady
     const canvas = document.querySelector('canvas')!
     const gl = canvas.getContext('webgl2')!
     const ext = gl.getExtension('WEBGL_debug_renderer_info')
+    const antialias = gl.getContextAttributes()?.antialias
+    const samples = gl.getParameter(gl.SAMPLES)
     return { frames: capture.frames, marks: capture.marks, longTasks: capture.longTasks,
       elapsedMs: Math.round(capture.end - capture.start), firstFrameOffsetMs: capture.firstFrame - capture.start,
-      renderer: ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL), buffer: [canvas.width, canvas.height] }
+      renderer: ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
+      buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight], antialias, samples }
   })
   expect(result.renderer).toContain('Intel(R) HD Graphics 4400')
 
@@ -89,7 +97,7 @@ async function finishCapture(page: Page, quality: Quality, startup: { entryReady
   const { frames, ...metadata } = result
   const label = quality === 'standard' ? 'medium' : quality
   const filename = complete ? label : `${label}-partial`
-  const output = 'docs/screenshots/milestone-07'
+  const output = process.env.RECEIVER_EVIDENCE_DIR ?? 'docs/screenshots/milestone-07'
   await mkdir(output, { recursive: true })
   await writeFile(`${output}/${filename}.json`, JSON.stringify({
     ...metadata, quality: label, laps, browser: page.context().browser()?.version(),
@@ -222,7 +230,7 @@ test.describe('Receiver hardware benchmark', () => {
             const capture: FrameCapture = Reflect.get(window, 'receiverCapture')
             return performance.now() - capture.start
           })
-          while (await elapsed() < 288_000) {
+          while (await elapsed() < lowDurationMs) {
             await passageLap(page)
             laps++
           }

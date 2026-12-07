@@ -23,12 +23,12 @@ const fragment = /* glsl */ `
     #include <colorspace_fragment>
   }
 `
-const tint = new Color('#a3c3d3')
+const tint = new Color('#91b8bf')
 const shafts = [
   { at: [12.9, 12.4, -23] as Triplet, angle: [0, -0.16, -0.31] as Triplet, size: [13.6, 40] as [number, number],
-    uniforms: { tint: { value: tint }, opacity: { value: 0.22 } } },
+    uniforms: { tint: { value: tint }, opacity: { value: 0.15 } } },
   { at: [35.3, 18.6, -52] as Triplet, angle: [0, -0.20, -0.27] as Triplet, size: [21, 54] as [number, number],
-    uniforms: { tint: { value: tint }, opacity: { value: 0.13 } } },
+    uniforms: { tint: { value: tint }, opacity: { value: 0.09 } } },
 ]
 
 export const CanyonHaze = memo(function CanyonHaze() {

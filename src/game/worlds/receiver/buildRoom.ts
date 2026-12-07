@@ -1,14 +1,20 @@
-import { CylinderGeometry } from 'three'
+import { BoxGeometry, CylinderGeometry, PlaneGeometry } from 'three'
 import { randomGenerator, StaticGeometry } from '../../rendering/staticGeometry'
 import { addInteriorCables } from './cables'
-import { bakeLightwell } from './bakedLighting'
+import { bakeLightwell, bakeRoomLighting } from './bakedLighting'
 import { exit, floors, parapets, walls, type Box } from './layout'
 import { addPersonalProps } from './personalProps'
 import { addCabinet, addWorkstation } from './workstation'
 
-const concrete = '#78838a'
-const trim = '#555f62'
+const concrete = '#807f76'
+const trim = '#575e60'
 const bulkhead = '#46545a'
+
+function castWall(batch: StaticGeometry, [at, [width, height, depth]]: Box, color: string) {
+  // Give the baked lighting enough samples along the original planar faces.
+  batch.add(new BoxGeometry(width, height, depth, Math.ceil(width / 0.46), Math.ceil(height / 0.46),
+    Math.ceil(depth / 0.46)), at, color, undefined, undefined, true)
+}
 
 function addStructure(masonry: StaticGeometry, paving: StaticGeometry, metal: StaticGeometry, glow: StaticGeometry) {
   const random = randomGenerator(246)
@@ -20,11 +26,12 @@ function addStructure(masonry: StaticGeometry, paving: StaticGeometry, metal: St
         const width = Math.min(1.5, maxX - x)
         const depth = Math.min(1.5, maxZ - z)
         paving.chamferBox([x + width / 2, -0.035, z + depth / 2], [width - 0.014, 0.07, depth - 0.014], 0.008,
-          ['#859094', '#7c888e', '#899396', '#78888e'][Math.floor(random() * 4)], undefined, true)
+          ['#7f8581', '#788287', '#8a8980', '#79847f'][Math.floor(random() * 4)], undefined, true)
       }
     }
   }
-  walls.forEach((box, index) => slab(box, index >= 6 ? '#627178' : concrete))
+  const wallTints = ['#77786f', '#797c77', '#67757b', '#6c7571', concrete, '#79746a', '#666e70', '#73766f']
+  walls.forEach((box, index) => castWall(masonry, box, wallTints[index % wallTints.length]))
   parapets.forEach(([[x, y, z], [width, height, depth]]) => {
     masonry.chamferBox([x, y, z], [width, height, depth], 0.025, '#6c7c83', undefined, true)
     const horizontal = width > depth
@@ -39,7 +46,10 @@ function addStructure(masonry: StaticGeometry, paving: StaticGeometry, metal: St
         0.023, i % 3 === 1 ? '#899499' : '#929da1', undefined, true)
     }
   })
-  masonry.chamferBox([-2.85, 4.17, -0.2], [6.3, 0.84, 9.4], 0.08, '#687178', undefined, true)
+  masonry.chamferBox([-2.85, 4.17, -0.2], [6.3, 0.84, 9.4], 0.08, '#747068', undefined, true)
+  // The original bevel wraps this board-formed soffit. Its grid carries the lamp's soft bounce.
+  masonry.add(new PlaneGeometry(6.14, 9.24, 15, 22), [-2.85, 3.746, -0.2], '#747068',
+    [Math.PI / 2, 0, 0], undefined, true)
   masonry.chamferBox([3.15, 4.14, 3.02], [5.7, 0.78, 2.96], 0.063, '#687a80', undefined, true)
   masonry.chamferBox([-8.26, 3.11, 3.53], [4.51, 0.35, 1.96], 0.035, '#58666b', undefined, true)
   for (const z of [-3.6, -0.57, 2.32]) {
@@ -94,8 +104,8 @@ function addPassage(masonry: StaticGeometry, paving: StaticGeometry, metal: Stat
   masonry.box([3.25, -0.61, 7.65], [2.72, 1.14, 6.3], '#46545d', undefined, true)
   paving.chamferBox([3.25, -0.035, 5.35], [2.2, 0.07, 1.7], 0.008, '#6f7c82', undefined, true)
   paving.box([3.25, -0.065, 8.2], [2.2, 0.07, 4.0], '#27353d', undefined, true)
-  masonry.chamferBox([2.03, 1.65, 7.65], [0.24, 3.3, 6.3], 0.02, '#53626a', undefined, true)
-  masonry.chamferBox([4.47, 1.65, 7.65], [0.24, 3.3, 6.3], 0.02, '#53626a', undefined, true)
+  castWall(masonry, [[2.03, 1.65, 7.65], [0.24, 3.3, 6.3]], '#596564')
+  castWall(masonry, [[4.47, 1.65, 7.65], [0.24, 3.3, 6.3]], '#525e61')
   masonry.chamferBox([3.25, 3.38, 6.55], [2.68, 0.56, 4.1], 0.04, '#4c5b63', undefined, true)
   masonry.chamferBox([3.25, 3.38, 10.35], [2.68, 0.56, 0.9], 0.04, '#4c5b63', undefined, true)
   // Low concrete threshold parapet and dark framing fins close the far end against unloaded space.
@@ -104,7 +114,15 @@ function addPassage(masonry: StaticGeometry, paving: StaticGeometry, metal: Stat
   for (const mullionX of [2.58, 3.25, 3.92]) {
     metal.box([mullionX, 1.45, 10.36], [0.06, 1.04, 0.12], '#293439')
   }
-  glow.box([3.25, 3.06, 9.25], [1.65, 0.03, 0.95], '#8cb4c7')
+  // Reveal the upper slot and sill as illuminated hardware at the existing end of the passage.
+  for (const y of [0.974, 1.958]) {
+    metal.box([3.25, y, 10.177], [2.18, 0.075, 0.106], '#273638')
+    glow.box([3.25, y + 0.01, 10.115], [2.06, 0.013, 0.024], '#5aa9a5')
+  }
+  for (const x of [2.27, 4.23]) {
+    metal.box([x, 3.071, 9.16], [0.153, 0.069, 0.85], '#253638')
+    glow.box([x, 3.026, 9.16], [0.051, 0.025, 0.72], '#85c9c1')
+  }
 }
 
 export function buildRoom() {
@@ -123,7 +141,7 @@ export function buildRoom() {
   addPassage(masonry, paving, metal, glow)
   addInteriorCables(props)
   return {
-    masonry: masonry.finish(), paving: bakeLightwell(paving.finish(), 'paving'), props: props.finish(), wood: wood.finish(),
+    masonry: bakeRoomLighting(masonry.finish()), paving: bakeRoomLighting(bakeLightwell(paving.finish(), 'paving')), props: props.finish(), wood: wood.finish(),
     metal: metal.finish(), fabric: fabric.finish(), glow: glow.finish(),
   }
 }

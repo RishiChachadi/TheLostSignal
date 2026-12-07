@@ -148,7 +148,7 @@ function addLamp(metal: StaticGeometry, glow: StaticGeometry) {
     [0.022, 0.067], [0.055, 0.056], [0.099, 0.01], [0.131, -0.038], [0.147, -0.085],
   ].map(([radius, height]) => new Vector2(radius, height))
   metal.add(new LatheGeometry(shade, 20), [-4.904, 1.545, -0.105], '#665944', [0, 0, 0.38])
-  glow.add(new SphereGeometry(0.067, 12, 8), [-4.879, 1.477, -0.105], '#f9daa6', undefined, [1, 0.49, 1])
+  glow.add(new SphereGeometry(0.067, 12, 8), [-4.879, 1.477, -0.105], '#ffc782', undefined, [1, 0.49, 1])
 }
 
 function addDeskObjects(props: StaticGeometry, metal: StaticGeometry) {

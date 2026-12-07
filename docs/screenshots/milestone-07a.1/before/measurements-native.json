@@ -1,0 +1,136 @@
+{
+  "browser": "157.0.8103.78",
+  "viewport": {
+    "width": 1200,
+    "height": 750
+  },
+  "quality": "low",
+  "views": {
+    "hero": {
+      "calls": 29,
+      "triangles": 33606,
+      "dpr": 0.85,
+      "buffer": [
+        1020,
+        637
+      ],
+      "lampShadow": false,
+      "antialias": false,
+      "samples": 0,
+      "outputColorSpace": "srgb",
+      "toneMapping": 4,
+      "exposure": 1.13,
+      "medianMs": 16.600000000093132,
+      "p95Ms": 23.300000000279397,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)"
+    },
+    "workstation": {
+      "calls": 25,
+      "triangles": 28902,
+      "dpr": 0.85,
+      "buffer": [
+        1020,
+        637
+      ],
+      "lampShadow": false,
+      "antialias": false,
+      "samples": 0,
+      "outputColorSpace": "srgb",
+      "toneMapping": 4,
+      "exposure": 1.13,
+      "medianMs": 16.75,
+      "p95Ms": 21.600000000093132,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)"
+    },
+    "vista": {
+      "calls": 22,
+      "triangles": 33436,
+      "dpr": 0.85,
+      "buffer": [
+        1020,
+        637
+      ],
+      "lampShadow": false,
+      "antialias": false,
+      "samples": 0,
+      "outputColorSpace": "srgb",
+      "toneMapping": 4,
+      "exposure": 1.13,
+      "medianMs": 16.5,
+      "p95Ms": 27.399999999906868,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)"
+    },
+    "stair-original": {
+      "calls": 15,
+      "triangles": 31408,
+      "dpr": 0.85,
+      "buffer": [
+        1020,
+        637
+      ],
+      "lampShadow": false,
+      "antialias": false,
+      "samples": 0,
+      "outputColorSpace": "srgb",
+      "toneMapping": 4,
+      "exposure": 1.13,
+      "medianMs": 16.9000000001397,
+      "p95Ms": 36.1999999997206,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)"
+    },
+    "stair-transformed": {
+      "calls": 16,
+      "triangles": 32584,
+      "dpr": 0.85,
+      "buffer": [
+        1020,
+        637
+      ],
+      "lampShadow": false,
+      "antialias": false,
+      "samples": 0,
+      "outputColorSpace": "srgb",
+      "toneMapping": 4,
+      "exposure": 1.13,
+      "medianMs": 16.699999999953434,
+      "p95Ms": 18.300000000279397,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)"
+    },
+    "exit": {
+      "calls": 14,
+      "triangles": 25298,
+      "dpr": 0.85,
+      "buffer": [
+        1020,
+        637
+      ],
+      "lampShadow": false,
+      "antialias": false,
+      "samples": 0,
+      "outputColorSpace": "srgb",
+      "toneMapping": 4,
+      "exposure": 1.13,
+      "medianMs": 16.800000000279397,
+      "p95Ms": 25.200000000186265,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)"
+    },
+    "passage": {
+      "calls": 13,
+      "triangles": 25286,
+      "dpr": 0.85,
+      "buffer": [
+        1020,
+        637
+      ],
+      "lampShadow": false,
+      "antialias": false,
+      "samples": 0,
+      "outputColorSpace": "srgb",
+      "toneMapping": 4,
+      "exposure": 1.13,
+      "medianMs": 16.600000000093132,
+      "p95Ms": 19.800000000279397,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)"
+    }
+  }
+}

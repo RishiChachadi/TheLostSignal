@@ -75,3 +75,10 @@ The artifact registry separates supplied interests and aspirations from fictiona
 The production preview showed a blank interval when the main bundle was delayed. It now gives a loading status in the HTML and keeps that status visible during graphics initialization. At a short zoom-equivalent CSS viewport, the bottom-fixed tuner placed Frequency outside the reachable area. The tuner now scrolls within the viewport and keeps the existing control layout. Both cases have browser regression coverage. The station mix now follows the current session phase, so an exploration frame cannot reset the cue mode after artifact inspection starts.
 
 The private handoff uses the production output and includes bundled dependency notices. The Receiver remains the sole world. The proposed transition and world ownership boundary is documented for the next environment. [Private preview](RECEIVER_PREVIEW.md) · [World architecture](WORLD_ARCHITECTURE.md)
+
+
+## Milestone 07A.1
+
+The revised Gemini concept guides the amber-lit concrete soffit, the cooler paving and canyon layers, and the more conspicuous planet rim, rings and dust. The station keeps its original structure and viewing angles. The planet occupies the existing gap between piers for the opening camera. The concept's right-side planetary placement and illuminated opening beside the desk would require a different sightline or wall opening.
+
+The amber ceiling and wall spill and the turquoise passage bounce are baked into vertex colors on the existing surfaces. The dark end slot has a mist-lit horizon and a matching suggestion of reflected light in the water. The actual passage and its boundary remain as authored. Native multisampling and derivative-softened details keep the frame clean without grain or a fullscreen effects stack. [Matched captures and hardware log](screenshots/milestone-07a.1/README.md)

@@ -65,6 +65,7 @@ Playwright serves the production build on loopback. With Google Chrome already i
 - [Asset register](docs/ASSET_REGISTER.md)
 - [Private preview and owner playtest](docs/RECEIVER_PREVIEW.md)
 - [Vertical-slice walkthrough and hardware measurements](docs/screenshots/milestone-07/README.md)
+- [M07A.1 cinematic comparison and hardware measurements](docs/screenshots/milestone-07a.1/README.md)
 - [Proposed architecture for additional worlds](docs/WORLD_ARCHITECTURE.md)
 - [Milestone 02 baseline and final screenshots](docs/screenshots/milestone-02/README.md)
 - [Milestone 03 visual passes and Intel GPU measurements](docs/screenshots/milestone-03/README.md)

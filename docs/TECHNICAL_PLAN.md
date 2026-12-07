@@ -6,7 +6,7 @@ Vite serves a React interface around one React Three Fiber canvas. The renderer 
 
 The floor is a union of rectangles. A 0.27 m half-width player footprint must remain on the union and clear of axis-aligned obstacles. The solver moves along each axis in substeps for wall sliding and resistance to tunneling. The player remains at a fixed floor elevation with an eye height of 1.70 m. A separate ray against inspection bounds and occluders uses the nearest visible hit within 2 m. Render meshes add detail independently of these simplified shapes.
 
-The active canvas draws every frame in play, on demand at entry and in menus, and suspends when the document is hidden. ACES filmic tone mapping, fixed exposure, and sRGB output are shared by the game and capture rig. Static geometry is merged by material and location, with independent stair bands and a separate far-structure batch. A cold key and one warm spot light the scene. Baked vertex-color exposure and camera-independent contact decals add local shading. Distance fog and an optional pair of haze cards separate the canyon layers. The planet and one ring annulus use procedural maps and shaders. The reference images stay in the repository.
+The active canvas draws every frame in play, on demand at entry and in menus, and suspends when the document is hidden. The game and capture rig share linear-light shading, ACES filmic tone mapping at 1.04 exposure, sRGB output and native drawing-buffer multisampling. Static geometry is merged by material and location, with independent stair bands and a separate far-structure batch. A cold key and one warm spot light the scene. Baked vertex colors on subdivided concrete surfaces carry stationary amber and turquoise bounce. Camera-independent contact decals add grounding. Distance fog and an optional pair of haze cards separate the canyon layers. The sky, planet, atmosphere and one ring annulus use procedural maps and shaders. The opaque room and planet write depth before sky shading. The reference images stay in the repository.
 
 ## Coordinate map
 
@@ -31,11 +31,11 @@ Coordinates are in metres. Origin is the center of the main slab on its surface.
 | Floor cables | From (−5.44, 0.019, −0.57) below the desk, around the L partition, to (5.52, 0.019, 1.65) | Five lanes feed into a deck service box. The exterior run starts below the parapet |
 | Nearest exterior piers | X/Z (−9.6, −10.5), (3.5, −14.7), (16.4, −14), (23, −2.8) | Layered piers roughly 59 to 76 m high |
 | Suspended spiral stair | Axis X 11.2, Z −8.9 | 2.02 to 4.48 m tread radii. Runs from roughly Y −23 to 23 |
-| Ringed planet | (−8, 29, −233) | 34 m scene-space sphere radius and 76 m outer ring radius |
+| Ringed planet | (0, 32, −233) | 38 m scene-space sphere radius and 76 m outer ring radius |
 
 ## Graphics settings
 
-Low caps DPR at 0.85 and uses Lambert concrete, baked occlusion and distance fog. Medium caps DPR at 1 and adds concrete normals and specular variation in the room, plus two distant haze cards. High caps DPR at 1.4 and adds denser contact occlusion and a 512 × 512 PCF desk-lamp shadow map cached for the static room. Each profile respects native DPR and a drawing-buffer budget of roughly 1.85 million pixels. The persisted identifier `standard` still selects the middle tier. The debug overlay reports camera pose, draw calls, triangles and effective DPR.
+Low caps DPR at 0.85 and uses Lambert concrete, baked occlusion and distance fog. Medium caps DPR at 1 and adds concrete normals and specular variation in the room, plus two distant haze cards. High caps DPR at 1.4 and adds denser contact occlusion and a 512 × 512 PCF desk-lamp shadow map cached for the static room. Each profile respects native DPR and a drawing-buffer budget of roughly 1.85 million pixels. The persisted identifier `standard` still selects the middle tier. The debug overlay reports camera pose, draw calls, triangles, actual drawing-buffer dimensions and renderer DPR. Low uses no post-processing. The browser negotiates native MSAA samples for the WebGL context.
 
 ## Hardware benchmark checklist
 
@@ -104,3 +104,8 @@ For hardware comparison with M05, use the same 960 × 600 Low profile at a nativ
 The production-preview benchmark exercises the same React interface, camera, WebGL scene, movement and audio used by a visitor. It moves through the receiver tune and recovery, card shuffles, anomaly activation and passage. The Low run repeats the station and passage route for approximately five minutes. Medium and High repeat the shorter full progression route. Native graphics are required by the renderer check. The benchmark records the raw browser animation intervals, phase and minute summaries and main-thread long tasks. Playwright tracing is disabled for the performance runs. The pose overlay remains enabled for navigation assertions.
 
 The public build uses the existing publication filter and now includes third-party license notices. The supported private handoff is the complete production output. The letter is available only through the local development server. [Walkthrough and hardware data](screenshots/milestone-07/README.md) · [Private preview preparation](RECEIVER_PREVIEW.md)
+
+
+## Milestone 07A.1 visual verification
+
+The [cinematic foundation log](screenshots/milestone-07a.1/README.md) records seven matched views, renderer configuration, and target-hardware measurements for the production walkthrough and isolated effects. The revised Gemini concept governs rendering and atmosphere. The original plans continue to govern the station geometry.

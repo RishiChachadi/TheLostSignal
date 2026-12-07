@@ -19,8 +19,14 @@ const poses: Record<string, { eye: Triplet; target: Triplet }> = {
   threshold: { eye: [-3.94, 1.78, 1.23], target: [0.72, 1.87, -11] },
   hero: { eye: previewPosition.toArray(), target: previewTarget.toArray() },
 }
+const cinematicPoses: typeof poses = {
+  'stair-original': { eye: [0.62, 1.70, -4.2], target: [9.5, 2.7, -18] },
+  'stair-transformed': { eye: [0.62, 1.70, -4.2], target: [9.5, 2.7, -18] },
+  passage: { eye: [3.25, 1.70, 5.65], target: [3.25, 1.55, 10.38] },
+}
 const query = new URLSearchParams(location.search)
-const pose = poses[query.get('view') ?? ''] ?? poses.vista
+const view = query.get('view') ?? ''
+const pose = cinematicPoses[view] ?? poses[view] ?? poses.vista
 const qualityParam = query.get('quality')
 const quality: Quality = qualityParam === 'high' || qualityParam === 'standard' ? qualityParam : 'low'
 const traversalSeconds = query.get('view') === 'traversal' ? Number(query.get('seconds')) || 180 : 0
@@ -76,6 +82,8 @@ function Capture() {
       calls: stats.calls, triangles: stats.triangles, dpr: gl.getPixelRatio(),
       buffer: [context.drawingBufferWidth, context.drawingBufferHeight],
       lampShadow: gl.shadowMap.enabled,
+      antialias: context.getContextAttributes()?.antialias, samples: context.getParameter(context.SAMPLES),
+      outputColorSpace: gl.outputColorSpace, toneMapping: gl.toneMapping, exposure: gl.toneMappingExposure,
       medianMs: percentile(intervals, 0.5), p95Ms: percentile(intervals, 0.95),
       ...(traversalSeconds ? {
         traversal: {
@@ -95,10 +103,12 @@ function Capture() {
 
 createRoot(document.getElementById('root')!).render(
   <Canvas dpr={renderScale(quality, devicePixelRatio, innerWidth, innerHeight)}
-    gl={receiverRenderConfig}
-    shadows={quality === 'high' ? staticPracticalShadows : false}
+    gl={query.get('msaa') === '0' ? { ...receiverRenderConfig, antialias: false } : receiverRenderConfig}
+    shadows={quality === 'high' && query.get('shadow') !== '0' ? staticPracticalShadows : false}
     camera={{ near: 0.07, far: 390, fov: pose === poses.hero ? previewFov : pose === poses.threshold ? 64 : 58 }}>
-    <Receiver quality={quality} />
+    <Receiver quality={quality}
+      anomalyState={view === 'passage' ? 'resolved' : view === 'stair-transformed' ? 'transformed' : 'dormant'}
+      doorOpen={view === 'passage'} />
     <Capture />
   </Canvas>,
 )

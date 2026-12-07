@@ -81,7 +81,8 @@ test('reviews the synthesized audio mix in the browser', async ({ page }) => {
   await page.keyboard.up('KeyW')
   const footsteps = await footstepsPromise
   await aim(page, Math.PI / 2)
-  await forwardUntil(page, ({ x }) => x <= -3.81)
+  // Leave clearance from the desk while the 250 ms diagnostics catch up with movement.
+  await forwardUntil(page, ({ x }) => x <= -3.28)
   await aim(page, Math.PI)
   await forwardUntil(page, ({ z }) => z >= -0.93)
   await approachArtifact(page, 'Somewhere by the Sea', [-4.51, 0.851, -0.42])
@@ -96,7 +97,7 @@ test('reviews the synthesized audio mix in the browser', async ({ page }) => {
     if (stage !== 'muted') expect(level.peak, stage).toBeGreaterThan(0)
     expect(level.peak, stage).toBeLessThan(1)
   }
-  const output = 'docs/screenshots/milestone-07'
+  const output = process.env.RECEIVER_EVIDENCE_DIR ?? 'docs/screenshots/milestone-07'
   await mkdir(output, { recursive: true })
   await writeFile(`${output}/audio-levels.json`, JSON.stringify({
     method: 'Browser time-domain taps at the outgoing gain of each active graph. Digital full scale is 1.',
