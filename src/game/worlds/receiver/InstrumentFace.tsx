@@ -58,7 +58,8 @@ function Knob({ position, radius, fraction, enabled, step, adjust, onSelect }: {
     onLostPointerCapture={(event) => { finishDrag(capture(event), event.pointerId, false) }}>
     <mesh rotation-z={Math.PI / 2}>
       <cylinderGeometry args={[radius, radius * 0.90, radius * 0.79, radius > 0.05 ? 22 : 12]} />
-      <meshPhongMaterial color={radius > 0.05 ? '#9b9383' : '#63573f'} shininess={26} />
+      <meshStandardMaterial color={radius > 0.05 ? '#c3b6a1' : '#655346'}
+        roughness={radius > 0.05 ? 0.38 : 0.5} metalness={radius > 0.05 ? 0.58 : 0} />
     </mesh>
     <mesh position={[radius * 0.402, radius * 0.62, 0]}>
       <boxGeometry args={[0.003, radius * 0.45, radius * 0.11]} />
@@ -88,6 +89,12 @@ function makeScopeBackdrop(width: number, height: number, withGrid: boolean) {
   shade.addColorStop(0, '#152e27')
   shade.addColorStop(1, '#081310')
   ctx.fillStyle = shade
+  ctx.fillRect(0, 0, width, height)
+  const glass = ctx.createLinearGradient(0, 0, 70, 175)
+  glass.addColorStop(0, '#d9cd9b18')
+  glass.addColorStop(0.38, '#c6d8b810')
+  glass.addColorStop(0.76, '#b6d5bb00')
+  ctx.fillStyle = glass
   ctx.fillRect(0, 0, width, height)
   if (withGrid) {
     ctx.strokeStyle = '#39564a'

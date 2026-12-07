@@ -57,24 +57,24 @@ function tube(batch: StaticGeometry, path: Curve<Vector3>, radius: number, segme
   batch.add(new TubeGeometry(path, segments, radius, 5), [0, 0, 0], color)
 }
 
-export function addInteriorCables(props: StaticGeometry) {
+export function addInteriorCables(fixtures: StaticGeometry, jackets = fixtures) {
   // One service box under the workstation, one feeding through the slab below the east edge.
   for (const end of [floorStart, floorEnd]) {
-    props.chamferBox([end[0], 0.048, end[2]], [0.34, 0.094, 0.32], 0.016, bracket)
-    props.box([end[0], 0.096, end[2]], [0.251, 0.014, 0.258], '#67716f')
+    fixtures.chamferBox([end[0], 0.048, end[2]], [0.34, 0.094, 0.32], 0.016, bracket)
+    fixtures.box([end[0], 0.096, end[2]], [0.251, 0.014, 0.258], '#67716f')
     for (const offset of [-0.099, 0.099]) {
-      props.box([end[0] + offset, 0.106, end[2]], [0.026, 0.008, 0.018], '#3f4848')
+      fixtures.box([end[0] + offset, 0.106, end[2]], [0.026, 0.008, 0.018], '#3f4848')
     }
   }
-  props.chamferBox([-5.35, 1.07, -1.12], [0.045, 0.13, 0.16], 0.011, bracket)
+  fixtures.chamferBox([-5.35, 1.07, -1.12], [0.045, 0.13, 0.16], 0.011, bracket)
 
   const paths = floorCablePaths()
-  paths.forEach((path, lane) => tube(props, path, floorRadius, 54, jacket[lane % 2]))
+  paths.forEach((path, lane) => tube(jackets, path, floorRadius, 54, jacket[lane % 2]))
   const center = paths[2]
   for (const t of [0.19, 0.445, 0.65, 0.94]) {
     const at = center.getPoint(t)
     const direction = center.getTangent(t)
-    props.chamferBox([at.x, 0.032, at.z], [0.076, 0.023, 0.268], 0.009, '#545b59',
+    fixtures.chamferBox([at.x, 0.032, at.z], [0.076, 0.023, 0.268], 0.009, '#545b59',
       [0, Math.atan2(-direction.z, direction.x), 0])
   }
 
@@ -90,7 +90,7 @@ export function addInteriorCables(props: StaticGeometry) {
       bend, new Vector3(-5.567, 0.62, -0.844 + offset),
       new Vector3(-5.567, 0.13, -0.71 + offset), new Vector3(-5.48, 0.076, -0.58 + offset),
     ))
-    tube(props, path, 0.009, 17, jacket[0])
+    tube(jackets, path, 0.009, 17, jacket[0])
   }
 }
 

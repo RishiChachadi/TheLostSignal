@@ -6,8 +6,8 @@ import { randomGenerator, type StaticGeometry } from '../../rendering/staticGeom
 import { cabinet, chair, desk, radio, type Triplet } from './layout'
 
 const graphite = '#303635'
-const brass = '#a18b66'
-const paleMetal = '#a39e8c'
+const brass = '#bc9c6d'
+const paleMetal = '#bcb8a8'
 const leather = '#62543e'
 const shaftY = new Vector3(0, 1, 0)
 
@@ -29,20 +29,20 @@ function axial(batch: StaticGeometry, at: Triplet, radius: number, depth: number
   batch.add(new CylinderGeometry(radius, radius, depth, sides), at, color, [0, 0, Math.PI / 2])
 }
 
-function addDesk(wood: StaticGeometry, metal: StaticGeometry) {
+function addDesk(wood: StaticGeometry, metal: StaticGeometry, hardware: StaticGeometry) {
   const [center, size] = desk
-  wood.chamferBox(center, size, 0.026, '#946747', undefined, true)
+  wood.chamferBox(center, size, 0.026, '#946747')
   // A band of exposed end grain follows the working edge.
-  wood.box([-4.396, 0.775, -0.77], [0.009, 0.027, 2.19], '#ba8d65', undefined, true)
-  wood.chamferBox([-5.35, 0.55, -0.77], [0.13, 0.47, 1.88], 0.015, '#594534', undefined, true)
+  wood.box([-4.396, 0.775, -0.77], [0.009, 0.027, 2.19], '#ba8d65')
+  wood.chamferBox([-5.35, 0.55, -0.77], [0.13, 0.47, 1.88], 0.015, '#594534')
   for (const z of [-1.57, 0.01]) {
-    wood.chamferBox([-5.02, 0.375, z], [0.91, 0.68, 0.47], 0.025, '#735237', undefined, true)
+    wood.chamferBox([-5.02, 0.375, z], [0.91, 0.68, 0.47], 0.025, '#735237')
     metal.box([-5.02, 0.034, z], [0.80, 0.064, 0.39], '#3b3934')
     for (const [y, height] of [[0.205, 0.20], [0.405, 0.165], [0.58, 0.15]]) {
-      wood.chamferBox([-4.552, y, z], [0.055, height, 0.415], 0.012, '#9a7050', undefined, true)
-      rod(metal, [-4.526, y, z - 0.092], [-4.484, y, z - 0.092], 0.014, brass)
-      rod(metal, [-4.526, y, z + 0.092], [-4.484, y, z + 0.092], 0.014, brass)
-      rod(metal, [-4.485, y, z - 0.102], [-4.485, y, z + 0.102], 0.012, paleMetal)
+      wood.chamferBox([-4.552, y, z], [0.055, height, 0.415], 0.012, '#9a7050')
+      rod(hardware, [-4.526, y, z - 0.092], [-4.484, y, z - 0.092], 0.014, brass)
+      rod(hardware, [-4.526, y, z + 0.092], [-4.484, y, z + 0.092], 0.014, brass)
+      rod(hardware, [-4.485, y, z - 0.102], [-4.485, y, z + 0.102], 0.012, paleMetal)
     }
   }
 }
@@ -50,10 +50,10 @@ function addDesk(wood: StaticGeometry, metal: StaticGeometry) {
 function addChair(props: StaticGeometry, metal: StaticGeometry, fabric: StaticGeometry) {
   const [[x, , z]] = chair
   fabric.chamferBox([x, 0.465, z], [0.64, 0.146, 0.62], 0.057, leather)
-  fabric.chamferBox([x - 0.012, 0.505, z], [0.59, 0.079, 0.574], 0.03, '#948066')
+  fabric.chamferBox([x - 0.012, 0.505, z], [0.59, 0.079, 0.574], 0.03, '#a48557')
   const tilt: Triplet = [0, 0, -0.16]
-  props.chamferBox([x + 0.242, 0.80, z], [0.14, 0.51, 0.61], 0.055, '#534938', tilt)
-  fabric.chamferBox([x + 0.187, 0.81, z], [0.105, 0.446, 0.54], 0.044, '#887858', tilt)
+  fabric.chamferBox([x + 0.242, 0.80, z], [0.14, 0.51, 0.61], 0.055, '#635641', tilt)
+  fabric.chamferBox([x + 0.187, 0.81, z], [0.105, 0.446, 0.54], 0.044, '#98754b', tilt)
   pipe(props, [[x + 0.282, 0.608, z - 0.222], [x + 0.322, 0.834, z - 0.25],
     [x + 0.344, 0.987, z - 0.188], [x + 0.345, 0.994, z],
     [x + 0.344, 0.987, z + 0.188], [x + 0.322, 0.834, z + 0.25],
@@ -77,7 +77,7 @@ function addChair(props: StaticGeometry, metal: StaticGeometry, fabric: StaticGe
   }
 }
 
-function addRadio(props: StaticGeometry, metal: StaticGeometry, glow: StaticGeometry) {
+function addRadio(bakelite: StaticGeometry, metal: StaticGeometry, hardware: StaticGeometry, glow: StaticGeometry) {
   const [[, y, z], [, height, width]] = radio
   metal.chamferBox([-5.098, y, z], [0.493, height, width], 0.027, '#414643')
   metal.chamferBox([-4.839, y, z], [0.043, height - 0.053, width - 0.055], 0.015, '#897b63')
@@ -86,12 +86,12 @@ function addRadio(props: StaticGeometry, metal: StaticGeometry, glow: StaticGeom
   const screenY = y + 0.045
   // Four raised lips surround a recessed face and separate it from the instrument panel.
   for (const edge of [-1, 1]) {
-    metal.chamferBox([front + 0.016, screenY + edge * 0.139, screenZ],
+    bakelite.chamferBox([front + 0.016, screenY + edge * 0.139, screenZ],
       [0.041, 0.042, 0.488], 0.009, '#51483a')
-    metal.chamferBox([front + 0.016, screenY, screenZ + edge * 0.227],
+    bakelite.chamferBox([front + 0.016, screenY, screenZ + edge * 0.227],
       [0.041, 0.245, 0.038], 0.009, '#51483a')
   }
-  props.chamferBox([front + 0.006, screenY, screenZ], [0.013, 0.242, 0.413], 0.005, '#18352f')
+  bakelite.chamferBox([front + 0.006, screenY, screenZ], [0.013, 0.242, 0.413], 0.005, '#18352f')
 
   const dialY = y + 0.091
   const dialZ = z + 0.252
@@ -103,13 +103,13 @@ function addRadio(props: StaticGeometry, metal: StaticGeometry, glow: StaticGeom
   }
   for (const [index, offset] of [0.244, 0.35].entries()) {
     const knob = [front + 0.025, y - 0.113, z + offset] as Triplet
-    axial(metal, knob, 0.033 - index * 0.003, 0.045, index === 0 ? brass : graphite, 12)
-    metal.box([front + 0.05, knob[1] + 0.01, knob[2]], [0.005, 0.011, 0.005], paleMetal)
+    axial(index === 0 ? hardware : bakelite, knob, 0.033 - index * 0.003, 0.045, index === 0 ? brass : graphite, 12)
+    hardware.box([front + 0.05, knob[1] + 0.01, knob[2]], [0.005, 0.011, 0.005], paleMetal)
   }
   for (let index = 0; index < 5; index++) {
     const toggleZ = z - 0.336 + index * 0.078
-    axial(metal, [front + 0.01, y - 0.181, toggleZ], 0.021, 0.012, graphite, 8)
-    rod(metal, [front + 0.017, y - 0.181, toggleZ], [front + 0.044, y - 0.165, toggleZ],
+    axial(bakelite, [front + 0.01, y - 0.181, toggleZ], 0.021, 0.012, graphite, 8)
+    rod(hardware, [front + 0.017, y - 0.181, toggleZ], [front + 0.044, y - 0.165, toggleZ],
       0.007, paleMetal, 6)
   }
   for (const offset of [0.169, 0.226, 0.283]) {
@@ -128,7 +128,7 @@ function addRadio(props: StaticGeometry, metal: StaticGeometry, glow: StaticGeom
     undefined, [1, 0.58, 1])
 }
 
-function addLamp(metal: StaticGeometry, glow: StaticGeometry) {
+function addLamp(metal: StaticGeometry, hardware: StaticGeometry, glow: StaticGeometry) {
   const lower: Triplet = [-5.27, 0.917, 0.15]
   const elbow: Triplet = [-5.335, 1.355, 0.035]
   const upper: Triplet = [-4.973, 1.585, -0.094]
@@ -137,7 +137,7 @@ function addLamp(metal: StaticGeometry, glow: StaticGeometry) {
   for (const offset of [-0.027, 0.027]) {
     const fork = (point: Triplet): Triplet => [point[0], point[1], point[2] + offset]
     rod(metal, fork(lower), fork(elbow), 0.014, '#72624a')
-    rod(metal, fork(elbow), fork(upper), 0.014, brass)
+    rod(hardware, fork(elbow), fork(upper), 0.014, brass)
   }
   for (const joint of [lower, elbow, upper]) {
     metal.add(new CylinderGeometry(0.039, 0.039, 0.075, 12), joint, '#524737', [Math.PI / 2, 0, 0])
@@ -151,7 +151,9 @@ function addLamp(metal: StaticGeometry, glow: StaticGeometry) {
   glow.add(new SphereGeometry(0.067, 12, 8), [-4.879, 1.477, -0.105], '#ffc782', undefined, [1, 0.49, 1])
 }
 
-function addDeskObjects(props: StaticGeometry, metal: StaticGeometry) {
+function addDeskObjects(props: StaticGeometry, hardware: StaticGeometry, bakelite: StaticGeometry,
+  rubber: StaticGeometry,
+) {
   const paper = ['#d1c3a0', '#e1d4b4']
   const spineZ = -0.64
   const notebookX = -4.662
@@ -179,40 +181,40 @@ function addDeskObjects(props: StaticGeometry, metal: StaticGeometry) {
   props.add(new CylinderGeometry(0.048, 0.048, 0.003, 18), [cup[0], 0.937, cup[2]], '#382a21')
   props.add(new TorusGeometry(0.035, 0.009, 6, 14), [cup[0] + 0.058, 0.912, cup[2]], '#b4a27b')
 
-  pipe(props, [[-4.72, 0.912, -0.236], [-4.855, 0.934, -0.247],
+  pipe(rubber, [[-4.72, 0.912, -0.236], [-4.855, 0.934, -0.247],
     [-5.003, 0.921, -0.157], [-5.018, 0.921, -0.02], [-4.865, 0.934, 0.069],
     [-4.73, 0.912, 0.051]], 0.016, '#332f29')
   for (const z of [-0.22, 0.047]) {
-    props.add(new CylinderGeometry(0.056, 0.061, 0.049, 14), [-4.714, 0.878, z], '#463d32')
-    metal.add(new CylinderGeometry(0.050, 0.050, 0.013, 14), [-4.714, 0.907, z], '#77766b')
-    props.add(new TorusGeometry(0.041, 0.014, 6, 14), [-4.714, 0.859, z], '#2a2927', [Math.PI / 2, 0, 0])
+    bakelite.add(new CylinderGeometry(0.056, 0.061, 0.049, 14), [-4.714, 0.878, z], '#463d32')
+    hardware.add(new CylinderGeometry(0.050, 0.050, 0.013, 14), [-4.714, 0.907, z], '#77766b')
+    rubber.add(new TorusGeometry(0.041, 0.014, 6, 14), [-4.714, 0.859, z], '#2a2927', [Math.PI / 2, 0, 0])
   }
-  pipe(props, [[-4.675, 0.877, -0.244], [-4.603, 0.855, -0.30],
+  pipe(rubber, [[-4.675, 0.877, -0.244], [-4.603, 0.855, -0.30],
     [-4.53, 0.855, -0.26], [-4.521, 0.856, -0.156], [-4.568, 0.856, -0.126]], 0.004, '#39332e', 12)
   props.chamferBox([-4.75, 0.854, 0.237], [0.215, 0.013, 0.214], 0.004, '#57564b', [0, -0.09, 0])
   for (const z of [0.174, 0.213, 0.255, 0.291]) {
     props.box([-4.775, 0.874, z], [0.038, 0.028, 0.023], '#3c3e35')
     for (const side of [-1, 1]) {
-      rod(metal, [-4.775 + side * 0.015, 0.868, z], [-4.775 + side * 0.039, 0.865, z], 0.003, brass, 5)
+      rod(hardware, [-4.775 + side * 0.015, 0.868, z], [-4.775 + side * 0.039, 0.865, z], 0.003, brass, 5)
     }
   }
   for (const [x, z, color] of [[-4.883, 0.275, '#aa7a4b'], [-4.88, 0.199, '#6e4234'], [-4.573, 0.194, '#6b6253']] as const) {
     props.add(new CylinderGeometry(0.017, 0.017, 0.028, 8), [x, 0.861, z], color)
-    rod(metal, [x - 0.026, 0.857, z], [x + 0.026, 0.857, z], 0.003, paleMetal, 5)
+    rod(hardware, [x - 0.026, 0.857, z], [x + 0.026, 0.857, z], 0.003, paleMetal, 5)
   }
 }
 
-export function addWorkstation(props: StaticGeometry, metal: StaticGeometry, wood: StaticGeometry,
-  fabric: StaticGeometry, glow: StaticGeometry,
-) {
-  addDesk(wood, metal)
+export function addWorkstation({ props, metal, hardware, bakelite, rubber, wood, fabric, glow }: Record<
+  'props' | 'metal' | 'hardware' | 'bakelite' | 'rubber' | 'wood' | 'fabric' | 'glow', StaticGeometry
+>) {
+  addDesk(wood, metal, hardware)
   addChair(props, metal, fabric)
-  addRadio(props, metal, glow)
-  addLamp(metal, glow)
-  addDeskObjects(props, metal)
+  addRadio(bakelite, metal, hardware, glow)
+  addLamp(metal, hardware, glow)
+  addDeskObjects(props, hardware, bakelite, rubber)
 }
 
-export function addCabinet(props: StaticGeometry, metal: StaticGeometry) {
+export function addCabinet(props: StaticGeometry, metal: StaticGeometry, hardware: StaticGeometry) {
   const [[x, , z], [width, height, depth]] = cabinet
   metal.chamferBox([x, height / 2, z + 0.199], [width, height, 0.094], 0.016, '#303738')
   for (const side of [-1, 1]) {
@@ -230,7 +232,7 @@ export function addCabinet(props: StaticGeometry, metal: StaticGeometry) {
     for (let index = 0; index < 10; index++) {
       const bookWidth = 0.029 + random() * 0.052
       const bookHeight = 0.237 + random() * 0.101
-      const binding = ['#9e9275', '#69776b', '#645848', '#818581'][(index + Math.round(y)) % 4]
+      const binding = ['#a08b64', '#59716b', '#755647', '#818581', '#70644b'][(index + Math.round(y)) % 5]
       const angle = index > 6 ? -0.10 * Math.min(index - 6, 2) : 0
       const spot: Triplet = [left + bookWidth / 2, y + 0.028 + bookHeight / 2, z - 0.035 + random() * 0.05]
       props.box(spot, [bookWidth, bookHeight, 0.26], binding, [0, 0, angle])
@@ -244,7 +246,7 @@ export function addCabinet(props: StaticGeometry, metal: StaticGeometry) {
       index % 2 === 0 ? '#555d58' : '#4a5351')
     metal.box([x + 0.555, y + 0.064, z - 0.247], [0.194, 0.058, 0.009], '#99917d')
     props.box([x + 0.555, y + 0.065, z - 0.254], [0.155, 0.033, 0.006], '#bab094')
-    pipe(metal, [[x + 0.454, y - 0.032, z - 0.244], [x + 0.470, y - 0.032, z - 0.279],
-      [x + 0.642, y - 0.032, z - 0.279], [x + 0.656, y - 0.032, z - 0.244]], 0.011, '#aaa796', 8)
+    pipe(hardware, [[x + 0.454, y - 0.032, z - 0.244], [x + 0.470, y - 0.032, z - 0.279],
+      [x + 0.642, y - 0.032, z - 0.279], [x + 0.656, y - 0.032, z - 0.244]], 0.011, '#b8aa8d', 8)
   }
 }

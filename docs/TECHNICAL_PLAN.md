@@ -35,7 +35,7 @@ Coordinates are in metres. Origin is the center of the main slab on its surface.
 
 ## Graphics settings
 
-Low caps DPR at 0.85 and uses Lambert concrete, baked occlusion and distance fog. Medium caps DPR at 1 and adds concrete normals and specular variation in the room, plus two distant haze cards. High caps DPR at 1.4 and adds denser contact occlusion and a 512 × 512 PCF desk-lamp shadow map cached for the static room. Each profile respects native DPR and a drawing-buffer budget of roughly 1.85 million pixels. The persisted identifier `standard` still selects the middle tier. The debug overlay reports camera pose, draw calls, triangles, actual drawing-buffer dimensions and renderer DPR. Low uses no post-processing. The browser negotiates native MSAA samples for the WebGL context.
+Low caps DPR at 0.85 and uses diffuse, albedo-only architectural materials, baked occlusion and distance fog. Medium caps DPR at 1 and uses shared PBR normal and roughness maps on the room's near surfaces, plus two distant haze cards. High caps DPR at 1.4 and adds denser contact occlusion and a 512 × 512 PCF desk-lamp shadow map cached for the static room. Each profile respects native DPR and a drawing-buffer budget of roughly 1.85 million pixels. The persisted identifier `standard` still selects the middle tier. The debug overlay reports camera pose, draw calls, triangles, actual drawing-buffer dimensions and renderer DPR. Low uses no post-processing. The browser negotiates native MSAA samples for the WebGL context.
 
 ## Hardware benchmark checklist
 
@@ -109,3 +109,8 @@ The public build uses the existing publication filter and now includes third-par
 ## Milestone 07A.1 visual verification
 
 The [cinematic foundation log](screenshots/milestone-07a.1/README.md) records seven matched views, renderer configuration, and target-hardware measurements for the production walkthrough and isolated effects. The revised Gemini concept governs rendering and atmosphere. The original plans continue to govern the station geometry.
+
+
+## Milestone 07A.2 material verification
+
+Material definitions share local PBR maps, physical UV projections, and a neutral start-up fallback. The Receiver keeps its established lighting and uses the same controls, bounds, camera and world data. [Material workflow](MATERIAL_PIPELINE.md) · [Matched QA and Intel benchmark](screenshots/milestone-07a.2/README.md)

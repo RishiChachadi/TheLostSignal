@@ -97,6 +97,43 @@ test('shows loading feedback while the application bundle is delayed', async ({ 
   await expect(page.getByRole('button', { name: 'Enter Signal' })).toBeEnabled()
 })
 
+test('starts and reaches the receiver with missing and corrupt material images', async ({ page }) => {
+  test.skip(previewArtifacts)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'warning' || (message.type() === 'error' && !message.text().includes('404'))) {
+      errors.push(message.text())
+    }
+  })
+
+  const requested = new Set<string>()
+  let releaseMissing!: () => void
+  const missingResponse = new Promise<void>((resolve) => { releaseMissing = resolve })
+  await page.route(/\/assets\/[^/]+-albedo-[^/]+\.webp$/, async (route) => {
+    const path = new URL(route.request().url()).pathname
+    requested.add(path)
+    if (path.includes('cast-albedo')) {
+      await missingResponse
+      await route.fulfill({ status: 404 })
+    } else {
+      await route.fulfill({ status: 200, contentType: 'image/webp', body: 'corrupt image data' })
+    }
+  })
+  await installDragMode(page)
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await enterWithDrag(page)
+    await expect.poll(() => requested.size).toBe(5)
+  } finally {
+    releaseMissing()
+  }
+  await approachReceiver(page)
+  await page.keyboard.press('KeyE')
+  await expect(page.getByRole('slider', { name: 'Frequency' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
 test('turns while strafing along a corridor wall without releasing pointer lock', async ({ page }) => {
   await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ debug: true })), SETTINGS_KEY)
   await page.goto('/')

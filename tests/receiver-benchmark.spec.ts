@@ -74,13 +74,22 @@ async function finishCapture(page: Page, quality: Quality, startup: { entryReady
     capture.stop()
     const canvas = document.querySelector('canvas')!
     const gl = canvas.getContext('webgl2')!
+    const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
+    const textures = resources.filter(({ name }) => name.endsWith('.webp'))
     const ext = gl.getExtension('WEBGL_debug_renderer_info')
     const antialias = gl.getContextAttributes()?.antialias
     const samples = gl.getParameter(gl.SAMPLES)
     return { frames: capture.frames, marks: capture.marks, longTasks: capture.longTasks,
       elapsedMs: Math.round(capture.end - capture.start), firstFrameOffsetMs: capture.firstFrame - capture.start,
       renderer: ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
-      buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight], antialias, samples }
+      buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight], antialias, samples,
+      settledResources: {
+        transferBytes: resources.reduce((total, entry) => total + entry.transferSize, 0),
+        textures: textures.length,
+        textureBytes: textures.reduce((total, entry) => total + entry.decodedBodySize, 0),
+        lastTextureResponseMs: Math.round(Math.max(0, ...textures.map((entry) => entry.responseEnd))),
+      },
+    }
   })
   expect(result.renderer).toContain('Intel(R) HD Graphics 4400')
 

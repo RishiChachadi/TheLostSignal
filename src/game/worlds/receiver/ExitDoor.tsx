@@ -1,9 +1,11 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { Color, Group, MeshPhongMaterial, type Texture } from 'three'
+import { Color, Group } from 'three'
 import type { AnomalyState } from '../../anomalies/anomaly'
 import { StaticGeometry } from '../../rendering/staticGeometry'
+import type { SurfaceMaterial } from '../../rendering/materials/surfaceLibrary'
 import { exit } from './layout'
+import { surfaceProjection } from './receiverMaterials'
 
 const [[exitX, , exitZ]] = exit
 const hingeX = 4.24
@@ -11,7 +13,7 @@ const hingeZ = 4.21
 const openAngle = 1.56
 
 function buildDoorGeometry() {
-  const metal = new StaticGeometry(true)
+  const metal = new StaticGeometry(surfaceProjection.enamel)
   const lx = exitX - hingeX
   const lz = exitZ - hingeZ
   metal.chamferBox([lx, 1.28, lz], [1.68, 2.50, 0.14], 0.032, '#303f42')
@@ -80,23 +82,17 @@ const reducedMotionQuery = typeof matchMedia === 'function'
 export function ExitDoor({
   anomalyState,
   doorOpen,
-  enamelMap,
+  doorMaterial,
 }: {
   anomalyState: AnomalyState
   doorOpen: boolean
-  enamelMap: Texture
+  doorMaterial: SurfaceMaterial
 }) {
   const doorGeometry = useMemo(buildDoorGeometry, [])
-  const doorMaterial = useMemo(() => new MeshPhongMaterial({
-    vertexColors: true, map: enamelMap, shininess: 24, specular: '#403d36',
-  }), [enamelMap])
   const doorRef = useRef<Group>(null)
   const angleRef = useRef(doorOpen ? openAngle : 0)
 
-  useEffect(() => () => {
-    doorGeometry.dispose()
-    doorMaterial.dispose()
-  }, [doorGeometry, doorMaterial])
+  useEffect(() => () => doorGeometry.dispose(), [doorGeometry])
 
   useFrame((_, delta) => {
     const target = doorOpen ? openAngle : 0

@@ -6,14 +6,18 @@ import { chromium } from '@playwright/test'
 
 const [label, ...requested] = process.argv.slice(2)
 const milestone = process.env.RECEIVER_MILESTONE ?? '03'
-const cinematic = milestone === '07a.1'
-const views = cinematic
+const materials = milestone === '07a.2'
+const cinematic = milestone === '07a.1' || materials
+const views = materials
+  ? ['hero', 'workstation', 'receiver', 'chair-floor', 'cabinet', 'stair-original', 'stair-transformed',
+    'passage', 'wall-detail', 'timber-detail']
+  : cinematic
   ? ['hero', 'workstation', 'vista', 'stair-original', 'stair-transformed', 'exit', 'passage']
   : ['workstation', 'vista', 'entrance', 'exit']
 const extras = ['receiver', 'planet', 'warm', 'threshold', 'hero', 'traversal']
-if (!['02', '03', '07a.1'].includes(milestone) || !(cinematic ? ['before', 'after'] : ['baseline', 'materials', 'atmosphere', 'final']).includes(label)
+if (!['02', '03', '07a.1', '07a.2'].includes(milestone) || !(cinematic ? ['before', 'after'] : ['baseline', 'materials', 'atmosphere', 'final']).includes(label)
     || requested.some((view) => ![...views, ...extras].includes(view))) {
-  throw new Error('Run from the project root: node scripts/receiver-capture/capture.mjs baseline|materials|atmosphere|final [views...]. For RECEIVER_MILESTONE=07a.1, use before|after.')
+  throw new Error('Run from the project root: node scripts/receiver-capture/capture.mjs baseline|materials|atmosphere|final [views...]. For RECEIVER_MILESTONE=07a.1 or 07a.2, use before|after.')
 }
 
 const output = resolve(`docs/screenshots/milestone-${milestone}`, label)

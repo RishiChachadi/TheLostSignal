@@ -82,3 +82,8 @@ The private handoff uses the production output and includes bundled dependency n
 The revised Gemini concept guides the amber-lit concrete soffit, the cooler paving and canyon layers, and the more conspicuous planet rim, rings and dust. The station keeps its original structure and viewing angles. The planet occupies the existing gap between piers for the opening camera. The concept's right-side planetary placement and illuminated opening beside the desk would require a different sightline or wall opening.
 
 The amber ceiling and wall spill and the turquoise passage bounce are baked into vertex colors on the existing surfaces. The dark end slot has a mist-lit horizon and a matching suggestion of reflected light in the water. The actual passage and its boundary remain as authored. Native multisampling and derivative-softened details keep the frame clean without grain or a fullscreen effects stack. [Matched captures and hardware log](screenshots/milestone-07a.1/README.md)
+
+
+## Milestone 07A.2
+
+Local CC0 materials add cast pores, vertical form marks, scratched paving, along-grain timber, woven upholstery and restrained enamel wear. The cast albedo combines two source maps to fit the existing joints within one texture. The large surfaces still use vertex tint for broad amber and turquoise spill. The scene assigns separate finishes to exposed hardware, Bakelite, and rubber while retaining the existing meshes and control positions. [Material workflow and QA](MATERIAL_PIPELINE.md)

@@ -12,8 +12,7 @@
 | Piers, distant frames and helical stair | Original procedural geometry in `src/game/worlds/receiver/exterior.ts` | Layered sections and wedge treads merged into cullable groups |
 | Workstation and archive | Original procedural geometry in `src/game/worlds/receiver/workstation.ts` | Chamfered solids, lathed parts, cable curves, and modeled control markings and paper |
 | Receiver leads, cable bundles and mount hardware | Original procedural curves in `src/game/worlds/receiver/cables.ts` | Static tubes, floor clamps, feedthrough covers and pier mounts |
-| Board-formed concrete | Seeded textures in `src/game/worlds/receiver/materialMaps.ts` | Three 256 × 256 maps for albedo, relief and specular variation |
-| Paving, wood, enamel and fabric | Seeded textures in `src/game/worlds/receiver/materialMaps.ts` | Four 128 × 128 sRGB maps with shallow grain and wear |
+| Receiver surface maps | Five locally shipped CC0 sets, plus one blended albedo source from Poly Haven | Concrete, paving, timber, upholstery and enamel. See the material inventory below |
 | Contact occlusion | Original procedural decals in `src/game/worlds/receiver/ContactShadows.tsx` | One merged batch and a shared 64 × 64 linear falloff texture |
 | CRT phosphor | Original shader in `src/game/worlds/receiver/CathodeScreen.tsx` | Idle shader and an on-demand canvas for live samples and recovered text |
 | Sky, stars, planet and rings | Original procedural geometry and shaders in `src/game/rendering/Vista.tsx` | 256 × 128 linear cloud-density map, 128 × 64 linear dust mask, seeded star points, atmospheric shell and a 160 × 1 sRGB ring strip with linear alpha |
@@ -34,10 +33,25 @@
 | Development captures | Chromium screenshots of the procedural Receiver | Baseline and final QA imagery under `docs/screenshots/milestone-02/` |
 | Cinematic comparison captures | Chromium screenshots of the procedural Receiver | Eight matching views and material, atmosphere, and final QA panels under `docs/screenshots/milestone-03/` |
 
-The source references are preserved in place. Their original licensing is undocumented in the repository. Runtime art is generated locally or created for this milestone. Runtime code dependencies and their versions are recorded in the npm lockfile and retain their upstream licenses.
+The source references are preserved in place. Their original licensing is undocumented in the repository. Runtime art draws from the procedural sources above and the CC0 surface inventory below. Runtime code dependencies and their versions are recorded in the npm lockfile and retain their upstream licenses.
+
+## M07A.2 imported surface inventory
+
+The original-resolution column lists the provider's largest available maps and the actual JPG input used to prepare the WebP files. Sizes below describe decoded RGBA8 GPU storage with full mip chains. Low fetches the albedo maps of a fresh world. Medium and High also fetch the detail maps. [Poly Haven CC0 licence](https://polyhaven.com/license)
+
+| Asset | Creator | Largest source / input | Shipped maps | Receiver usage | Approx. MiB Low / detailed |
+| --- | --- | --- | --- | --- | --- |
+| [Rough Concrete](https://polyhaven.com/a/rough_concrete) | Dimitrios Savva | 8K / 1024² | 1024² albedo, 512² GL normal, 256² roughness | Workstation wall, parapets, passage, piers, both staircase poses | 5.33 / 7.00 |
+| [Concrete](https://polyhaven.com/a/concrete) | Rob Tuytel | 8K / 1024² | Diffuse contribution to the shared cast albedo | Directional formwork and mineral streaks | Shared with Rough Concrete |
+| [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) | Dimitrios Savva, Rico Cilliers | 16K / 1024² | 1024² albedo, 512² GL normal, 256² roughness | Slab paving and dry passage threshold | 5.33 / 7.00 |
+| [Dark Wood](https://polyhaven.com/a/dark_wood) | Dario Barresi, Dimitrios Savva, Rico Cilliers | 8K / 1024² | 512² albedo and GL normal, 256² roughness | Desk faces and board-lined soffit | 1.33 / 3.00 |
+| [Fabric Pattern 05](https://polyhaven.com/a/fabric_pattern_05) | Rob Tuytel | 8K / 1024² | 512² albedo from Col 03, 256² GL normal | Muted ochre upholstery and darker back lining | 1.33 / 1.67 |
+| [Green Metal Rust](https://polyhaven.com/a/green_metal_rust) | Rob Tuytel | 8K / 1024² | 512² albedo, 256² GL normal and roughness | Painted receiver case, lamp, cabinet and bulkhead | 1.33 / 2.00 |
+
+All source sets are CC0 and each map is served with the local build. The receipt, personal artifacts and their publishing rules continue to use the existing content registry. The source textures and conversion parameters are recorded in the [material pipeline](MATERIAL_PIPELINE.md).
 
 ## Receiver preview distribution
 
-Runtime visuals and sounds come from the procedural sources in this register. The build contains no concept reference images, entertainment artwork or recordings, or downloaded fonts. Keep the concept files in the source workspace while their original licensing is undocumented.
+Runtime visuals and sounds come from the local procedural and CC0 sources in this register. The build contains no concept reference images, entertainment artwork or recordings, or downloaded fonts. Keep the concept files in the source workspace while their original licensing is undocumented.
 
 The production output includes Vite's notices for bundled dependencies and the tagged React Three Fiber MIT notice. Fiber's installed package declares MIT and omits the standalone terms, so the build carries the grant as a local text file. Keep both notice files with any private copy of the build. [React Three Fiber 9.8.2 license](https://github.com/pmndrs/react-three-fiber/blob/v9.8.2/LICENSE)

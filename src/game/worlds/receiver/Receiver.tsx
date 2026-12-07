@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { MeshLambertMaterial, MeshPhongMaterial, Object3D, SpotLight, Vector2 } from 'three'
+import { Object3D, SpotLight } from 'three'
 import { isAnomalyTransformed, type AnomalyState } from '../../anomalies/anomaly'
 import { TRANSFORMED_STAIR_POSE } from '../../anomalies/visibility'
 import { Vista } from '../../rendering/Vista'
@@ -12,7 +12,8 @@ import { InstrumentFace } from './InstrumentFace'
 import type { Instrument } from '../../../ui/useInstrument'
 import { ContactShadows } from './ContactShadows'
 import { buildExterior } from './exterior'
-import { makeConcreteMaps, makePropMap } from './materialMaps'
+import { useSurfaceMaterials } from '../../rendering/materials/surfaceLibrary'
+import { receiverSurfaces } from './receiverMaterials'
 
 const lampIntensity = 21
 
@@ -40,16 +41,7 @@ export function Receiver({
   const high = quality === 'high'
   const room = useMemo(buildRoom, [])
   const exterior = useMemo(buildExterior, [])
-  const concrete = useMemo(makeConcreteMaps, [])
-  const wood = useMemo(() => makePropMap('wood'), [])
-  const enamel = useMemo(() => makePropMap('enamel'), [])
-  const fabric = useMemo(() => makePropMap('fabric'), [])
-  const paving = useMemo(() => makePropMap('paving'), [])
-  const castConcrete = useMemo(() => new MeshLambertMaterial({ vertexColors: true, map: concrete.albedo }), [concrete])
-  const detailedConcrete = useMemo(() => new MeshPhongMaterial({
-    vertexColors: true, map: concrete.albedo, normalMap: concrete.normal, normalScale: new Vector2(0.61, 0.56),
-    specularMap: concrete.specular, specular: '#383d42', shininess: 17,
-  }), [concrete])
+  const materials = useSurfaceMaterials(receiverSurfaces, quality !== 'low')
   const lampTarget = useMemo(() => {
     const target = new Object3D()
     target.position.set(-4.98, 0.79, -0.63)
@@ -85,13 +77,10 @@ export function Receiver({
   })
 
   useEffect(() => () => {
-    for (const texture of [...Object.values(concrete), wood, enamel, fabric, paving]) texture.dispose()
-    castConcrete.dispose()
-    detailedConcrete.dispose()
     for (const geometry of [...Object.values(room), exterior.concrete, exterior.distant, exterior.cables, ...exterior.staircase]) {
       geometry.dispose()
     }
-  }, [room, exterior, concrete, castConcrete, detailedConcrete, wood, enamel, fabric, paving])
+  }, [room, exterior])
   const transformed = isAnomalyTransformed(anomalyState)
   const [px, py, pz] = TRANSFORMED_STAIR_POSE.pivot
   return (
@@ -106,41 +95,35 @@ export function Receiver({
         shadow-camera-near={0.12} shadow-camera-far={3.4} shadow-normalBias={0.012} />
       <Vista />
       {quality !== 'low' && <CanyonHaze />}
-      <mesh geometry={room.masonry} material={quality === 'low' ? castConcrete : detailedConcrete} />
-      <mesh geometry={room.paving} receiveShadow={high}>
-        <meshLambertMaterial vertexColors map={paving} />
-      </mesh>
-      <mesh geometry={exterior.concrete} material={castConcrete} />
-      <mesh geometry={exterior.distant} material={castConcrete} />
+      <mesh geometry={room.masonry} material={materials.cast} />
+      <mesh geometry={room.paving} material={materials.paving} receiveShadow={high} />
+      <mesh geometry={room.ceiling} material={materials.timber} />
+      <mesh geometry={exterior.concrete} material={materials.distantCast} />
+      <mesh geometry={exterior.distant} material={materials.distantCast} />
       <group
         position={transformed ? TRANSFORMED_STAIR_POSE.position : [0, 0, 0]}
         rotation={transformed ? TRANSFORMED_STAIR_POSE.rotation : [0, 0, 0]}
       >
         <group position={transformed ? [-px, -py, -pz] : [0, 0, 0]}>
           {exterior.staircase.map((geometry) => (
-            <mesh key={geometry.uuid} geometry={geometry} material={castConcrete} />
+            <mesh key={geometry.uuid} geometry={geometry} material={materials.distantCast} />
           ))}
         </group>
       </group>
-      <mesh geometry={room.wood} castShadow={high} receiveShadow={high}>
-        <meshLambertMaterial vertexColors map={wood} />
-      </mesh>
-      <mesh geometry={room.fabric} castShadow={high} receiveShadow={high}>
-        <meshLambertMaterial vertexColors map={fabric} />
-      </mesh>
+      <mesh geometry={room.wood} material={materials.timber} castShadow={high} receiveShadow={high} />
+      <mesh geometry={room.fabric} material={materials.textile} castShadow={high} receiveShadow={high} />
       <mesh geometry={room.props} castShadow={high} receiveShadow={high}>
         <meshLambertMaterial vertexColors />
       </mesh>
-      <mesh geometry={room.metal} castShadow={high} receiveShadow={high}>
-        <meshPhongMaterial vertexColors map={enamel} shininess={24} specular="#403d36" />
-      </mesh>
+      <mesh geometry={room.metal} material={materials.enamel} castShadow={high} receiveShadow={high} />
+      <mesh geometry={room.hardware} material={materials.hardware} castShadow={high} receiveShadow={high} />
+      <mesh geometry={room.bakelite} material={materials.bakelite} castShadow={high} receiveShadow={high} />
+      <mesh geometry={room.rubber} material={materials.rubber} receiveShadow={high} />
       <mesh geometry={room.glow}>
         <meshBasicMaterial vertexColors />
       </mesh>
-      <mesh geometry={exterior.cables}>
-        <meshLambertMaterial vertexColors />
-      </mesh>
-      <ExitDoor anomalyState={anomalyState} doorOpen={doorOpen} enamelMap={enamel} />
+      <mesh geometry={exterior.cables} material={materials.rubber} />
+      <ExitDoor anomalyState={anomalyState} doorOpen={doorOpen} doorMaterial={materials.enamel} />
       <InstrumentFace active={active} instrument={instrument} onFocusControl={onFocusControl} />
       <ContactShadows refined={high} />
     </>

@@ -24,9 +24,15 @@ const cinematicPoses: typeof poses = {
   'stair-transformed': { eye: [0.62, 1.70, -4.2], target: [9.5, 2.7, -18] },
   passage: { eye: [3.25, 1.70, 5.65], target: [3.25, 1.55, 10.38] },
 }
+const materialPoses: typeof poses = {
+  'chair-floor': { eye: [-2.80, 1.55, 0.75], target: [-3.58, 0.42, -0.35] },
+  cabinet: { eye: [1.45, 1.63, 2.15], target: [-0.25, 1.14, 3.88] },
+  'wall-detail': { eye: [-4.08, 1.84, -2.02], target: [-5.65, 1.53, -0.81] },
+  'timber-detail': { eye: [-3.95, 1.26, 0.44], target: [-4.91, 0.80, -0.38] },
+}
 const query = new URLSearchParams(location.search)
 const view = query.get('view') ?? ''
-const pose = cinematicPoses[view] ?? poses[view] ?? poses.vista
+const pose = materialPoses[view] ?? cinematicPoses[view] ?? poses[view] ?? poses.vista
 const qualityParam = query.get('quality')
 const quality: Quality = qualityParam === 'high' || qualityParam === 'standard' ? qualityParam : 'low'
 const traversalSeconds = query.get('view') === 'traversal' ? Number(query.get('seconds')) || 180 : 0
@@ -42,7 +48,7 @@ function Capture() {
   const route = useRef(createTraversal()).current
   const sample = useRef({
     count: 0, previous: 0, start: 0, elapsed: 0, calls: 0, triangles: 0,
-    intervals: [] as number[], minutes: [] as number[][],
+    initialRenders: [] as number[], intervals: [] as number[], minutes: [] as number[][],
   })
   useLayoutEffect(() => {
     if (traversalSeconds) {
@@ -60,7 +66,11 @@ function Capture() {
       activeCamera.position.set(route.player.x, EYE_HEIGHT, route.player.z)
       activeCamera.rotation.set(route.player.pitch, route.player.yaw, 0, 'YXZ')
     }
+    const renderStart = performance.now()
     gl.render(scene, activeCamera)
+    const renderMs = performance.now() - renderStart
+    const initialRenders = stats.initialRenders
+    if (initialRenders.length < 20) initialRenders.push(renderMs)
     const now = performance.now()
     if (++stats.count === 20) stats.start = now
     if (stats.count > 20) {
@@ -79,6 +89,7 @@ function Capture() {
     const context = gl.getContext()
     const extension = context.getExtension('WEBGL_debug_renderer_info')
     Object.assign(window, { captureResult: {
+      textures: gl.info.memory.textures, programs: gl.info.programs?.length, initialRenderMs: initialRenders,
       calls: stats.calls, triangles: stats.triangles, dpr: gl.getPixelRatio(),
       buffer: [context.drawingBufferWidth, context.drawingBufferHeight],
       lampShadow: gl.shadowMap.enabled,

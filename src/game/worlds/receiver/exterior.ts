@@ -1,5 +1,6 @@
 import { BufferGeometry, Euler, Float32BufferAttribute, Vector3 } from 'three'
 import { StaticGeometry } from '../../rendering/staticGeometry'
+import { surfaceProjection } from './receiverMaterials'
 import { addExteriorCables } from './cables'
 import { bakeLightwell } from './bakedLighting'
 import { exteriorPiers, type Triplet } from './layout'
@@ -9,7 +10,7 @@ const darkConcrete = '#53646f'
 const paleConcrete = '#8a999f'
 
 function cast(batch: StaticGeometry, center: Triplet, size: Triplet, bevel: number, color: string, rotation?: Triplet) {
-  batch.chamferBox(center, size, bevel, color, rotation, true)
+  batch.chamferBox(center, size, bevel, color, rotation)
 }
 
 function addPiers(batch: StaticGeometry) {
@@ -37,7 +38,7 @@ function addPiers(batch: StaticGeometry) {
           cast(batch, [x + width * 0.034, y + height * 0.05, face + 0.048],
             [width * 0.31, height * 0.66, 0.102], 0.036, darkConcrete)
           batch.box([x + width * 0.18, y + height * 0.05, face + 0.117],
-            [0.075, height * 0.64, 0.058], '#8a9394', undefined, true)
+            [0.075, height * 0.64, 0.058], '#8a9394')
         }
       }
       // A stepped collar marks the transfer into the next pour.
@@ -79,7 +80,7 @@ function addSuspendedFrame(batch: StaticGeometry, center: Triplet, rotation: Tri
 }
 
 function buildFarStructures() {
-  const batch = new StaticGeometry()
+  const batch = new StaticGeometry(surfaceProjection.distantCast)
   addSuspendedFrame(batch, [22.8, 5.4, -29], [0.14, -0.25, -0.59], 1.38)
   addSuspendedFrame(batch, [40, 18, -62], [-0.11, 0.39, 0.29], 2.05)
   addSuspendedFrame(batch, [-31, -17, -83], [0.23, 0.21, 0.58], 2.64)
@@ -134,13 +135,13 @@ function buildStaircase() {
   const flights = []
   // Merge in vertical bands so the renderer can discard the runs above or below the aperture.
   for (let band = 0; band < 5; band++) {
-    const batch = new StaticGeometry()
+    const batch = new StaticGeometry(surfaceProjection.distantCast)
     for (let offset = 0; offset < 42; offset++) {
       const index = band * 42 + offset
       const angle = 1.65 + (index - 104) * stair.turn
       const y = (index - 104) * stair.rise
       batch.add(tread(angle, y, stair.outer), [0, 0, 0], colors[index % colors.length],
-        undefined, undefined, true)
+        undefined)
     }
     flights.push(bakeLightwell(batch.finish(), 'stair'))
   }
@@ -148,7 +149,7 @@ function buildStaircase() {
 }
 
 export function buildExterior() {
-  const concreteBatch = new StaticGeometry()
+  const concreteBatch = new StaticGeometry(surfaceProjection.distantCast)
   const cables = new StaticGeometry()
   addPiers(concreteBatch)
   addSpans(concreteBatch)
