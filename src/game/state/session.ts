@@ -1,8 +1,11 @@
-export type Phase = 'entry' | 'playing' | 'instrument' | 'paused' | 'settings' | 'archive'
-type Action = 'play' | 'operate' | 'pause' | 'settings' | 'archive' | 'back' | 'home'
+import type { Artifact } from '../../content/artifacts'
+
+export type Phase = 'entry' | 'playing' | 'instrument' | 'artifact' | 'paused' | 'settings' | 'archive'
+type Action = 'play' | 'operate' | 'pause' | 'settings' | 'archive' | 'back' | 'home' | { inspect: Artifact }
 
 export interface Session {
   phase: Phase
+  artifact?: Artifact
   archiveReturn: 'entry' | 'paused'
 }
 
@@ -10,13 +13,16 @@ export const initialSession: Session = { phase: 'entry', archiveReturn: 'entry' 
 
 export function transition(state: Session, action: Action): Session {
   const { phase } = state
+  if (typeof action === 'object') return phase === 'playing' ? { ...state, phase: 'artifact', artifact: action.inspect } : state
   switch (action) {
     case 'play':
-      return phase === 'entry' || phase === 'paused' ? { ...state, phase: 'playing' } : state
+      return phase === 'entry' || phase === 'paused' || phase === 'artifact'
+        ? { phase: 'playing', archiveReturn: state.archiveReturn } : state
     case 'operate':
       return phase === 'playing' ? { ...state, phase: 'instrument' } : state
     case 'pause':
-      return phase === 'playing' || phase === 'instrument' ? { ...state, phase: 'paused' } : state
+      return phase === 'playing' || phase === 'instrument' || phase === 'artifact'
+        ? { phase: 'paused', archiveReturn: state.archiveReturn } : state
     case 'settings':
       return phase === 'paused' ? { ...state, phase: 'settings' } : state
     case 'archive':

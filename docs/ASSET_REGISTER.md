@@ -20,12 +20,23 @@
 | Receiver dials and markings | Original primitives and canvas lettering in `InstrumentFace.tsx` | Physical frequency and gain controls with a lock indicator |
 | Radio sound | Web Audio synthesis in `src/game/signal/radioAudio.ts` | Seeded filtered noise, a quiet monitor carrier and an acquisition tone |
 | Canyon & passage sound | Web Audio synthesis in `src/game/signal/canyonAudio.ts` | Structural resonance cue and filtered distant water ambience |
+| Electrical hum, concrete steps, paper, card shuffle and shoreline ambience | Original Web Audio synthesis in `src/game/signal/canyonAudio.ts` | Quiet station oscillator and shaped envelopes over the existing filtered noise buffer |
+| Receiver personal props and shoreline illustration | Original primitives in `personalProps.ts` and CSS in `src/style.css` | Static deck, postcard, catalogue cases, pinboard and receipt. Shoreline art depicts an unspecified place |
+| Artifact inspection print and card faces | Original HTML and CSS | Generic suit glyphs, system typography, paper treatments, pawn and telemetry motifs |
+| Public artifact records | Supplied personal facts and fictional copy in `src/content/artifacts.ts` | Editable content with explicit publication state. The draft letter and its folded prop appear in local development only |
 | Exit bulkhead & water plane | Procedural geometry and water shader in `src/game/worlds/receiver/ExitDoor.tsx` | Animated door leaf, lock indicator and shallow reflective threshold shader |
 | Transmission 001 | User-supplied official text in `src/game/signal/transmissions.ts` | In-world CRT record and HTML archive entry |
 | Anomaly 001 | Authored state machine and entry in `src/game/anomalies/anomaly.ts` | Observation-gated staircase transformation and archive record |
 | Signal favicon | Original waveform drawn for this milestone in `public/signal.png` | Local 64 × 64 PNG |
+| Personal artifact QA captures | Chromium screenshots of the playable Receiver | Public and touch views under `docs/screenshots/milestone-06/`. Pending letter capture is local only |
 | Typography | System font stacks | No downloaded fonts |
 | Development captures | Chromium screenshots of the procedural Receiver | Baseline and final QA imagery under `docs/screenshots/milestone-02/` |
 | Cinematic comparison captures | Chromium screenshots of the procedural Receiver | Eight matching views and material, atmosphere, and final QA panels under `docs/screenshots/milestone-03/` |
 
 The source references are preserved in place. Their original licensing is undocumented in the repository. Runtime art is generated locally or created for this milestone. Runtime code dependencies and their versions are recorded in the npm lockfile and retain their upstream licenses.
+
+## Receiver preview distribution
+
+Runtime visuals and sounds come from the procedural sources in this register. The build contains no concept reference images, entertainment artwork or recordings, or downloaded fonts. Keep the concept files in the source workspace while their original licensing is undocumented.
+
+The production output includes Vite's notices for bundled dependencies and the tagged React Three Fiber MIT notice. Fiber's installed package declares MIT and omits the standalone terms, so the build carries the grant as a local text file. Keep both notice files with any private copy of the build. [React Three Fiber 9.8.2 license](https://github.com/pmndrs/react-three-fiber/blob/v9.8.2/LICENSE)

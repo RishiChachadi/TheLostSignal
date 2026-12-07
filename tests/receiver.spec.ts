@@ -1,61 +1,12 @@
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { ANOMALY_KEY } from '../src/game/anomalies/anomaly'
 import { TRANSMISSION_KEY } from '../src/game/signal/transmissions'
+import { ARTIFACT_KEY } from '../src/game/artifacts/discoveries'
 import { SETTINGS_KEY } from '../src/game/state/settings'
-
-async function readPose(page: Page) {
-  const text = await page.getByTestId('diagnostics').textContent()
-  const match = text?.match(/X (-?[\d.]+) · Z (-?[\d.]+) · Y (-?[\d.]+)Yaw (-?[\d.]+) · Pitch (-?[\d.]+)/)
-  if (!match) throw new Error(`Unrecognised diagnostics: ${text}`)
-  const [, x, z, y, yaw, pitch] = match.map(Number)
-  return { x, y, z, yaw, pitch }
-}
-
-async function aim(page: Page, yaw: number, pitch = 0) {
-  const pose = await readPose(page)
-  const angle = pose.yaw - yaw
-  let dx = Math.atan2(Math.sin(angle), Math.cos(angle)) / (0.0024 * 1.55)
-  let dy = (pose.pitch - pitch) / (0.0024 * 1.55)
-  const view = page.viewportSize() ?? { width: 960, height: 600 }
-  const cx = Math.round(view.width / 2)
-  const cy = Math.round(view.height / 2)
-  const maxDx = Math.round(view.width * 0.4)
-  const maxDy = Math.round(view.height * 0.38)
-  while (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
-    const x = Math.round(Math.max(-maxDx, Math.min(maxDx, dx)))
-    const y = Math.round(Math.max(-maxDy, Math.min(maxDy, dy)))
-    await page.mouse.move(cx, cy)
-    await page.mouse.down()
-    await page.mouse.move(cx + x, cy + y)
-    await page.mouse.up()
-    dx -= x
-    dy -= y
-  }
-  await expect.poll(async () => {
-    const { yaw: currentYaw, pitch: currentPitch } = await readPose(page)
-    const angle = currentYaw - yaw
-    return Math.max(Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))), Math.abs(currentPitch - pitch))
-  }, { timeout: 8000 }).toBeLessThan(0.025)
-}
-
-async function aimAt(page: Page, x: number, y: number, z: number) {
-  const pose = await readPose(page)
-  await aim(page, Math.atan2(pose.x - x, pose.z - z), Math.atan2(y - 1.7, Math.hypot(x - pose.x, z - pose.z)))
-}
-
-async function forwardUntil(page: Page, condition: (pose: Awaited<ReturnType<typeof readPose>>) => boolean) {
-  await page.keyboard.down('KeyW')
-  try {
-    await expect.poll(async () => condition(await readPose(page)), {
-      timeout: 8000, intervals: [40, 60, 100],
-    }).toBe(true)
-  } finally {
-    await page.keyboard.up('KeyW')
-  }
-  // Allow the debug output to publish the final pose after the key is released.
-  await page.waitForTimeout(300)
-}
+import {
+  aim, aimAt, approachArtifact, approachReceiver, enterWithDrag, forwardUntil, installDragMode, openArtifact, readPose,
+} from './receiver-controls'
 
 test('looks while walking with pointer lock and handles resize, pause, reset and settings', async ({ page }) => {
   const errors: string[] = []
@@ -129,6 +80,23 @@ test('looks while walking with pointer lock and handles resize, pause, reset and
   expect(errors).toEqual([])
 })
 
+test('shows loading feedback while the application bundle is delayed', async ({ page }) => {
+  test.skip(previewArtifacts)
+  let continueLoading!: () => void
+  const bundleReady = new Promise<void>((resolve) => { continueLoading = resolve })
+  await page.route(/\/assets\/index-[^/]+\.js$/, async (route) => {
+    await bundleReady
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'commit' })
+  try {
+    await expect(page.getByRole('status')).toHaveText('Establishing signal…')
+  } finally {
+    continueLoading()
+  }
+  await expect(page.getByRole('button', { name: 'Enter Signal' })).toBeEnabled()
+})
+
 test('turns while strafing along a corridor wall without releasing pointer lock', async ({ page }) => {
   await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ debug: true })), SETTINGS_KEY)
   await page.goto('/')
@@ -164,16 +132,6 @@ async function verifyInspection(page: Page, name: string, message: string) {
   await expect(page.getByRole('status')).toBeHidden()
   await page.keyboard.press('KeyE')
   await expect(page.getByRole('status')).toHaveText(message)
-}
-
-async function approachReceiver(page: Page) {
-  await forwardUntil(page, ({ x }) => x >= -2.9)
-  await aim(page, 0)
-  await forwardUntil(page, ({ z }) => z <= -1.36)
-  await aim(page, Math.PI / 2)
-  await forwardUntil(page, ({ x }) => x <= -3.81)
-  await aimAt(page, -5.07, 1.16, -1.33)
-  await expect(page.locator('.prompt')).toContainText('Receiver')
 }
 
 const captureDirectory = process.env.RECEIVER_CAPTURE === '1'
@@ -500,6 +458,19 @@ test('opens and adjusts the instrument with touch and leaves without movement', 
     await screenshot(page, 'touch')
     await panel.getByRole('button', { name: 'Tuning hint' }).tap()
     await expect(panel.getByText(/Sweep slowly/)).toBeVisible()
+    // A short CSS viewport also represents a zoomed landscape display.
+    await page.setViewportSize({ width: 240, height: 180 })
+    const frequency = panel.getByRole('slider', { name: 'Frequency' })
+    await frequency.scrollIntoViewIfNeeded()
+    await expect(frequency).toBeInViewport({ ratio: 0.95 })
+    const previousFrequency = await frequency.inputValue()
+    await frequency.tap()
+    await expect(frequency).not.toHaveValue(previousFrequency)
+    await gain.scrollIntoViewIfNeeded()
+    await expect(gain).toBeInViewport({ ratio: 0.95 })
+    const previousGain = await gain.inputValue()
+    await gain.tap()
+    await expect(gain).not.toHaveValue(previousGain)
     await panel.getByRole('button', { name: 'Leave receiver' }).tap()
     await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible()
   } finally {
@@ -586,4 +557,220 @@ test('completes anomaly discovery and exit passage with touch controls and reduc
   } finally {
     await context.close()
   }
+})
+
+const milestone06Directory = 'docs/screenshots/milestone-06'
+const captureArtifacts = process.env.M06_CAPTURE === '1'
+const previewArtifacts = process.env.ARTIFACT_PREVIEW === '1'
+
+async function artifactCapture(page: Page, name: string, directory = milestone06Directory) {
+  if (!captureArtifacts) return
+  await mkdir(directory, { recursive: true })
+  await page.screenshot({ path: `${directory}/${name}.png`, style: '.debug { visibility: hidden }' })
+}
+
+test('discovers all public personal artifacts and keeps old M05 progression intact', async ({ page }) => {
+  test.skip(previewArtifacts)
+  test.setTimeout(120_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error' || message.type() === 'warning') errors.push(message.text())
+  })
+  await installDragMode(page)
+  await page.goto('/')
+  await page.evaluate(([tx, anomaly]) => {
+    localStorage.setItem(tx, '["001"]')
+    localStorage.setItem(anomaly, '{"anomaly-001":"resolved"}')
+  }, [TRANSMISSION_KEY, ANOMALY_KEY])
+  await page.reload()
+  await enterWithDrag(page)
+
+  const exploration = captureArtifacts ? frameSample(page) : undefined
+  await approachReceiver(page)
+  await aimAt(page, -4.94, 1, -0.9)
+  await artifactCapture(page, 'workstation')
+  await approachArtifact(page, 'The Impossible Deck', [-4.57, 0.877, -1.16])
+  const deckPose = await readPose(page)
+  const diagnostics = await page.getByTestId('diagnostics').innerText()
+  await artifactCapture(page, 'physical-deck')
+  const deck = await openArtifact(page, 'The Impossible Deck')
+  await expect(deck.getByText('52! ≈ 8.066 × 10^67')).toBeVisible()
+  await deck.getByRole('button', { name: 'Shuffle deck', exact: true }).press('Enter')
+  await expect(deck.getByRole('status')).toContainText('First five cards')
+  await expect(deck.locator('.playing-card')).toHaveCount(5)
+  await artifactCapture(page, 'deck-shuffle')
+  const inspection = captureArtifacts ? frameSample(page) : undefined
+  for (let i = 0; i < (captureArtifacts ? 8 : 1); i++) {
+    await deck.getByRole('button', { name: 'Reshuffle' }).click()
+    if (captureArtifacts) await page.waitForTimeout(260)
+  }
+  if (exploration && inspection) {
+    await writeFile(`${milestone06Directory}/performance.json`,
+      JSON.stringify({ chrome: page.context().browser()?.version(), quality: 'Low',
+        viewport: page.viewportSize(), diagnostics, exploration: await exploration, inspection: await inspection }, null, 2) + '\n')
+  }
+  await page.keyboard.down('KeyW')
+  await page.keyboard.up('KeyW')
+  await deck.getByRole('button', { name: 'Return to exploration' }).click()
+  expect(await readPose(page)).toEqual(deckPose)
+  await (await openArtifact(page, 'The Impossible Deck')).getByRole('button', { name: 'Return to exploration' }).click()
+
+  await approachArtifact(page, 'The Receipt', [-4.62, 0.855, -1.66])
+  const receipt = await openArtifact(page, 'The Receipt')
+  await expect(receipt.getByText(/Destination outside serviceable spacetime/)).toBeVisible()
+  await artifactCapture(page, 'receipt')
+  await receipt.getByRole('button', { name: 'Return to exploration' }).click()
+
+  await aim(page, Math.PI)
+  await forwardUntil(page, ({ z }) => z >= -0.91)
+  await approachArtifact(page, 'Somewhere by the Sea', [-4.51, 0.851, -0.42])
+  const postcard = await openArtifact(page, 'Somewhere by the Sea')
+  await expect(postcard.getByRole('img')).toBeVisible()
+  await artifactCapture(page, 'postcard')
+  await postcard.getByRole('button', { name: 'Return to exploration' }).click()
+
+  await approachArtifact(page, 'Things Worth Doing', [-5.56, 1.41, -0.46])
+  const interests = await openArtifact(page, 'Things Worth Doing')
+  await expect(interests.getByText('Formula 1', { exact: true })).toBeVisible()
+  await artifactCapture(page, 'interests')
+  await interests.getByRole('button', { name: 'Return to exploration' }).click()
+
+  await aim(page, -Math.PI / 2)
+  await forwardUntil(page, ({ x }) => x >= 3.4)
+  await aim(page, Math.PI)
+  await forwardUntil(page, ({ z }) => z >= 2.56)
+  await aim(page, Math.PI / 2)
+  await forwardUntil(page, ({ x }) => x <= 1.61)
+  await approachArtifact(page, 'The Cultural Archive', [0.72, 1.49, 3.592])
+  const culture = await openArtifact(page, 'The Cultural Archive')
+  await expect(culture.getByText('How I Met Your Mother')).toBeVisible()
+  await artifactCapture(page, 'cultural-archive')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('heading', { name: 'Paused' })).toBeFocused()
+  await page.getByRole('button', { name: 'Reset Position' }).click()
+  await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).sort(), ARTIFACT_KEY))
+    .toEqual(['001', '002', '004', '005', '006'])
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Read the archive' }).click()
+  const records = page.getByRole('region', { name: 'Personal artifacts' })
+  await expect(records.locator('summary')).toHaveCount(5)
+  await records.getByText('The Cultural Archive', { exact: false }).press('Enter')
+  await expect(records.getByText('Inception', { exact: true })).toBeVisible()
+  await expect(page.getByText(/The south bulkhead stands open/)).toBeVisible()
+  await records.scrollIntoViewIfNeeded()
+  await artifactCapture(page, 'discovery-archive')
+
+  // Exercise the HTML fallback here. The dedicated graphics test loses the real context.
+  await page.getByRole('button', { name: 'Back' }).click()
+  await page.locator('canvas').dispatchEvent('webglcontextlost', { cancelable: true })
+  await page.getByRole('button', { name: 'Read the archive' }).click()
+  await expect(records.locator('summary')).toHaveCount(5)
+  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('button', { name: 'Retry graphics' }).click()
+  await enterWithDrag(page)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('button', { name: 'Reset Progress' }).click()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).length, ARTIFACT_KEY)).toBe(5)
+  await page.getByRole('button', { name: 'Reset Progress' }).click()
+  await page.getByRole('button', { name: 'Confirm progress reset' }).click()
+  for (const key of [ARTIFACT_KEY, TRANSMISSION_KEY, ANOMALY_KEY]) {
+    expect(await page.evaluate((storageKey) => localStorage.getItem(storageKey), key)).toBeNull()
+  }
+  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('button', { name: 'Read the archive' }).click()
+  await expect(records).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('uses touch to inspect and leave the deck with optional sound cleanup', async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: 'http://127.0.0.1:4179', viewport: { width: 960, height: 600 }, isMobile: true, hasTouch: true,
+  })
+  try {
+    const page = await context.newPage()
+    await page.addInitScript((key) => {
+      localStorage.setItem(key, JSON.stringify({ debug: true }))
+      const audit = { created: 0, closed: 0, sources: 0 }
+      Object.assign(window, { stationAudit: audit })
+      const Native = window.AudioContext
+      window.AudioContext = class extends Native {
+        constructor() { super(); audit.created++ }
+        override createBufferSource() { audit.sources++; return super.createBufferSource() }
+        override async close() { await super.close(); audit.closed++ }
+      }
+    }, SETTINGS_KEY)
+    const audit = () => page.evaluate(() => Reflect.get(window, 'stationAudit'))
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Enter Signal' }).tap()
+    await approachReceiver(page)
+    await aimAt(page, -4.57, 0.877, -1.16)
+    await expect(page.locator('.prompt')).toHaveText('The Impossible Deck')
+    await page.getByRole('button', { name: 'Inspect', exact: true }).tap()
+    const deck = page.getByRole('region', { name: 'The Impossible Deck' })
+    await page.setViewportSize({ width: 430, height: 800 })
+    await deck.getByRole('button', { name: 'Shuffle deck', exact: true }).tap()
+    expect(await audit()).toEqual({ created: 0, closed: 0, sources: 0 })
+    await deck.getByRole('button', { name: 'Return to exploration' }).tap()
+    await page.getByRole('button', { name: 'Pause', exact: true }).tap()
+    await page.getByRole('button', { name: 'Settings', exact: true }).tap()
+    await page.getByRole('checkbox', { name: 'Station ambience and interaction sounds' }).tap()
+    await page.getByRole('button', { name: 'Back' }).tap()
+    await page.getByRole('button', { name: 'Resume' }).tap()
+    await expect.poll(audit).toMatchObject({ created: 1, closed: 0 })
+    await page.getByRole('button', { name: 'Inspect', exact: true }).tap()
+    await deck.getByRole('button', { name: 'Shuffle deck', exact: true }).tap()
+    await expect.poll(audit).toEqual({ created: 1, closed: 0, sources: 3 })
+    await artifactCapture(page, 'touch-deck')
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible()
+    await expect.poll(audit).toMatchObject({ created: 1, closed: 1 })
+  } finally {
+    await context.close()
+  }
+})
+
+test('ships notices and excludes private content and external requests from production', async ({ page }) => {
+  test.skip(previewArtifacts)
+  const paths = (await readdir('dist', { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile())
+  const names = paths.map(({ name }) => name)
+  expect(names).toContain('THIRD-PARTY-NOTICES.md')
+  expect(names).toContain('REACT-THREE-FIBER-LICENSE.txt')
+  expect(names).not.toContain('letter-preview.png')
+  expect(names).not.toContain('PERSONAL_CONTENT.private.local')
+  for (const entry of paths) {
+    const contents = await readFile(`${entry.parentPath}/${entry.name}`, 'utf8')
+    const draftFound = /To my future self|Somehow, make it all come together|The Letter|The Unfinished Attempt|\bJEE\b/.test(contents)
+    expect(draftFound, entry.name).toBe(false)
+  }
+  const externalRequests: string[] = []
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (/^https?:$/.test(url.protocol) && url.origin !== 'http://127.0.0.1:4179') externalRequests.push(url.origin)
+  })
+  await page.addInitScript((key) => localStorage.setItem(key, '["999","007"]'), ARTIFACT_KEY)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Read the archive' }).click()
+  await expect(page.getByRole('heading', { name: 'Archive' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Personal artifacts' })).toHaveCount(0)
+  expect(externalRequests).toEqual([])
+})
+
+test('previews the pending letter only on the development server', async ({ page }) => {
+  test.skip(!previewArtifacts)
+  await installDragMode(page)
+  await page.goto('/')
+  await enterWithDrag(page)
+  await approachReceiver(page)
+  await approachArtifact(page, 'The Letter', [-4.59, 0.859, -0.98])
+  const letter = await openArtifact(page, 'The Letter')
+  await expect(letter.getByText('LOCAL PREVIEW · AWAITING OWNER APPROVAL')).toBeVisible()
+  await expect(letter.getByText('Have no regrets.')).toBeVisible()
+  await artifactCapture(page, 'letter-preview', `${milestone06Directory}/private.local`)
 })

@@ -63,3 +63,15 @@ Milestone 04.1 corrects both physical knobs to sweep clockwise with increasing v
 The suspended concrete staircase reuses its existing five `BufferGeometry` flights under a parent group transform when transformed horizontally across the chasm at `(8.5, 4.2, -21.0)`, avoiding duplicate GPU geometry and maintaining >1.4 m clearance from all piers, spans, cables, and distant frames. Conservative frustum checks prevent transformation while either pose could be visible, and occluder-checked anchor projections confirm genuine line-of-sight discovery from the walkable station.
 
 The south exit bulkhead was separated from the static metal batch into `ExitDoor.tsx` so it swings cleanly outward into the new transitional passage along the east wall while preserving the static doorway jambs. A thin procedural water shader plane and optional filtered water/resonance Web Audio cues foreshadow Memory Tide without implementing World 01 or live planar reflections. An accessible Archive action (`Log exterior observation`) and two-step Settings progress reset ensure non-visual completion and clean replayability.
+
+## Milestone 06
+
+The deck and thermal receipt sit at the front of the receiver. The postcard lies beside the existing notebook, the interests board occupies the wall behind the desk, and three small generic cases sit at the cabinet. These positions reuse furniture and wall surfaces while leaving room around the dials. The fixed inspection view keeps physical context, gives larger text its own reading surface, and returns to the same player pose.
+
+The artifact registry separates supplied interests and aspirations from fictional environmental props. The letter is a local development proof with an explicit approval label. Its preview screenshot stays in an ignored local directory. The public archive draws from the same approved records as the public inspection UI. [Editorial status and future links](PERSONAL_CONTENT.md)
+
+## Milestone 07
+
+The production preview showed a blank interval when the main bundle was delayed. It now gives a loading status in the HTML and keeps that status visible during graphics initialization. At a short zoom-equivalent CSS viewport, the bottom-fixed tuner placed Frequency outside the reachable area. The tuner now scrolls within the viewport and keeps the existing control layout. Both cases have browser regression coverage. The station mix now follows the current session phase, so an exploration frame cannot reset the cue mode after artifact inspection starts.
+
+The private handoff uses the production output and includes bundled dependency notices. The Receiver remains the sole world. The proposed transition and world ownership boundary is documented for the next environment. [Private preview](RECEIVER_PREVIEW.md) · [World architecture](WORLD_ARCHITECTURE.md)

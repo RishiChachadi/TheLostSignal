@@ -3,11 +3,12 @@ import {
   clearProgressStorage, isExitUnlocked, readAnomalies, saveAnomalyState, staircaseAnomaly,
   type AnomalyState,
 } from '../game/anomalies/anomaly'
+import { ARTIFACT_KEY, discoverArtifact, readDiscoveries } from '../game/artifacts/discoveries'
 import type { Diagnostics } from '../game/core/WorldCanvas'
 import { clearInput, createInput, movementKeys } from '../game/core/input'
 import { createPlayer, look, resetPlayer } from '../game/core/player'
 import { inspectionMessage, type Inspectable } from '../game/interactions/inspect'
-import { createStationAudioSession } from '../game/signal/canyonAudio'
+import { createStationAudioSession, type StationCue } from '../game/signal/canyonAudio'
 import { initialSession, transition, type Session } from '../game/state/session'
 import { defaults, loadSettings, renderScale, saveSettings } from '../game/state/settings'
 
@@ -40,7 +41,13 @@ export function useGame() {
   const [doorOpen, setDoorOpen] = useState(() => anomalyState === 'resolved')
   const [lampFluctuateId, setLampFluctuateId] = useState(0)
   const [guidanceAvailable, setGuidanceAvailable] = useState(false)
-  const [stationSound, setStationSound] = useState(false)
+  const [stationSoundChoice, setStationSound] = useState<boolean | null>(null)
+  const stationSound = stationSoundChoice ?? false
+  const enableStationFromRadio = useCallback(() => setStationSound((choice) => choice ?? true), [])
+  const [discoveredIds, setDiscoveredIds] = useState<readonly string[]>(() => {
+    try { return readDiscoveries(window.localStorage) } catch { return [] }
+  })
+  const discoveries = useRef(discoveredIds)
   const [stationAudio] = useState(() =>
     createStationAudioSession(() => (window.AudioContext ? new AudioContext() : null)),
   )
@@ -152,7 +159,7 @@ export function useGame() {
     const keyDown = (event: KeyboardEvent) => {
       const current = sessionRef.current.phase
       if (event.code === 'Escape') {
-        if (current === 'playing' || current === 'instrument') pause()
+        if (current === 'playing' || current === 'instrument' || current === 'artifact') pause()
         if (current === 'settings' || current === 'archive') dispatch('back')
       }
       if (current !== 'playing') return
@@ -168,11 +175,17 @@ export function useGame() {
         look(player, event.movementX, event.movementY, settings.sensitivity)
       }
     }
+    const pointerClick = (event: MouseEvent) => {
+      if (event.button === 0 && sessionRef.current.phase === 'playing' && canvas.current &&
+        document.pointerLockElement === canvas.current) input.inspect = true
+    }
     window.addEventListener('keydown', keyDown)
+    document.addEventListener('click', pointerClick)
     window.addEventListener('keyup', keyUp)
     document.addEventListener('mousemove', mouseMove)
     return () => {
       window.removeEventListener('keydown', keyDown)
+      document.removeEventListener('click', pointerClick)
       window.removeEventListener('keyup', keyUp)
       document.removeEventListener('mousemove', mouseMove)
     }
@@ -182,9 +195,10 @@ export function useGame() {
     try { saveSettings(window.localStorage, settings) } catch { /* Storage is optional. */ }
   }, [settings])
 
+  const inStation = session.phase === 'playing' || session.phase === 'artifact'
   useEffect(() => {
-    if (session.phase !== 'playing' || hidden || !stationSound) {
-      stationAudio.dispose()
+    if (!inStation || hidden || !stationSound) {
+      stationAudio.disable()
       return
     }
     void stationAudio.enable().then(() => {
@@ -193,7 +207,7 @@ export function useGame() {
       }
     })
     return () => { stationAudio.dispose() }
-  }, [session.phase, hidden, stationSound, stationAudio, player])
+  }, [inStation, hidden, stationSound, stationAudio, player])
 
   const handleAnomalyState = useCallback((next: AnomalyState) => {
     const prev = anomalyStateRef.current
@@ -217,7 +231,12 @@ export function useGame() {
   }, [])
 
   const handlePassageMix = useCallback((mix: number) => {
-    stationAudio.update(true, mix)
+    // A frame can finish before React applies the inspection phase to the canvas.
+    if (sessionRef.current.phase === 'playing') stationAudio.update(true, mix)
+  }, [stationAudio])
+
+  const playStationCue = useCallback((cue: StationCue) => {
+    stationAudio.play(cue)
   }, [stationAudio])
 
   const confirmAnomalyDiscovery = useCallback(() => {
@@ -225,6 +244,20 @@ export function useGame() {
   }, [handleAnomalyState])
 
   const onInspect = useCallback((item: Inspectable, recoveredIds: readonly string[] = []) => {
+    if (item.artifact && sessionRef.current.phase === 'playing') {
+      const artifact = item.artifact
+      let storage: Storage | null = null
+      try { storage = window.localStorage } catch { /* Discovery remains available in memory. */ }
+      discoveries.current = discoverArtifact(storage, discoveries.current, artifact.id)
+      setDiscoveredIds(discoveries.current)
+      clearInput(input)
+      clearFeedback()
+      dispatch({ inspect: artifact })
+      if (canvas.current && document.pointerLockElement === canvas.current) document.exitPointerLock()
+      stationAudio.inspect()
+      if (artifact.cue) stationAudio.play(artifact.cue)
+      return
+    }
     if (item.id === 'receiver' && sessionRef.current.phase === 'playing') {
       clearInput(input)
       clearFeedback()
@@ -243,11 +276,13 @@ export function useGame() {
     }
     setNotice({
       ...item,
-      message: inspectionMessage(item.id, recoveredIds, anomalyStateRef.current, doorOpenRef.current),
+      message: inspectionMessage(
+        item.id, recoveredIds, anomalyStateRef.current, doorOpenRef.current, discoveries.current.length > 0,
+      ),
     })
     window.clearTimeout(noticeTimer.current)
     noticeTimer.current = window.setTimeout(() => setNotice(null), 4600)
-  }, [input, clearFeedback, dispatch, handleAnomalyState])
+  }, [input, clearFeedback, dispatch, handleAnomalyState, stationAudio])
 
   function reset() {
     resetPlayer(player)
@@ -259,6 +294,9 @@ export function useGame() {
 
   function resetProgress(resetInstrument: () => void) {
     try { clearProgressStorage(window.localStorage) } catch { /* Storage is optional. */ }
+    try { window.localStorage.removeItem(ARTIFACT_KEY) } catch { /* Storage is optional. */ }
+    discoveries.current = []
+    setDiscoveredIds(discoveries.current)
     resetInstrument()
     anomalyStateRef.current = 'dormant'
     doorOpenRef.current = false
@@ -274,7 +312,7 @@ export function useGame() {
     settings, setSettings, canvas, ready, failed, hidden, lockError, mode, touch: display.touch,
     resetVersion, notice, target, setTarget, debug, setDebug,
     anomalyState, doorOpen, lampFluctuateId, guidanceAvailable,
-    stationSound, setStationSound,
+    stationSound, setStationSound, enableStationFromRadio, discoveredIds, playStationCue,
     onAnomalyState: handleAnomalyState,
     onGuidanceAvailable: handleGuidanceAvailable,
     onPassageMix: handlePassageMix,

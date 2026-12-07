@@ -183,7 +183,7 @@ describe('Station ambient audio session', () => {
       r.connect.mockImplementation((next: unknown) => next)
       return r
     }
-    const nodes = Array.from({ length: 8 }, node)
+    const nodes = Array.from({ length: 13 }, node)
     let idx = 0
     const context = {
       sampleRate: 40, currentTime: 1, state: 'suspended', destination: {},
@@ -196,8 +196,24 @@ describe('Station ambient audio session', () => {
     const session = createStationAudioSession(() => context as unknown as AudioContext)
     await session.enable()
     session.triggerResonance()
+    session.triggerResonance()
+    expect(idx).toBe(9)
     session.update(true, 0.5)
-    session.dispose()
+    session.inspect()
+    // No cue starts while the context is suspended.
+    session.play('shuffle')
+    expect(idx).toBe(9)
+    context.state = 'running'
+    session.play('step')
+    expect(idx).toBe(9)
+    session.play('shuffle')
+    expect(nodes[9].start).toHaveBeenCalledOnce()
+    expect(idx).toBe(12)
+    session.update(true, 0)
+    expect(nodes[9].disconnect).toHaveBeenCalledOnce()
+    context.state = 'suspended'
+    session.disable()
+    expect(session.enabled).toBe(false)
     expect(context.close).toHaveBeenCalledOnce()
   })
 })

@@ -1,4 +1,13 @@
-/** Bounded procedural audio for canyon structural resonance and passage water ambience. */
+export type StationCue = 'step' | 'paper' | 'shuffle' | 'ocean'
+
+const cues = {
+  step: { duration: 0.18, frequency: 145, level: 0.43, pulses: [0], attack: 0.012 },
+  paper: { duration: 0.28, frequency: 820, level: 0.33, pulses: [0, 0.11], attack: 0.026 },
+  shuffle: { duration: 0.44, frequency: 1180, level: 0.46, pulses: [0, 0.08, 0.14, 0.21, 0.32], attack: 0.014 },
+  ocean: { duration: 2.7, frequency: 280, level: 0.55, pulses: [0], attack: 0.85 },
+} satisfies Record<StationCue, { duration: number; frequency: number; level: number; pulses: number[]; attack: number }>
+
+/** One bounded graph for the station, passage and physical artifacts. */
 export function createStationAudio(context: AudioContext) {
   const master = context.createGain()
   const waterGain = context.createGain()
@@ -26,6 +35,27 @@ export function createStationAudio(context: AudioContext) {
   master.connect(context.destination)
   waterNoise.start()
 
+  const hum = context.createOscillator()
+  const humGain = context.createGain()
+  hum.type = 'triangle'
+  hum.frequency.value = 58
+  humGain.gain.value = 0.046
+  hum.connect(humGain).connect(master)
+  hum.start()
+
+  let inspecting = false
+  let lastMix = -1
+  let lastActive = false
+  let currentCue: { source: AudioBufferSourceNode; disconnect: () => void } | undefined
+  let variation = 0
+
+  function stopCue() {
+    if (!currentCue) return
+    currentCue.source.stop()
+    currentCue.disconnect()
+    currentCue = undefined
+  }
+
   let closed = false
   let resonancePlayed = false
   let resonanceNodes: AudioNode[] = []
@@ -33,9 +63,63 @@ export function createStationAudio(context: AudioContext) {
   return {
     update(active: boolean, passageMix: number) {
       if (closed) return
+      if (inspecting) {
+        inspecting = false
+        stopCue()
+      }
+      const mix = Math.max(0, Math.min(1, passageMix))
+      if (lastActive === active && Math.abs(lastMix - mix) < 0.025 && (mix !== 0 || lastMix === 0)) return
+      lastActive = active
+      lastMix = mix
       const t = context.currentTime
       master.gain.setTargetAtTime(active ? 0.08 : 0, t, 0.08)
-      waterGain.gain.setTargetAtTime(active ? Math.max(0, Math.min(1, passageMix)) * 0.55 : 0, t, 0.25)
+      waterGain.gain.setTargetAtTime(active ? mix * 0.55 : 0, t, 0.25)
+      humGain.gain.setTargetAtTime(0.046 * (1 - mix), t, 0.25)
+    },
+    inspect() {
+      if (closed) return
+      inspecting = true
+      lastMix = -1
+      stopCue()
+      waterGain.gain.setTargetAtTime(0, context.currentTime, 0.06)
+      humGain.gain.setTargetAtTime(0.027, context.currentTime, 0.1)
+      master.gain.setTargetAtTime(0.08, context.currentTime, 0.04)
+    },
+    play(cue: StationCue) {
+      if (closed || context.state !== 'running' || (inspecting ? cue === 'step' : cue !== 'step')) return
+      stopCue()
+      const { duration, frequency, level, pulses, attack } = cues[cue]
+      const source = context.createBufferSource()
+      const filter = context.createBiquadFilter()
+      const env = context.createGain()
+      const t = context.currentTime
+      const offset = (variation++ * 0.381966) % 2
+      source.buffer = buffer
+      source.loop = true
+      filter.type = 'bandpass'
+      filter.frequency.value = frequency * (cue === 'step' ? 0.83 + offset * 0.17 : 1)
+      filter.Q.value = cue === 'ocean' ? 0.55 : 0.9
+      source.connect(filter).connect(env).connect(master)
+      env.gain.value = 0
+      for (const [index, pulse] of pulses.entries()) {
+        const end = pulses[index + 1] ?? duration
+        env.gain.setValueAtTime(0.0001, t + pulse)
+        env.gain.linearRampToValueAtTime(level * (index % 2 ? 0.67 : 1), t + pulse + attack)
+        env.gain.exponentialRampToValueAtTime(0.0001, t + end)
+      }
+      const disconnect = () => {
+        source.onended = null
+        source.disconnect()
+        filter.disconnect()
+        env.disconnect()
+      }
+      currentCue = { source, disconnect }
+      source.onended = () => {
+        disconnect()
+        if (currentCue?.source === source) currentCue = undefined
+      }
+      source.start(t, offset)
+      source.stop(t + duration)
     },
     triggerResonance() {
       if (closed || resonancePlayed) return
@@ -65,14 +149,16 @@ export function createStationAudio(context: AudioContext) {
     close() {
       if (closed) return
       closed = true
+      stopCue()
       const finish = context.currentTime + 0.08
       if (context.state === 'running') {
         master.gain.setTargetAtTime(0, context.currentTime, 0.02)
         waterNoise.stop(finish)
+        hum.stop(finish)
         window.setTimeout(dispose, 100)
       } else dispose()
       function dispose() {
-        for (const node of [master, waterGain, waterFilter, waterNoise, ...resonanceNodes]) {
+        for (const node of [master, waterGain, waterFilter, waterNoise, hum, humGain, ...resonanceNodes]) {
           try { node.disconnect() } catch { /* Already disconnected. */ }
         }
         resonanceNodes = []
@@ -118,6 +204,12 @@ export function createStationAudioSession(createContext: () => AudioContext | nu
     },
     update(active: boolean, passageMix: number) {
       graph?.update(enabled && active, passageMix)
+    },
+    inspect() {
+      if (enabled) graph?.inspect()
+    },
+    play(cue: StationCue) {
+      if (enabled) graph?.play(cue)
     },
     triggerResonance() {
       if (enabled) graph?.triggerResonance()

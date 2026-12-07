@@ -8,6 +8,8 @@ import { DragLook, MoveStick } from './TouchControls'
 import { useGame } from './useGame'
 import { useInstrument } from './useInstrument'
 import { InstrumentPanel } from './InstrumentPanel'
+import { artifacts } from '../content/artifacts'
+import { ArtifactPanel, ArtifactRecord } from './ArtifactPanel'
 import { transmissions } from '../game/signal/transmissions'
 
 export function App() {
@@ -15,8 +17,10 @@ export function App() {
   const { phase } = game.session
   const playing = phase === 'playing'
   const operating = phase === 'instrument'
-  const enableSound = useCallback(() => game.setStationSound(true), [game.setStationSound])
-  const instrument = useInstrument(operating, enableSound)
+  const inspecting = phase === 'artifact'
+  const artifact = game.session.artifact
+  const footstep = useCallback(() => game.playStationCue('step'), [game.playStationCue])
+  const instrument = useInstrument(operating, game.enableStationFromRadio)
   const heading = useRef<HTMLHeadingElement>(null)
   const frequencySlider = useRef<HTMLInputElement>(null)
   const gainSlider = useRef<HTMLInputElement>(null)
@@ -62,7 +66,7 @@ export function App() {
               hasTriggerTransmission={instrument.recovered}
               anomalyState={game.anomalyState} doorOpen={game.doorOpen} lampFluctuateId={game.lampFluctuateId}
               onAnomalyState={game.onAnomalyState} onGuidanceAvailable={game.onGuidanceAvailable}
-              onPassageMix={game.onPassageMix}
+              onPassageMix={game.onPassageMix} onFootstep={footstep}
               hidden={game.hidden} debug={game.settings.debug} resetVersion={game.resetVersion}
               onReady={game.onReady} onFailure={game.onFailure}
               onTarget={game.setTarget} onInspect={handleInspect} onDebug={game.setDebug}
@@ -79,6 +83,7 @@ export function App() {
             <button className="primary" disabled={!game.ready} onClick={() => game.activate()}>
               Enter Signal <span aria-hidden="true">↗</span>
             </button>
+            {!game.ready && <p className="entry-loading" role="status">Establishing signal…</p>}
             {lockHelp}
           </div>
           <button className="text-button entry-archive" onClick={() => game.dispatch('archive')}>Read the archive</button>
@@ -131,7 +136,12 @@ export function App() {
         />
       )}
 
-      {!playing && !operating && (phase !== 'entry' || game.failed) && (
+      {inspecting && artifact && (
+        <ArtifactPanel key={artifact.id} artifact={artifact} leave={() => game.activate()}
+          onShuffle={() => game.playStationCue('shuffle')} lockHelp={lockHelp} />
+      )}
+
+      {!playing && !operating && !inspecting && (phase !== 'entry' || game.failed) && (
         <section className="scrim" aria-labelledby="menu-title">
           <div className="panel">
             {phase === 'archive' ? (
@@ -150,8 +160,10 @@ export function App() {
                     {isExitUnlocked(game.anomalyState)
                       ? 'Transmission 001 and Anomaly 001 are logged in the archive.'
                       : instrument.recovered
-                        ? 'Transmission 001 is logged in the archive. The remaining folders are empty.'
-                        : 'Empty folders and a blank transmission log.'}
+                        ? 'Transmission 001 is logged in the archive.'
+                        : game.discoveredIds.length
+                          ? 'Personal artifact records are available in the archive. The transmission log is blank.'
+                          : 'Empty folders and a blank transmission log.'}
                   </dd>
                   <dt>Exit</dt>
                   <dd>
@@ -167,6 +179,17 @@ export function App() {
                 ))}
                 {isExitUnlocked(game.anomalyState) && (
                   <pre className="archive-transmission">{anomalyArchiveEntry.lines.join('\n')}</pre>
+                )}
+                {game.discoveredIds.length > 0 && (
+                  <section className="artifact-archive" aria-labelledby="artifact-log-title">
+                    <h2 id="artifact-log-title">Personal artifacts</h2>
+                    {artifacts.filter(({ id }) => game.discoveredIds.includes(id)).map((item) => (
+                      <details key={item.id}>
+                        <summary><span aria-hidden="true">{item.id}</span>{item.name}</summary>
+                        <ArtifactRecord artifact={item} />
+                      </details>
+                    ))}
+                  </section>
                 )}
                 {game.anomalyState === 'transformed' && (
                   <button type="button" onClick={game.confirmAnomalyDiscovery}>Log exterior observation</button>
@@ -199,7 +222,7 @@ export function App() {
                 <label className="check">
                   <input type="checkbox" checked={game.stationSound}
                     onChange={(event) => game.setStationSound(event.target.checked)} />
-                  Station ambient audio
+                  Station ambience and interaction sounds
                 </label>
                 <label className="check">
                   <input type="checkbox" checked={game.settings.debug}
@@ -208,7 +231,7 @@ export function App() {
                 </label>
                 {confirmReset ? (
                   <div className="confirm-reset" role="group" aria-label="Confirm progress reset">
-                    <p>Erase recovered transmissions and anomaly progress?</p>
+                    <p>Erase recovered transmissions, anomaly progress and artifact discoveries?</p>
                     <div className="confirm-actions">
                       <button type="button" onClick={() => {
                         game.resetProgress(instrument.resetInstrument)

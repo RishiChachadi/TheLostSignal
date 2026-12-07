@@ -6,9 +6,13 @@
     <meta name="theme-color" content="#0b0d10" />
     <link rel="icon" type="image/png" href="./signal.png" />
     <title>The Lost Signal</title>
+    <noscript><style>#boot-status { display: none; }</style></noscript>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <p id="boot-status" class="boot-message" role="status">Establishing signal…</p>
+    </div>
+    <noscript><p class="boot-message">Enable JavaScript to use the Receiver and its archive.</p></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

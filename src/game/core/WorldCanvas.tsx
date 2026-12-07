@@ -41,6 +41,7 @@ interface ViewProps {
   onAnomalyState: (state: AnomalyState) => void
   onGuidanceAvailable: () => void
   onPassageMix: (mix: number) => void
+  onFootstep: () => void
   onTarget: (target: Inspectable | null) => void
   onInspect: (target: Inspectable) => void
   onDebug: (details: Diagnostics) => void
@@ -55,12 +56,13 @@ const unlockedInspectables = inspectables.map((item) => (item.id === 'exit' ? un
 
 function PlayerView({
   player, input, preview, playing, operating, debug, resetVersion,
-  hasTriggerTransmission, anomalyState, doorOpen, onAnomalyState, onGuidanceAvailable, onPassageMix,
+  hasTriggerTransmission, anomalyState, doorOpen, onAnomalyState, onGuidanceAvailable, onPassageMix, onFootstep,
   onTarget, onInspect, onDebug,
 }: ViewProps) {
   const ray = useRef(new Ray()).current
   const lastTarget = useRef<Inspectable | null>(null)
   const nextReport = useRef(0)
+  const stride = useRef(0)
   const { camera, invalidate, size } = useThree()
   const focus = useRef({ eye: new Vector3(), rotation: new Quaternion(), basis: new Matrix4() }).current
   const anomalyRuntime = useRef(createAnomalyRuntime(anomalyState))
@@ -91,7 +93,10 @@ function PlayerView({
   }, [camera, invalidate, player, preview, resetVersion, size.width, size.height, operating])
 
   useEffect(() => {
-    if (!playing) lastTarget.current = null
+    if (!playing) {
+      lastTarget.current = null
+      stride.current = 0
+    }
   }, [playing])
 
   useFrame(({ gl }, delta) => {
@@ -109,7 +114,15 @@ function PlayerView({
       return
     }
     if (!playing) return
+    const { x, z } = player
     walk(player, ...movement(input), delta, doorOpen)
+    if (player.x !== x || player.z !== z) {
+      stride.current += Math.hypot(player.x - x, player.z - z)
+      if (stride.current >= 0.9) {
+        stride.current -= 0.9
+        onFootstep()
+      }
+    }
     camera.position.set(player.x, EYE_HEIGHT, player.z)
     camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
     ray.origin.copy(camera.position)
@@ -126,7 +139,10 @@ function PlayerView({
     }
     if (input.inspect) {
       input.inspect = false
-      if (target) onInspect(target)
+      if (target) {
+        onInspect(target)
+        if (target.artifact) return
+      }
     }
 
     const runtime = anomalyRuntime.current

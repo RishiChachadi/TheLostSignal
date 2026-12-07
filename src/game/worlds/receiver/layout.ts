@@ -1,3 +1,4 @@
+import { localArtifactPreview } from '../../../content/artifacts'
 import type { Bounds } from '../../core/collision'
 
 export type Triplet = [number, number, number]
@@ -43,6 +44,16 @@ export const chair: Box = [[-3.52, 0.47, -0.24], [0.65, 0.11, 0.65]]
 export const cabinet: Box = [[-0.22, 1.03, 3.87], [2.24, 2.06, 0.5]]
 export const exit: Box = [[3.25, 1.29, 4.31], [2.3, 2.58, 0.3]]
 export const radio: Box = [[-5.07, 1.16, -1.33], [0.55, 0.6, 0.99]]
+// Dedicated aim volumes. The props sit on existing furniture or flush with the wall.
+export const artifactPlacements: Readonly<Record<string, Box>> = {
+  '001': [[-4.57, 0.868, -1.16], [0.15, 0.06, 0.12]],
+  '002': [[-4.51, 0.851, -0.42], [0.20, 0.04, 0.11]],
+  '004': [[0.72, 1.49, 3.592], [0.31, 0.21, 0.14]],
+  '005': [[-5.56, 1.41, -0.46], [0.14, 0.37, 0.47]],
+  '006': [[-4.62, 0.855, -1.66], [0.20, 0.04, 0.10]],
+  ...(localArtifactPreview ? { '007': [[-4.59, 0.857, -0.98], [0.19, 0.05, 0.13]] as Box } : {}),
+}
+
 export const exitInspection: Box = [[3.25, 1.29, 4.17], [2.16, 2.58, 0.26]]
 export const passageWalls: readonly Box[] = [
   [[2.03, 1.65, 7.65], [0.24, 3.3, 6.3]],

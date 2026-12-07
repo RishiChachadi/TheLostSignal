@@ -2,7 +2,7 @@
 
 **WORLD 00 / THE RECEIVER**
 
-A first-person WebGL 2 exploration prototype set in a concrete listening station above a cosmic chasm. Follow the cables from the entrance corridor to the receiver, the observation edge, the archive cabinet, and the sealed exit.
+A first-person WebGL 2 vertical slice set in a concrete listening station above a cosmic chasm. Follow the cables from the entrance corridor to the receiver, the observation edge, the archive cabinet, and the sealed exit.
 
 ## Run locally
 
@@ -22,7 +22,7 @@ Open the localhost URL printed by Vite, usually `http://localhost:5173`. Install
 | Enter | Select **Enter Signal** to capture the mouse | Tap **Enter Signal** |
 | Move | WASD or arrow keys | Left thumbstick |
 | Look | Mouse | Drag the view |
-| Inspect | Aim at a nearby object and press **E** | Aim and tap **Inspect** |
+| Inspect | Aim at a nearby object and press **E** or click with the mouse captured | Aim and tap **Inspect** |
 | Pause | **Esc** | **Pause** |
 | Continue | **Resume** | **Resume** |
 | Reset | **Reset Position** in the pause menu, then **Resume** | Same |
@@ -63,6 +63,9 @@ Playwright serves the production build on loopback. With Google Chrome already i
 - [Technical plan, coordinate map, and hardware benchmark checklist](docs/TECHNICAL_PLAN.md)
 - [Implementation decisions and concept deviations](docs/DECISION_LOG.md)
 - [Asset register](docs/ASSET_REGISTER.md)
+- [Private preview and owner playtest](docs/RECEIVER_PREVIEW.md)
+- [Vertical-slice walkthrough and hardware measurements](docs/screenshots/milestone-07/README.md)
+- [Proposed architecture for additional worlds](docs/WORLD_ARCHITECTURE.md)
 - [Milestone 02 baseline and final screenshots](docs/screenshots/milestone-02/README.md)
 - [Milestone 03 visual passes and Intel GPU measurements](docs/screenshots/milestone-03/README.md)
 
@@ -71,3 +74,10 @@ Playwright serves the production build on loopback. With Google Chrome already i
 Approach the receiver and press **E**, or use **Inspect** on touch. Drag its dials or adjust the Frequency and Gain sliders with touch or the arrow keys. Follow the coherence meter and hold a clean signal until it locks. Radio audio is optional. **Escape** or **Leave receiver** returns to the pause menu. Use **Read the archive** to revisit recovered transmissions and anomaly records.
 
 [Signal model](docs/TECHNICAL_PLAN.md#milestone-04-signal-model) · [Anomaly & exit progression](docs/TECHNICAL_PLAN.md#milestone-05-anomaly-and-exit-progression) · [Receiver screenshots and measurements](docs/screenshots/milestone-04/README.md) · [Milestone 05 screenshots](docs/screenshots/milestone-05/README.md)
+
+
+## Personal artifacts
+
+Look for the deck, postcard, interests board and stray receipt at the workstation, and the small catalogue at the archive cabinet. Aim at an object until its name appears. Inspecting adds one record to the HTML archive. **Return to exploration** takes you back to the same spot. **Reset Position** keeps discoveries. **Reset Progress** clears them after confirmation.
+
+Station ambience, footsteps and artifact sounds are optional under **Settings**. The development server includes a labeled preview of the pending letter. The production build omits it. [Content status](docs/PERSONAL_CONTENT.md) · [Milestone 06 screenshots](docs/screenshots/milestone-06/README.md)

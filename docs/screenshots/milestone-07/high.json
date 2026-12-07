@@ -1,0 +1,152 @@
+{
+  "marks": [
+    {
+      "title": "Approach receiver",
+      "offsetMs": 7
+    },
+    {
+      "title": "Tune receiver and recover transmission",
+      "offsetMs": 5778
+    },
+    {
+      "title": "Inspect deck and shuffle",
+      "offsetMs": 12439
+    },
+    {
+      "title": "Observe original staircase",
+      "offsetMs": 14676
+    },
+    {
+      "title": "Break sightline and activate anomaly",
+      "offsetMs": 23419
+    },
+    {
+      "title": "Observe and discover transformed staircase",
+      "offsetMs": 25410
+    },
+    {
+      "title": "Find exit and traverse passage",
+      "offsetMs": 27904
+    }
+  ],
+  "longTasks": [],
+  "elapsedMs": 37627,
+  "firstFrameOffsetMs": 5.799999998509975,
+  "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+  "buffer": [
+    1344,
+    840
+  ],
+  "quality": "high",
+  "laps": 0,
+  "browser": "157.0.8103.78",
+  "viewport": {
+    "width": 960,
+    "height": 600
+  },
+  "emulatedDpr": 1.5,
+  "startup": {
+    "entryReadyMs": 1373,
+    "transferBytes": 347941
+  },
+  "overall": {
+    "frames": 2252,
+    "medianMs": 16.7,
+    "p95Ms": 16.7,
+    "p99Ms": 16.8,
+    "maxMs": 33.4,
+    "over25Ms": 5,
+    "over50Ms": 0
+  },
+  "phases": [
+    {
+      "title": "Approach receiver",
+      "offsetMs": 7,
+      "frames": 346,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    },
+    {
+      "title": "Tune receiver and recover transmission",
+      "offsetMs": 5778,
+      "frames": 400,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    },
+    {
+      "title": "Inspect deck and shuffle",
+      "offsetMs": 12439,
+      "frames": 134,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    },
+    {
+      "title": "Observe original staircase",
+      "offsetMs": 14676,
+      "frames": 524,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    },
+    {
+      "title": "Break sightline and activate anomaly",
+      "offsetMs": 23419,
+      "frames": 120,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    },
+    {
+      "title": "Observe and discover transformed staircase",
+      "offsetMs": 25410,
+      "frames": 149,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    },
+    {
+      "title": "Find exit and traverse passage",
+      "offsetMs": 27904,
+      "frames": 579,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 33.4,
+      "over25Ms": 5,
+      "over50Ms": 0
+    }
+  ],
+  "minutes": [
+    {
+      "fromSeconds": 0,
+      "frames": 2252,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 33.4,
+      "over25Ms": 5,
+      "over50Ms": 0
+    }
+  ]
+}

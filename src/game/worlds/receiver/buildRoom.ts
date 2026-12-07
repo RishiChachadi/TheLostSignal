@@ -3,6 +3,7 @@ import { randomGenerator, StaticGeometry } from '../../rendering/staticGeometry'
 import { addInteriorCables } from './cables'
 import { bakeLightwell } from './bakedLighting'
 import { exit, floors, parapets, walls, type Box } from './layout'
+import { addPersonalProps } from './personalProps'
 import { addCabinet, addWorkstation } from './workstation'
 
 const concrete = '#78838a'
@@ -117,6 +118,7 @@ export function buildRoom() {
   addStructure(masonry, paving, metal, glow)
   addWorkstation(props, metal, wood, fabric, glow)
   addCabinet(props, metal)
+  addPersonalProps(props)
   addExit(metal, glow)
   addPassage(masonry, paving, metal, glow)
   addInteriorCables(props)

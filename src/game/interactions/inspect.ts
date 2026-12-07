@@ -1,7 +1,8 @@
+import { artifacts, type Artifact } from '../../content/artifacts'
 import { Box3, Ray, Vector3 } from 'three'
 import type { AnomalyState } from '../anomalies/anomaly'
 import { receiverTransmission } from '../signal/transmissions'
-import { cabinet, exitInspection, radio, sightBlockers, type Box } from '../worlds/receiver/layout'
+import { artifactPlacements, cabinet, exitInspection, radio, sightBlockers, type Box } from '../worlds/receiver/layout'
 
 export const INTERACTION_RANGE = 2
 
@@ -10,6 +11,7 @@ export interface Inspectable {
   name: string
   message: string
   bounds: Box3
+  artifact?: Artifact
 }
 
 export function boxBounds([center, size]: Box) {
@@ -20,6 +22,11 @@ export const inspectables: readonly Inspectable[] = [
   { id: 'receiver', name: 'Receiver', message: 'Carrier detected. Source unresolved.', bounds: boxBounds(radio) },
   { id: 'archive', name: 'Archive Cabinet', message: 'The cabinet holds empty folders and a blank transmission log.', bounds: boxBounds(cabinet) },
   { id: 'exit', name: 'Exit', message: 'The next transmission has not yet been recovered.', bounds: boxBounds(exitInspection) },
+  ...artifacts.flatMap((artifact) => {
+    const placement = artifactPlacements[artifact.id]
+    return placement ? [{ id: `artifact-${artifact.id}`, name: artifact.name, message: '',
+      bounds: boxBounds(placement), artifact }] : []
+  }),
 ]
 
 export function inspectionMessage(
@@ -27,6 +34,7 @@ export function inspectionMessage(
   recoveredIds: readonly string[],
   anomalyState: AnomalyState = 'dormant',
   doorOpen = false,
+  hasPersonalRecords = false,
 ) {
   const recovered = recoveredIds.includes(receiverTransmission.id)
   if (id === 'receiver') {
@@ -37,14 +45,20 @@ export function inspectionMessage(
     return 'Transmission 001 locked. Origin: Earth, 2026. Record incomplete.'
   }
   if (id === 'archive') {
-    if (!recovered) return 'The cabinet holds empty folders and a blank transmission log.'
+    if (!recovered) {
+      return hasPersonalRecords
+        ? 'Personal artifact records are available in the archive. The transmission log is blank.'
+        : 'The cabinet holds empty folders and a blank transmission log.'
+    }
     if (anomalyState === 'discovered' || anomalyState === 'resolved') {
       return 'Transmission 001 and Anomaly 001 are logged in the archive. Reference geometry: invalid.'
     }
     if (anomalyState === 'transformed') {
       return 'Transmission 001 is logged. External reference mismatch outside the observation bay.'
     }
-    return 'Transmission 001 is logged in the archive. The remaining folders are empty.'
+    return hasPersonalRecords
+      ? 'Transmission 001 and personal artifact records are available in the archive.'
+      : 'Transmission 001 is logged in the archive. The remaining folders are empty.'
   }
   if (doorOpen) return 'The passage lies open.'
   if (anomalyState === 'discovered' || anomalyState === 'resolved') return 'Bulkhead unlocked.'
