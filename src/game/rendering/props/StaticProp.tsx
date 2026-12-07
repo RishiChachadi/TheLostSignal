@@ -7,11 +7,9 @@ interface Asset {
   scenes: Object3D[]
 }
 
-const assets = new Map<string, { promise: Promise<Asset>; users: number }>()
-
-function localAssetUrl(path: string) {
-  const url = new URL(path, location.href)
-  if (url.protocol !== 'data:' && url.protocol !== 'blob:' && url.origin !== location.origin) {
+export function localAssetUrl(path: string, base = location.href) {
+  const url = new URL(path, base)
+  if (url.protocol !== 'data:' && url.protocol !== 'blob:' && url.origin !== new URL(base).origin) {
     throw new Error('Prop resources must be served with the game')
   }
   return url.href
@@ -24,20 +22,20 @@ async function loadAsset(path: string) {
   ])
   if (!response.ok) throw new Error(`Prop response returned ${response.status}`)
   const data = await response.arrayBuffer()
-  const manager = new LoadingManager().setURLModifier(localAssetUrl)
+  const manager = new LoadingManager().setURLModifier((resource) => localAssetUrl(resource))
   const start = performance.now()
   const asset = await new GLTFLoader(manager).parseAsync(data, new URL('.', url).href)
   performance.measure('static-prop-decode', { start, end: performance.now(), detail: { url } })
   return asset
 }
 
-function disposeAsset({ scenes }: Asset) {
+export function disposeStaticAsset({ scene, scenes }: Asset) {
   const geometries = new Set<BufferGeometry>()
   const materials = new Set<Material>()
   const textures = new Set<Texture>()
   const images = new Set<ImageBitmap>()
-  for (const scene of scenes) {
-    scene.traverse((node) => {
+  for (const root of new Set([scene, ...scenes])) {
+    root.traverse((node) => {
       if (!(node instanceof Mesh)) return
       geometries.add(node.geometry)
       for (const material of [node.material].flat() as Material[]) materials.add(material)
@@ -57,23 +55,33 @@ function disposeAsset({ scenes }: Asset) {
   for (const image of images) image.close()
 }
 
-function acquire(path: string) {
-  let entry = assets.get(path)
-  if (!entry) {
-    entry = { promise: loadAsset(path), users: 0 }
-    assets.set(path, entry)
-  }
-  const active = entry
-  active.users++
+export function createPropCache(loader: (path: string) => Promise<Asset> = loadAsset) {
+  const cache = new Map<string, { promise: Promise<Asset>; users: number }>()
   return {
-    promise: active.promise,
-    release() {
-      if (--active.users !== 0) return
-      assets.delete(path)
-      void active.promise.then(disposeAsset, () => {})
+    get size() {
+      return cache.size
+    },
+    acquire(path: string) {
+      let entry = cache.get(path)
+      if (!entry) {
+        entry = { promise: loader(path), users: 0 }
+        cache.set(path, entry)
+      }
+      const active = entry
+      active.users++
+      return {
+        promise: active.promise,
+        release() {
+          if (--active.users !== 0) return
+          cache.delete(path)
+          void active.promise.then(disposeStaticAsset, () => {})
+        },
+      }
     },
   }
 }
+
+const defaultCache = createPropCache()
 
 type Transform = [number, number, number]
 
@@ -92,7 +100,7 @@ export function StaticProp({ url, position, rotation, scale, finishes, shadows, 
   const source = loaded?.url === url ? loaded.scene : null
   useEffect(() => {
     let mounted = true
-    const asset = acquire(url)
+    const asset = defaultCache.acquire(url)
     void asset.promise.then(({ scene }) => {
       if (mounted) setLoaded({ url, scene })
     }, () => { /* Keep the procedural prop after transport or parse failure. */ })

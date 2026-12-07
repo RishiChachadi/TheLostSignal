@@ -369,7 +369,7 @@ test('visits the receiver, cabinet and exit through first-person traversal', asy
   await aim(page, -Math.PI / 2)
   await forwardUntil(page, ({ x }) => x >= 3.65)
   await aim(page, Math.PI)
-  await forwardUntil(page, ({ z }) => z >= 2.5)
+  await forwardUntil(page, ({ z }) => z >= 2.0)
   await expect.poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}')['anomaly-001'], ANOMALY_KEY), { timeout: 5000 }).toBe('transformed')
   const activation = captureDirectory ? await frameSample(page) : undefined
 

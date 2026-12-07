@@ -47,7 +47,7 @@ export function addRadio(bakelite: StaticGeometry, metal: StaticGeometry, hardwa
   roundedFrame(metal, [-4.817, y, z], 0.917, 0.540, [0.880, 0.507], 0.005, 0.023, '#655d4d')
   for (const x of [-5.222, -4.97]) {
     for (const side of [-1, 1]) {
-      bakelite.chamferBox([x, 0.854, z + side * 0.346], [0.083, 0.023, 0.122], 0.008, '#2c2925')
+      bakelite.chamferBox([x, 0.8565, z + side * 0.346], [0.083, 0.023, 0.122], 0.008, '#2c2925')
     }
   }
   const front = -4.817
