@@ -77,41 +77,43 @@ describe('3D vertical physics, jumping, and collision', () => {
     expect(motion.grounded).toBe(true)
   })
 
-  it('walks smoothly up 0.18 m stepwell stairs and requires a jump for 0.42 m terraces', () => {
+  it('walks smoothly up 0.18 m stepwell stairs and requires a jump for 0.40 m plinths', () => {
     const collision = memoryTideWorld.getCollision({ doorOpen: false, anomalyState: 'dormant' })
     const arrival = resolveWorldSpawn(worldMetadataRegistry['memory-tide'], 'arrival')
     const player = createPlayer()
-    resetPlayer(player, arrival)
-    const motion = createPlayerMotion(arrival)
+    resetPlayer(player, { id: 'north-stair-top', x: 0, y: 1.44, z: -14.0, yaw: Math.PI, pitch: 0 })
+    const motion = createPlayerMotion({ id: 'north-stair-top', x: 0, y: 1.44, z: -14.0, yaw: Math.PI, pitch: 0 })
 
-    // Walk south down north terrace (y = 0.36 -> 0.18 -> 0.00).
-    simulateSteps(1.65, 1 / 60, (dt) => {
+    // Walk south down north terrace stairs at x = -2.0 (y = 1.44 -> 0.00 in 0.18 m steps) without jumping.
+    resetPlayer(player, { id: 'north-stair-top', x: -2.0, y: 1.44, z: -14.0, yaw: Math.PI, pitch: 0 })
+    resetPlayerMotion(motion, { id: 'north-stair-top', x: -2.0, y: 1.44, z: -14.0, yaw: Math.PI, pitch: 0 })
+    simulateSteps(1.8, 1 / 60, (dt) => {
       stepPlayer(player, motion, 0, 1, false, dt, collision, DEFAULT_MOVEMENT_CONFIG, arrival)
     })
     expect(motion.y).toBe(0)
     expect(motion.grounded).toBe(true)
 
-    // Walk back north up 0.18 stair -> 0.36 terrace cleanly without jumping.
-    simulateSteps(1.65, 1 / 60, (dt) => {
+    // Walk back north up 0.18 m stairs -> 1.44 m terrace cleanly without jumping.
+    simulateSteps(1.8, 1 / 60, (dt) => {
       stepPlayer(player, motion, 0, -1, false, dt, collision, DEFAULT_MOVEMENT_CONFIG, arrival)
     })
-    expect(motion.y).toBeCloseTo(0.36)
+    expect(motion.y).toBeCloseTo(1.44)
 
-    // Approach east 0.42 m sheer terrace from courtyard y = 0: walking alone is blocked at x = 4.4 - radius.
-    resetPlayer(player, { id: 'courtyard', x: 3.6, y: 0, z: 0, yaw: -Math.PI / 2, pitch: 0 })
-    resetPlayerMotion(motion, { id: 'courtyard', x: 3.6, y: 0, z: 0, yaw: -Math.PI / 2, pitch: 0 })
+    // Approach optional 0.40 m sheer plinth at x = -11.4, z = -2.5 from basin y = 0: walking alone blocks cleanly.
+    resetPlayer(player, { id: 'courtyard', x: -10.8, y: 0, z: -2.5, yaw: Math.PI / 2, pitch: 0 })
+    resetPlayerMotion(motion, { id: 'courtyard', x: -10.8, y: 0, z: -2.5, yaw: Math.PI / 2, pitch: 0 })
     simulateSteps(0.6, 1 / 60, (dt) => {
       stepPlayer(player, motion, 0, 1, false, dt, collision, DEFAULT_MOVEMENT_CONFIG, arrival)
     })
-    expect(player.x).toBeLessThanOrEqual(4.14)
+    expect(player.x).toBeGreaterThanOrEqual(-11.16)
     expect(motion.y).toBe(0)
 
-    // Jump onto the 0.42 m east terrace cleanly.
+    // Jump onto the 0.40 m sheer stone plinth cleanly.
     simulateSteps(0.75, 1 / 60, (dt, index) => {
       stepPlayer(player, motion, 0, 1, index === 0, dt, collision, DEFAULT_MOVEMENT_CONFIG, arrival)
     })
-    expect(player.x).toBeGreaterThan(4.5)
-    expect(motion.y).toBeCloseTo(0.42)
+    expect(player.x).toBeLessThan(-11.45)
+    expect(motion.y).toBeCloseTo(0.4)
     expect(motion.grounded).toBe(true)
   })
 

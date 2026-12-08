@@ -38,7 +38,7 @@ export async function aim(page: Page, yaw: number, pitch = 0) {
 
 export async function aimAt(page: Page, x: number, y: number, z: number) {
   const pose = await readPose(page)
-  await aim(page, Math.atan2(pose.x - x, pose.z - z), Math.atan2(y - 1.7, Math.hypot(x - pose.x, z - pose.z)))
+  await aim(page, Math.atan2(pose.x - x, pose.z - z), Math.atan2(y - pose.y, Math.hypot(x - pose.x, z - pose.z)))
 }
 
 export async function forwardUntil(page: Page, condition: (pose: Awaited<ReturnType<typeof readPose>>) => boolean) {

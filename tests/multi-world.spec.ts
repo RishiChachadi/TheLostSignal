@@ -7,13 +7,13 @@ import { PROGRESS_KEY } from '../src/game/state/progress'
 import { SETTINGS_KEY } from '../src/game/state/settings'
 import { aim, aimAt, enterWithDrag, forwardUntil, installDragMode, readPose } from './receiver-controls'
 
-const m08CaptureDir = 'docs/screenshots/milestone-08'
-const captureM08 = process.env.M08_CAPTURE === '1'
+const m09CaptureDir = 'docs/screenshots/milestone-09'
+const captureTransitions = process.env.M09_TRANSITIONS === '1'
 
-async function m08Shot(page: Page, name: string) {
-  if (!captureM08) return
-  await mkdir(m08CaptureDir, { recursive: true })
-  await page.screenshot({ path: `${m08CaptureDir}/${name}.png` })
+async function shotIfRequested(page: Page, name: string) {
+  if (!captureTransitions) return
+  await mkdir(m09CaptureDir, { recursive: true })
+  await page.screenshot({ path: `${m09CaptureDir}/${name}.png` })
 }
 
 async function readResourceState(page: Page) {
@@ -29,14 +29,14 @@ async function readResourceState(page: Page) {
   })
 }
 
-async function seedResolvedReceiver(page: Page) {
-  await page.addInitScript(([settingsKey, txKey, anomalyKey]) => {
-    if (sessionStorage.getItem('m08-seeded')) return
-    sessionStorage.setItem('m08-seeded', '1')
-    localStorage.setItem(settingsKey, JSON.stringify({ debug: true, quality: 'low' }))
+async function seedResolvedReceiver(page: Page, quality: 'low' | 'standard' | 'high' = 'low') {
+  await page.addInitScript(([settingsKey, txKey, anomalyKey, q]) => {
+    if (sessionStorage.getItem('m09-seeded')) return
+    sessionStorage.setItem('m09-seeded', '1')
+    localStorage.setItem(settingsKey, JSON.stringify({ debug: true, quality: q }))
     localStorage.setItem(txKey, JSON.stringify(['001']))
     localStorage.setItem(anomalyKey, JSON.stringify({ 'anomaly-001': 'resolved' }))
-  }, [SETTINGS_KEY, TRANSMISSION_KEY, ANOMALY_KEY])
+  }, [SETTINGS_KEY, TRANSMISSION_KEY, ANOMALY_KEY, quality])
 }
 
 async function navigateToReceiverPortal(page: Page) {
@@ -51,8 +51,15 @@ async function navigateToReceiverPortal(page: Page) {
   await expect(page.locator('.prompt')).toHaveText('EEnter Memory Tide')
 }
 
-test('connects Receiver to Memory Tide with jumping, ceilings, elevation, persistence, photography, and multi-world reset', async ({ page }) => {
-  test.setTimeout(120_000)
+async function walkToReturnPortal(page: Page) {
+  await aim(page, 0)
+  await forwardUntil(page, ({ z }) => z <= -20.5)
+  await aimAt(page, 0, 2.75, -22.25)
+  await expect(page.locator('.prompt')).toHaveText('EReturn to The Receiver')
+}
+
+test('connects Receiver to Memory Tide M09 with full route, boat ripples, gathering archive, ceiling clamp, photography, and reset', async ({ page }) => {
+  test.setTimeout(240_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
@@ -63,7 +70,6 @@ test('connects Receiver to Memory Tide with jumping, ceilings, elevation, persis
   await seedResolvedReceiver(page)
   await page.goto('/')
   await enterWithDrag(page)
-  await m08Shot(page, 'receiver-hero')
 
   // Verify jumping in Receiver cannot cross the north observation parapet.
   await forwardUntil(page, ({ x }) => x >= -2.9)
@@ -90,69 +96,111 @@ test('connects Receiver to Memory Tide with jumping, ceilings, elevation, persis
   await forwardUntil(page, ({ z }) => z >= 8.4)
   await aimAt(page, 3.25, 1.35, 10.12)
   await expect(page.locator('.prompt')).toHaveText('EEnter Memory Tide')
-  await m08Shot(page, 'receiver-passage')
   await page.keyboard.press('KeyE')
-  if (captureM08) {
-    await page.locator('.transition-scrim').waitFor({ state: 'visible', timeout: 2000 }).catch(() => {})
-    await m08Shot(page, 'transition')
-  }
+  await shotIfRequested(page, 'transition')
 
-  // Verify arrival in World 01 Memory Tide at arrival elevation y = 0.36 (+ 1.70 eye = 2.06).
+  // Verify arrival in World 01 Memory Tide at arrival elevation y = 1.44 (+ 1.70 eye = 3.14).
   await expect.poll(async () => (await readResourceState(page)).world).toBe('memory-tide')
-  await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(2.06, 1)
-  await m08Shot(page, 'memory-tide')
+  await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(3.14, 1)
 
-  // Walk south down 0.18 m stepwell stairs cleanly into open courtyard (before plinth minZ = -0.9).
+  // Walk South into open colonnade aisle (z ~ -16.6), West to NW boat stair (x ~ -8.0), and down 0.18 m steps without jumping.
   await aim(page, Math.PI)
-  await forwardUntil(page, ({ z }) => z >= -2.5)
+  await forwardUntil(page, ({ z }) => z >= -16.8)
+  await aim(page, Math.PI / 2)
+  await forwardUntil(page, ({ x }) => x <= -7.8)
+  await aimAt(page, -8.3, 1.7, -9.6)
+  await forwardUntil(page, ({ z }) => z >= -9.6)
   await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(1.7, 1)
 
-  // Verify sheer 0.42 m east terrace blocks walking alone, then jump cleanly onto it.
-  await aim(page, -Math.PI / 2)
-  await forwardUntil(page, ({ x }) => x >= 4.0)
-  expect((await readPose(page)).x).toBeLessThanOrEqual(4.15)
-  expect((await readPose(page)).y).toBeCloseTo(1.7, 1)
-
-  await page.keyboard.down('KeyW')
-  await page.keyboard.press('Space')
-  await expect.poll(async () => (await readPose(page)).y, { timeout: 3000 }).toBeGreaterThan(2.05)
-  await m08Shot(page, 'memory-tide-jump')
-  await page.keyboard.up('KeyW')
-  await expect.poll(async () => (await readPose(page)).x).toBeGreaterThan(4.45)
-  await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(2.12, 1)
-
-  // Return west while keeping x >= 1.9 clear of the plinth, align to z >= 0.2, then jump onto central plinth.
-  await aim(page, Math.PI / 2)
-  await forwardUntil(page, ({ x }) => x <= 2.6)
-  expect((await readPose(page)).y).toBeCloseTo(1.7, 1)
-  await aim(page, Math.PI)
-  await forwardUntil(page, ({ z }) => z >= 0.2)
-  await aim(page, Math.PI / 2)
-  await forwardUntil(page, ({ x }) => x <= 1.85)
-  await page.keyboard.down('KeyW')
-  await page.keyboard.press('Space')
-  await expect.poll(async () => (await readPose(page)).x).toBeLessThan(1.3)
-  await page.keyboard.up('KeyW')
-  await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(2.1, 1)
-  await aimAt(page, 0, 0.62, 0.5)
-  await expect(page.locator('.prompt')).toHaveText('ECarved Stepwell Plinth')
+  // Release the folded Paper Boat beside the NW bay -> triggers wake & saves discovery.
+  await aimAt(page, -9.2, 0.25, -8.2)
+  await expect(page.locator('.prompt')).toHaveText('ERelease Paper Boat')
   await page.keyboard.press('KeyE')
-  await expect(page.getByRole('status')).toContainText('Warm sandstone steps descending into shallow water.')
+  await expect(page.getByRole('status')).toContainText('shallow current')
+  await expect(page.locator('.prompt')).toHaveText('EPaper Boat')
 
-  // Test low west colonnade ceiling beam (bottomY = 2.08 -> max eye Y <= 1.99 on jump).
-  await aimAt(page, -6.2, 1.7, 0)
-  await forwardUntil(page, ({ x }) => x <= -5.8)
+  // Verify optional 0.40 m sheer stone plinth [-12.0, 0.40, -2.5] blocks walking alone, then jump cleanly onto it.
+  await aimAt(page, -10.4, 1.7, -2.5)
+  await forwardUntil(page, ({ z }) => z >= -3.0)
+  await aimAt(page, -12.0, 1.7, -2.5)
+  await page.keyboard.down('KeyW')
+  await page.waitForTimeout(650)
+  await page.keyboard.up('KeyW')
+  expect((await readPose(page)).x).toBeGreaterThanOrEqual(-11.2)
+  expect((await readPose(page)).y).toBeCloseTo(1.7, 1)
+
+  await page.keyboard.down('KeyW')
+  await page.keyboard.press('Space')
+  await expect.poll(async () => (await readPose(page)).y, { timeout: 3000 }).toBeGreaterThan(2.02)
+  await page.keyboard.up('KeyW')
+  await expect.poll(async () => (await readPose(page)).x).toBeLessThan(-11.45)
+  await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(2.1, 1)
+
+  // Step back east into basin, align z ~ 0, ascend West ghat stair to West colonnade y = 1.08 -> test ceiling lintel bottomY = 3.18.
+  await aim(page, -Math.PI / 2)
+  await forwardUntil(page, ({ x }) => x >= -10.6)
+  await aim(page, Math.PI)
+  await forwardUntil(page, ({ z }) => z >= -0.4)
+  await aimAt(page, -16.4, 2.78, 0)
+  await forwardUntil(page, ({ x }) => x <= -16.4)
+  await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(2.78, 1)
+
   await page.keyboard.press('Space')
   let maxEyeYUnderBeam = 0
   for (let i = 0; i < 8; i++) {
     maxEyeYUnderBeam = Math.max(maxEyeYUnderBeam, (await readPose(page)).y)
     await page.waitForTimeout(45)
   }
-  expect(maxEyeYUnderBeam).toBeLessThanOrEqual(2.01)
+  expect(maxEyeYUnderBeam).toBeLessThanOrEqual(3.11)
 
-  // Move out into the open courtyard, then test Photography Mode and unobstructed Space jump on exit.
-  await aim(page, -Math.PI / 2)
-  await forwardUntil(page, ({ x }) => x >= -3.0)
+  // Cross West stepping stones -> Pavilion 1F center nave (x ~ 0, z ~ 0) -> South stair foot -> interior 1F->2F stairs -> East Colonnade Gathering Bench.
+  await aimAt(page, 0, 2.42, 0)
+  await forwardUntil(page, ({ x }) => x >= -0.35)
+  await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(2.42, 1)
+  await aimAt(page, 0, 2.42, 3.5)
+  await forwardUntil(page, ({ z }) => z >= 3.25)
+  await aimAt(page, 2.8, 2.42, 3.45)
+  await forwardUntil(page, ({ x }) => x >= 2.55)
+  // Climb interior 1F -> 2F stairs cleanly without jumping!
+  await aim(page, 0)
+  await forwardUntil(page, ({ z }) => z <= -3.3)
+  await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(5.3, 1)
+  await aim(page, Math.PI)
+  await forwardUntil(page, ({ z }) => z >= 3.6)
+  await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(2.42, 1)
+
+  // Exit Pavilion cleanly down South stair ([0, 3.6] -> [0, 7.2]) -> open East basin ([9.0, 7.2] -> [9.0, 0]) -> East ghat stair -> Gathering Bench.
+  await aimAt(page, 0, 2.42, 3.6)
+  await forwardUntil(page, ({ x }) => x <= 0.35)
+  await aimAt(page, 0, 1.7, 7.2)
+  await forwardUntil(page, ({ z }) => z >= 7.0)
+  await aimAt(page, 9.0, 1.7, 7.0)
+  await forwardUntil(page, ({ x }) => x >= 8.8)
+  await aimAt(page, 9.0, 1.7, 0)
+  await forwardUntil(page, ({ z }) => z <= 0.35)
+  await aimAt(page, 16.4, 2.78, 0)
+  await forwardUntil(page, ({ x }) => x >= 16.4)
+  await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(2.78, 1)
+  await aimAt(page, 17.5, 1.68, -0.55)
+  await expect(page.locator('.prompt')).toHaveText('EGathering Bench')
+  await page.keyboard.press('KeyE')
+  await expect(page.getByRole('status')).toContainText('Warm stone after afternoon rain.')
+
+  // Walk South along East Colonnade -> South Departure Courtyard -> step up to arch (z >= 20.4) -> inspect unlocked Cold Storage Threshold cue.
+  await aim(page, Math.PI)
+  await forwardUntil(page, ({ z }) => z >= 18.0)
+  await aim(page, Math.PI / 2)
+  await forwardUntil(page, ({ x }) => x <= 0.25)
+  await aimAt(page, 0, 2.75, 22.15)
+  await forwardUntil(page, ({ z }) => z >= 20.4)
+  await aimAt(page, 0, 2.75, 22.15)
+  await expect(page.locator('.prompt')).toHaveText('ECold Storage Threshold')
+  await page.keyboard.press('KeyE')
+  await expect(page.getByRole('status')).toContainText('opens in the next chapter')
+
+  // Test Photography Mode in open courtyard & unobstructed Space jump afterward.
+  await aim(page, 0)
+  await forwardUntil(page, ({ z }) => z <= 17.5)
   await page.keyboard.press('KeyP')
   const photoBar = page.getByRole('region', { name: 'Photography mode' })
   await expect(photoBar).toContainText('MEMORY TIDE')
@@ -163,32 +211,33 @@ test('connects Receiver to Memory Tide with jumping, ceilings, elevation, persis
   expect(download.suggestedFilename()).toMatch(/^the-lost-signal-memory-tide-\d{8}-\d{6}\.png$/)
   await photoBar.getByRole('button', { name: 'Exit photography' }).click()
   await page.keyboard.press('Space')
-  await expect.poll(async () => (await readPose(page)).y).toBeGreaterThan(1.85)
-  await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(1.7, 1)
+  await expect.poll(async () => (await readPose(page)).y).toBeGreaterThan(3.25)
+  await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(3.14, 1)
 
-  // Reload directly inside Memory Tide and verify world + World 00/01 archive persistence.
+  // Reload directly inside Memory Tide and verify World 00/01 Archive persistence.
   await page.reload()
   await page.getByRole('button', { name: 'Read the archive' }).click()
   await expect(page.getByText('WORLD 01 / MEMORY TIDE')).toBeVisible()
   await expect(page.locator('.archive-transmission')).toHaveCount(2)
-  await expect(page.getByText('Sandstone plinth logged beside still water.')).toBeVisible()
+  await expect(page.getByText(/Paper boat launched across the basin/i)).toBeVisible()
   await page.getByRole('button', { name: 'Back' }).click()
   await enterWithDrag(page)
   expect((await readResourceState(page)).world).toBe('memory-tide')
 
-  // Return via North Threshold Portal to Receiver passage-return spawn.
-  await aimAt(page, 0, 2.06, -9.0)
-  await forwardUntil(page, ({ z }) => z <= -8.4)
-  await aimAt(page, 0, 1.38, -10.12)
-  await expect(page.locator('.prompt')).toHaveText('EReturn to The Receiver')
-  await m08Shot(page, 'return-portal')
+  // Walk North along central Pavilion axis -> Return Portal -> Receiver passage-return spawn.
+  await aimAt(page, 0, 2.5, 10.5)
+  await forwardUntil(page, ({ z }) => z <= 10.2)
+  await aimAt(page, 0, 2.5, 0)
+  await forwardUntil(page, ({ z }) => z <= 0)
+  await aimAt(page, 0, 2.5, -10.2)
+  await forwardUntil(page, ({ z }) => z <= -10.2)
+  await walkToReturnPortal(page)
   await page.keyboard.press('KeyE')
   await expect.poll(async () => (await readResourceState(page)).world).toBe('receiver')
   const returnPose = await readPose(page)
   expect(returnPose.x).toBeCloseTo(3.25, 1)
   expect(returnPose.z).toBeCloseTo(8.6, 1)
   expect(returnPose.y).toBeCloseTo(1.7, 1)
-  await m08Shot(page, 'receiver-returned')
 
   // Travel back once more, then Reset Progress from Settings inside Memory Tide -> restores World 00 entry.
   await aimAt(page, 3.25, 1.35, 10.12)
@@ -230,13 +279,12 @@ test('handles failed and interrupted lazy world transitions without corrupting s
   await errorAlert.getByRole('button', { name: 'Retry transition' }).click()
   await expect.poll(async () => (await readResourceState(page)).world).toBe('memory-tide')
 
-  // Now test interrupting return transition via Escape mid-load -> pauses cleanly in active world.
+  // Walk 1.3 m north to portal, then test interrupting return transition via Escape mid-load -> pauses cleanly.
+  await walkToReturnPortal(page)
   await page.route('**/assets/world-*.js', async (route) => {
     await new Promise((r) => setTimeout(r, 900))
     await route.continue()
   })
-  await aimAt(page, 0, 1.38, -10.12)
-  await expect(page.locator('.prompt')).toHaveText('EReturn to The Receiver')
   await page.keyboard.press('KeyE')
   await expect(page.getByRole('heading', { name: 'The Receiver' })).toBeVisible()
   await page.keyboard.press('Escape')
@@ -244,7 +292,7 @@ test('handles failed and interrupted lazy world transitions without corrupting s
   expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}').currentWorldId, PROGRESS_KEY)).toBe('memory-tide')
 })
 
-test('supports mobile touch jump button, reduced motion transitions, and avoids stray HTML button jumps', async ({ browser }) => {
+test('supports mobile touch jump button, narrow diagnostics clearance, reduced motion, and avoids stray HTML button jumps', async ({ browser }) => {
   const context = await browser.newContext({
     baseURL: 'http://127.0.0.1:4179',
     viewport: { width: 390, height: 844 },
@@ -259,7 +307,14 @@ test('supports mobile touch jump button, reduced motion transitions, and avoids 
     await page.getByRole('button', { name: 'Enter Signal' }).tap()
     const jumpBtn = page.getByRole('button', { name: 'Jump' })
     await expect(jumpBtn).toBeVisible()
-    await m08Shot(page, 'mobile-jump')
+
+    // Ensure narrow mobile diagnostics bar never overlaps top-right Pause button
+    const diagBox = await page.getByTestId('diagnostics').boundingBox()
+    const pauseBox = await page.getByRole('button', { name: 'Pause', exact: true }).boundingBox()
+    expect(diagBox).not.toBeNull()
+    expect(pauseBox).not.toBeNull()
+    expect(diagBox!.x + diagBox!.width).toBeLessThan(pauseBox!.x)
+
     await jumpBtn.dispatchEvent('pointerdown', { pointerId: 1, button: 0 })
     await expect.poll(async () => (await readPose(page)).y).toBeGreaterThan(1.85)
     await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(1.7, 1)
@@ -277,7 +332,7 @@ test('supports mobile touch jump button, reduced motion transitions, and avoids 
 })
 
 test('measures 10 repeated Receiver <-> Memory Tide transition cycles for GPU, heap, and audio stability', async ({ page }) => {
-  test.skip(process.env.MULTI_WORLD_CYCLES !== '1' && process.env.RECEIVER_BENCHMARK !== '1')
+  test.skip(process.env.MULTI_WORLD_CYCLES !== '1' && process.env.RECEIVER_BENCHMARK !== '1' && process.env.MEMORY_TIDE_BENCHMARK !== '1')
   test.setTimeout(240_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -300,7 +355,6 @@ test('measures 10 repeated Receiver <-> Memory Tide transition cycles for GPU, h
   await page.goto('/')
   await enterWithDrag(page)
 
-  // Enable station audio so lifecycle crosses all 10 world cycles cleanly without duplicate AudioContexts.
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('checkbox', { name: 'Station ambience and interaction sounds' }).click()
@@ -327,8 +381,7 @@ test('measures 10 repeated Receiver <-> Memory Tide transition cycles for GPU, h
     await page.waitForTimeout(320)
     const memoryTideResources = await readResourceState(page)
 
-    await aimAt(page, 0, 1.38, -10.12)
-    await expect(page.locator('.prompt')).toHaveText('EReturn to The Receiver')
+    await walkToReturnPortal(page)
     const t1 = Date.now()
     await page.keyboard.press('KeyE')
     await expect.poll(async () => (await readResourceState(page)).world).toBe('receiver')
@@ -355,8 +408,8 @@ test('measures 10 repeated Receiver <-> Memory Tide transition cycles for GPU, h
   expect(audioAudit.closed).toBe(20)
   expect(errors).toEqual([])
 
-  await mkdir('docs/screenshots/milestone-08', { recursive: true })
-  await writeFile('docs/screenshots/milestone-08/transition-cycles.json', JSON.stringify({
+  await mkdir('docs/screenshots/milestone-09', { recursive: true })
+  await writeFile('docs/screenshots/milestone-09/transition-cycles.json', JSON.stringify({
     cycles,
     audioAudit,
   }, null, 2) + '\n')

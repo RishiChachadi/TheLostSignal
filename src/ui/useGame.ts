@@ -528,11 +528,14 @@ export function useGame() {
       noticeTimer.current = window.setTimeout(() => setNotice(null), 3200)
       return
     }
+    const message = item.id === 'archive' || item.id === 'exit'
+      ? inspectionMessage(
+          item.id, recoveredIds, anomalyStateRef.current, doorOpenRef.current, discoveries.current.length > 0,
+        )
+      : item.message
     setNotice({
       ...item,
-      message: inspectionMessage(
-        item.id, recoveredIds, anomalyStateRef.current, doorOpenRef.current, discoveries.current.length > 0,
-      ),
+      message,
     })
     window.clearTimeout(noticeTimer.current)
     noticeTimer.current = window.setTimeout(() => setNotice(null), 4600)

@@ -223,9 +223,9 @@ export const balustradeSegments: readonly {
   { x: 0, y: 3.6, z: 4.2, length: 8.0, axis: 'x' },
   { x: -4.2, y: 3.6, z: 0, length: 8.0, axis: 'z' },
   { x: 4.2, y: 3.6, z: 0, length: 8.0, axis: 'z' },
-  // Inner guard rails protecting 2F stairwell opening along X = 2.08 and X = 3.55, Z in [-2.6..2.4]
-  { x: 2.08, y: 3.6, z: -0.1, length: 5.0, axis: 'z' },
-  { x: 3.55, y: 3.6, z: -0.1, length: 5.0, axis: 'z' },
+  // Inner guard rails protecting 2F stairwell opening along X = 1.98 and X = 3.62, Z in [-2.6..2.4]
+  { x: 1.98, y: 3.6, z: -0.1, length: 5.0, axis: 'z' },
+  { x: 3.62, y: 3.6, z: -0.1, length: 5.0, axis: 'z' },
 ]
 
 // Interactive & storytelling boxes
@@ -246,12 +246,7 @@ export const courtyardCeilings: readonly CeilingBounds[] = [
   { minX: -19.0, maxX: -15.4, minZ: -1.6, maxZ: 1.6, bottomY: 3.18, topY: 3.72 },
   // South Departure Colonnade roof (central gateway pavilion only so distant bridge & pastel sky remain visible)
   { minX: -6.2, maxX: 6.2, minZ: 14.5, maxZ: 22.3, bottomY: 4.84, topY: 5.5 },
-  // Central Pavilion 2F deck underside (slotted cleanly around stairwell X in [2.15..3.45], Z in [-2.84..2.6])
-  { minX: -4.6, maxX: 2.15, minZ: -4.6, maxZ: 4.6, bottomY: 3.28, topY: 3.6 },
-  { minX: 3.45, maxX: 4.6, minZ: -4.6, maxZ: 4.6, bottomY: 3.28, topY: 3.6 },
-  { minX: 2.15, maxX: 3.45, minZ: -4.6, maxZ: -2.84, bottomY: 3.28, topY: 3.6 },
-  { minX: 2.15, maxX: 3.45, minZ: 2.6, maxZ: 4.6, bottomY: 3.28, topY: 3.6 },
-  // Central Pavilion Upper Roof ceiling soffit
+  // Central Pavilion Upper Roof ceiling soffit (2F deck underside [3.28..3.6] is enforced by world.floors minY/topY around stairwell)
   { minX: -4.8, maxX: 4.8, minZ: -4.8, maxZ: 4.8, bottomY: 6.25, topY: 6.9 },
 ]
 
