@@ -1,0 +1,199 @@
+{
+  "marks": [
+    {
+      "title": "Approach receiver",
+      "offsetMs": 7
+    },
+    {
+      "title": "Tune receiver and recover transmission",
+      "offsetMs": 6639
+    },
+    {
+      "title": "Inspect deck and shuffle",
+      "offsetMs": 19172
+    },
+    {
+      "title": "Observe original staircase",
+      "offsetMs": 26240
+    },
+    {
+      "title": "Break sightline and activate anomaly",
+      "offsetMs": 34973
+    },
+    {
+      "title": "Observe and discover transformed staircase",
+      "offsetMs": 37501
+    },
+    {
+      "title": "Find exit and traverse passage",
+      "offsetMs": 59968
+    },
+    {
+      "title": "Repeat workstation and passage traversals",
+      "offsetMs": 68602
+    }
+  ],
+  "longTasks": [
+    {
+      "offsetMs": 6801,
+      "durationMs": 80
+    }
+  ],
+  "elapsedMs": 100030,
+  "firstFrameOffsetMs": 7.700000000745149,
+  "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+  "buffer": [
+    816,
+    510
+  ],
+  "antialias": true,
+  "samples": 4,
+  "propDecode": [
+    {
+      "startMs": 3247,
+      "durationMs": 12.4
+    }
+  ],
+  "settledResources": {
+    "transferBytes": 1051856,
+    "textures": 5,
+    "models": 1,
+    "modelBytes": 87220,
+    "lastModelResponseMs": 1839,
+    "textureBytes": 582416,
+    "lastTextureResponseMs": 1881
+  },
+  "quality": "low",
+  "laps": 2,
+  "browser": "157.0.8103.78",
+  "viewport": {
+    "width": 960,
+    "height": 600
+  },
+  "emulatedDpr": 1.5,
+  "startup": {
+    "entryReadyMs": 3260,
+    "transferBytes": 1051556
+  },
+  "overall": {
+    "frames": 5992,
+    "medianMs": 16.7,
+    "p95Ms": 16.7,
+    "p99Ms": 16.8,
+    "maxMs": 83.3,
+    "over25Ms": 4,
+    "over50Ms": 2
+  },
+  "phases": [
+    {
+      "title": "Approach receiver",
+      "offsetMs": 7,
+      "frames": 397,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    },
+    {
+      "title": "Tune receiver and recover transmission",
+      "offsetMs": 6639,
+      "frames": 745,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 83.3,
+      "over25Ms": 2,
+      "over50Ms": 2
+    },
+    {
+      "title": "Inspect deck and shuffle",
+      "offsetMs": 19172,
+      "frames": 424,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 33.3,
+      "over25Ms": 1,
+      "over50Ms": 0
+    },
+    {
+      "title": "Observe original staircase",
+      "offsetMs": 26240,
+      "frames": 523,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    },
+    {
+      "title": "Break sightline and activate anomaly",
+      "offsetMs": 34973,
+      "frames": 152,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    },
+    {
+      "title": "Observe and discover transformed staircase",
+      "offsetMs": 37501,
+      "frames": 1348,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    },
+    {
+      "title": "Find exit and traverse passage",
+      "offsetMs": 59968,
+      "frames": 517,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 33.3,
+      "over25Ms": 1,
+      "over50Ms": 0
+    },
+    {
+      "title": "Repeat workstation and passage traversals",
+      "offsetMs": 68602,
+      "frames": 1886,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    }
+  ],
+  "minutes": [
+    {
+      "fromSeconds": 0,
+      "frames": 3591,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 83.3,
+      "over25Ms": 3,
+      "over50Ms": 2
+    },
+    {
+      "fromSeconds": 60,
+      "frames": 2401,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 33.3,
+      "over25Ms": 1,
+      "over50Ms": 0
+    }
+  ]
+}

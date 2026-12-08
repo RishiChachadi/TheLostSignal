@@ -46,6 +46,7 @@ export function createStationAudio(context: AudioContext) {
   let inspecting = false
   let lastMix = -1
   let lastActive = false
+  let lastHum = true
   let currentCue: { source: AudioBufferSourceNode; env: GainNode; disconnect: () => void } | undefined
   const activeCues = new Set<{ source: AudioBufferSourceNode; disconnect: () => void }>()
   let variation = 0
@@ -71,20 +72,22 @@ export function createStationAudio(context: AudioContext) {
   let resonanceNodes: AudioNode[] = []
 
   return {
-    update(active: boolean, passageMix: number) {
+    update(active: boolean, passageMix: number, ambientHum = true) {
       if (closed) return
       if (inspecting) {
         inspecting = false
         stopCue(false)
       }
       const mix = Math.max(0, Math.min(1, passageMix))
-      if (lastActive === active && Math.abs(lastMix - mix) < 0.025 && (mix !== 0 || lastMix === 0)) return
+      const humTarget = ambientHum ? 0.046 * (1 - mix) : 0
+      if (lastActive === active && lastHum === ambientHum && Math.abs(lastMix - mix) < 0.025 && (mix !== 0 || lastMix === 0)) return
       lastActive = active
+      lastHum = ambientHum
       lastMix = mix
       const t = context.currentTime
       master.gain.setTargetAtTime(active ? 0.08 : 0, t, 0.08)
       waterGain.gain.setTargetAtTime(active ? mix * 0.55 : 0, t, 0.25)
-      humGain.gain.setTargetAtTime(0.046 * (1 - mix), t, 0.25)
+      humGain.gain.setTargetAtTime(humTarget, t, 0.25)
     },
     inspect() {
       if (closed) return
@@ -170,7 +173,7 @@ export function createStationAudio(context: AudioContext) {
         for (const cue of activeCues) {
           try { cue.source.stop(finish) } catch { /* Already stopped. */ }
         }
-        window.setTimeout(dispose, 100)
+        globalThis.setTimeout(dispose, 100)
       } else dispose()
       function dispose() {
         stopCue(false)
@@ -223,8 +226,8 @@ export function createStationAudioSession(createContext: () => AudioContext | nu
         if (epoch === session) pending = false
       }
     },
-    update(active: boolean, passageMix: number) {
-      graph?.update(enabled && active, passageMix)
+    update(active: boolean, passageMix: number, ambientHum = true) {
+      graph?.update(enabled && active, passageMix, ambientHum)
     },
     inspect() {
       if (enabled) graph?.inspect()

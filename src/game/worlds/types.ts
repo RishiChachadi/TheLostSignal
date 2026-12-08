@@ -1,0 +1,108 @@
+import type { ComponentType } from 'react'
+import type { Box3 } from 'three'
+import type { AnomalyState } from '../anomalies/anomaly'
+import type { Inspectable } from '../interactions/inspect'
+import type { Quality } from '../state/settings'
+import type { Instrument } from '../../ui/useInstrument'
+import type { CeilingBounds, FloorBounds, ObstacleBounds } from '../core/collision'
+
+export type WorldId = 'receiver' | 'memory-tide'
+
+export type VectorTuple = readonly [number, number, number]
+
+export interface SpawnPoint {
+  id: string
+  x: number
+  y: number
+  z: number
+  yaw: number
+  pitch: number
+}
+
+export interface GravityConfig {
+  /** Gravitational acceleration magnitude in m/s^2. */
+  magnitude: number
+  /** Normalized world-space down direction vector. Default [0, -1, 0]. */
+  direction: VectorTuple
+}
+
+export interface MovementConfig {
+  walkSpeed: number
+  jumpVelocity: number
+  eyeHeight: number
+  playerHeight: number
+  stepHeight: number
+  minSafeY: number
+  gravity: GravityConfig
+}
+
+export interface WorldConnectionMeta {
+  id: string
+  targetWorldId: WorldId
+  targetSpawnId: string
+  returnSpawnId: string
+  label: string
+  transitionMessage: string
+}
+
+export interface WorldEnvironmentConfig {
+  skyColor: string
+  fogColor: string
+  fogDensity: number
+  near: number
+  far: number
+  fov: number
+}
+
+export interface WorldRuntimeState {
+  doorOpen: boolean
+  anomalyState: AnomalyState
+}
+
+export interface WorldCollisionData {
+  floors: readonly FloorBounds[]
+  obstacles: readonly ObstacleBounds[]
+  ceilings: readonly CeilingBounds[]
+  occluders: readonly Box3[]
+}
+
+export interface WorldSceneProps {
+  quality: Quality
+  operating: boolean
+  instrument: Instrument
+  anomalyState: AnomalyState
+  doorOpen: boolean
+  lampFluctuateId: number
+  onFocusControl?: (control: 'frequency' | 'gain') => void
+}
+
+export interface WorldInspectable extends Inspectable {
+  connection?: WorldConnectionMeta
+  discoveryId?: string
+}
+
+export interface WorldMetadata {
+  id: WorldId
+  code: string
+  name: string
+  subtitle: string
+  defaultSpawnId: string
+  spawns: Readonly<Record<string, SpawnPoint>>
+  connections: readonly WorldConnectionMeta[]
+  movement: MovementConfig
+  environment: WorldEnvironmentConfig
+  preview?: {
+    position: VectorTuple
+    target: VectorTuple
+    fov: number
+  }
+  load: () => Promise<WorldDefinition>
+}
+
+export interface WorldDefinition {
+  metadata: WorldMetadata
+  Scene: ComponentType<WorldSceneProps>
+  getCollision: (state: WorldRuntimeState) => WorldCollisionData
+  getInspectables: (state: WorldRuntimeState) => readonly WorldInspectable[]
+  getAmbientMix?: (pose: { x: number; y: number; z: number }, state: WorldRuntimeState) => number
+}

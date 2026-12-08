@@ -1,0 +1,170 @@
+import type { SpawnPoint, WorldDefinition, WorldId, WorldMetadata } from './types'
+
+export const DEFAULT_MOVEMENT_CONFIG = {
+  walkSpeed: 2.6,
+  jumpVelocity: 3.2,
+  eyeHeight: 1.7,
+  playerHeight: 1.8,
+  stepHeight: 0.24,
+  minSafeY: -4,
+  gravity: {
+    magnitude: 9.81,
+    direction: [0, -1, 0] as const,
+  },
+}
+
+const receiverMetadata: WorldMetadata = {
+  id: 'receiver',
+  code: 'WORLD 00',
+  name: 'The Receiver',
+  subtitle: 'Concrete monitoring station and celestial vista',
+  defaultSpawnId: 'entry',
+  spawns: {
+    entry: {
+      id: 'entry',
+      x: -7.35,
+      y: 0,
+      z: 3.47,
+      yaw: -Math.PI / 2,
+      pitch: 0,
+    },
+    'passage-return': {
+      id: 'passage-return',
+      x: 3.25,
+      y: 0,
+      z: 8.6,
+      yaw: 0,
+      pitch: 0,
+    },
+  },
+  connections: [
+    {
+      id: 'receiver-to-memory-tide',
+      targetWorldId: 'memory-tide',
+      targetSpawnId: 'arrival',
+      returnSpawnId: 'passage-return',
+      label: 'Enter Memory Tide',
+      transitionMessage: 'Stepping past the flooded threshold…',
+    },
+  ],
+  movement: DEFAULT_MOVEMENT_CONFIG,
+  environment: {
+    skyColor: '#101820',
+    fogColor: '#243d4d',
+    fogDensity: 0.0112,
+    near: 0.07,
+    far: 390,
+    fov: 58,
+  },
+  preview: {
+    position: [-3.88, 1.74, 1.6],
+    target: [-1.03, 1.92, -11],
+    fov: 68,
+  },
+  load: async () => (await import('./receiver/world')).receiverWorld,
+}
+
+const memoryTideMetadata: WorldMetadata = {
+  id: 'memory-tide',
+  code: 'WORLD 01',
+  name: 'Memory Tide',
+  subtitle: 'Stepwell courtyard and shallow reflective basin',
+  defaultSpawnId: 'arrival',
+  spawns: {
+    arrival: {
+      id: 'arrival',
+      x: 0,
+      y: 0.36,
+      z: -8.6,
+      yaw: Math.PI,
+      pitch: -0.05,
+    },
+    terrace: {
+      id: 'terrace',
+      x: 5.5,
+      y: 0.42,
+      z: 0,
+      yaw: Math.PI / 2,
+      pitch: 0,
+    },
+  },
+  connections: [
+    {
+      id: 'memory-tide-to-receiver',
+      targetWorldId: 'receiver',
+      targetSpawnId: 'passage-return',
+      returnSpawnId: 'arrival',
+      label: 'Return to The Receiver',
+      transitionMessage: 'Ascending to the station passage…',
+    },
+  ],
+  movement: DEFAULT_MOVEMENT_CONFIG,
+  environment: {
+    skyColor: '#1a2d3a',
+    fogColor: '#28404c',
+    fogDensity: 0.011,
+    near: 0.07,
+    far: 240,
+    fov: 58,
+  },
+  load: async () => (await import('./memoryTide/world')).memoryTideWorld,
+}
+
+export const worldMetadataRegistry: Readonly<Record<WorldId, WorldMetadata>> = {
+  receiver: receiverMetadata,
+  'memory-tide': memoryTideMetadata,
+}
+
+export const worldList: readonly WorldMetadata[] = [receiverMetadata, memoryTideMetadata]
+
+export function isWorldId(id: string): id is WorldId {
+  return id === 'receiver' || id === 'memory-tide'
+}
+
+export function getWorldMetadata(id: string): WorldMetadata | null {
+  return isWorldId(id) ? worldMetadataRegistry[id] : null
+}
+
+export function resolveWorldSpawn(world: WorldMetadata, spawnId?: string): SpawnPoint {
+  if (spawnId && world.spawns[spawnId]) return world.spawns[spawnId]
+  return world.spawns[world.defaultSpawnId]
+}
+
+export function validateWorldRegistry(registry: Readonly<Record<string, WorldMetadata>> = worldMetadataRegistry): string[] {
+  const errors: string[] = []
+  for (const [key, world] of Object.entries(registry)) {
+    if (world.id !== key) errors.push(`World key ${key} does not match id ${world.id}.`)
+    if (!world.name.trim()) errors.push(`World ${key} is missing a display name.`)
+    if (!world.spawns[world.defaultSpawnId]) {
+      errors.push(`World ${key} defaultSpawnId ${world.defaultSpawnId} does not exist.`)
+    }
+    const g = world.movement.gravity
+    const gLen = Math.hypot(g.direction[0], g.direction[1], g.direction[2])
+    if (g.magnitude <= 0 || Math.abs(gLen - 1) > 1e-3) {
+      errors.push(`World ${key} gravity vector must be positive and normalized.`)
+    }
+    for (const connection of world.connections) {
+      const target = registry[connection.targetWorldId]
+      if (!target) {
+        errors.push(`Connection ${connection.id} references unknown world ${connection.targetWorldId}.`)
+        continue
+      }
+      if (!target.spawns[connection.targetSpawnId]) {
+        errors.push(`Connection ${connection.id} references unknown spawn ${connection.targetSpawnId} in ${target.id}.`)
+      }
+      if (!world.spawns[connection.returnSpawnId]) {
+        errors.push(`Connection ${connection.id} references unknown return spawn ${connection.returnSpawnId} in ${world.id}.`)
+      }
+    }
+  }
+  return errors
+}
+
+export async function loadWorldDefinition(
+  worldId: WorldId,
+  customLoaders?: Partial<Record<WorldId, () => Promise<WorldDefinition>>>,
+): Promise<WorldDefinition> {
+  const metadata = worldMetadataRegistry[worldId]
+  const loader = customLoaders?.[worldId] ?? metadata.load
+  return loader()
+}

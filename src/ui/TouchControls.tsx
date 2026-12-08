@@ -24,6 +24,21 @@ export function DragLook({ player, sensitivity }: { player: Player; sensitivity:
   />
 }
 
+export function JumpButton({ input }: { input: Input }) {
+  return (
+    <button
+      type="button"
+      className="touch-jump"
+      onPointerDown={(event) => {
+        event.preventDefault()
+        input.jump = true
+      }}
+    >
+      Jump
+    </button>
+  )
+}
+
 export function MoveStick({ input }: { input: Input }) {
   const active = useRef<number | null>(null)
   const [offset, setOffset] = useState<[number, number]>([0, 0])

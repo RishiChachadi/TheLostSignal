@@ -1,6 +1,6 @@
 # THE LOST SIGNAL — Creative and Technical Design Bible (v2.0)
 
-Version 2.0 · Consolidated creative and technical specification. World 00 (The Receiver) is frozen at Milestone 07A.5 as the production reference; Milestones 08–16 remain planned future chapters.
+Version 2.0 · Consolidated creative and technical specification. World 00 (*The Receiver*) is frozen at Milestone 07A.5 as the production reference, and Milestone 08 establishes the multi-world engine, jumping physics, and the World 01 (*Memory Tide*) traversal prototype. Full World 01–06 productions (Milestones 09–16) remain planned future chapters.
 
 ## 1. Core Identity and Direction
 
@@ -23,7 +23,7 @@ Version 2.0 · Consolidated creative and technical specification. World 00 (The 
 Target a core main journey of approximately **22–30 minutes** (excluding optional exploration and indefinite rest at the final shore), with no forced timers. Worlds connect in a primarily linear progression while allowing visitors to revisit unlocked locations.
 
 1. **World 00 — The Receiver (Implemented & Frozen at M07A.5)**: An analog concrete and timber monitoring station overlooking monumental chasm piers and a ringed gas giant. Tuning the physical RF receiver recovers `TRANSMISSION 001` and arms the observation-dependent exterior helical staircase anomaly, unsealing the transitional flooded passage.
-2. **World 01 — Memory Tide (M09)**: Shallow reflective water under twilight skies, shaped by Indian stepwell and pillared courtyard geometry. Holds fictionalized fragments of childhood curiosity, ordinary friendships, and quiet wonder. Observation shifts distant thresholds without rewriting factual records.
+2. **World 01 — Memory Tide (M08 Prototype Implemented / Full Production in M09)**: Shallow reflective water under twilight skies, shaped by Indian stepwell and pillared courtyard geometry. M08 validates the stepwell spatial blockout, jumping/elevation physics, and Receiver ↔ Memory Tide transitions; M09 adds full artistic production, fictionalized fragments of childhood curiosity, ordinary friendships, quiet wonder, and observation-based threshold shifts without rewriting factual records.
 3. **World 02 — Cold Storage (M10)**: Snow, frost-bound archives, half-built concepts, and suspended prototypes examining uncertainty around past choices and unrealized possibilities.
 4. **World 03 — The Anomaly (M11)**: A grounded midnight Tokyo-inspired neighborhood bathed in light drizzle that gradually bends toward impossible geometry, localized directional gravity, psychological unease, and brief alternate-reality silhouettes of absent people.
 5. **World 04 — The Singularity (M12)**: Mathematics, music, physics, consciousness, and astronomical phenomena culminating in a luminous singularity, token-like conceptual combinations, and the signature multidimensional crossing sequence.
@@ -55,7 +55,7 @@ Target a core main journey of approximately **22–30 minutes** (excluding optio
 
 ## 7. Roadmap (Milestones 08–16)
 
-- **M08**: Multi-world architecture, world lifecycle coordinator, portal transitions, checkpoint persistence, and jumping/traversal foundations.
+- **M08 (Implemented)**: Multi-world architecture, world lifecycle coordinator, portal transitions, checkpoint persistence, jumping/traversal physics, and World 01 (*Memory Tide*) architectural blockout.
 - **M09**: World 01 — *Memory Tide* (stepwell/courtyard architecture, ripple shaders, memory fragments).
 - **M10**: World 02 — *Cold Storage* (frozen archives, thawed prototypes, unresolved ideas).
 - **M11**: World 03 — *The Anomaly* (midnight streetscape, light drizzle, directional gravity, alternate-reality glimpses).

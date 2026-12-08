@@ -1,59 +1,41 @@
-# World architecture proposal
+# World architecture
 
-WORLD 00 (*The Receiver*) is frozen as the completed reference implementation as of Milestone 07A.5. Introduce this multi-world boundary in Milestone 08 when building World 01 (*Memory Tide*).
+Milestone 08 implements the incremental multi-world engine around the frozen World 00 (*The Receiver*) vertical slice and validates transitions, jumping, and resource disposal with the **World 01 (*Memory Tide*) traversal blockout**.
 
-## Current ownership
+## Implemented Ownership (`M08`)
 
-- `WorldCanvas` owns the canvas, frame loop, camera, and lightweight `CaptureBridge` (`photography.ts`) for render-on-demand local PNG capture, and imports the Receiver scene, layout, ray targets, anomaly visibility and console camera directly.
-- `player.ts` owns movement and look math. Its spawn and calls to `getFloors` and `getObstacles` are Receiver-specific. `collision.ts` already accepts rectilinear floor and obstacle lists and will extend in M08+ for traversal, jumping, and variable-gravity volumes.
-- `useGame` owns the session reducer, input, pointer lock, visibility, settings, and Photography Mode transitions, along with Receiver anomaly state, exit progression and station audio. `useInstrument` owns Receiver tuning and transmission recovery.
-- `App` renders one world and the shared station-styled HTML shell (`src/style.css`). Its archive composes Receiver content and progression summaries directly. The flooded south passage ends inside WORLD 00.
+- **Registry & Contracts (`src/game/worlds/types.ts`, `src/game/worlds/registry.ts`)**: Synchronous `worldMetadataRegistry` holds stable IDs (`'receiver'`, `'memory-tide'`), display codes/names, named spawns, validated bidirectional `connections`, `MovementConfig` (including per-world `gravity`), environment presets, and lazy `load()` factories so reading settings/Archive never imports 3D scene chunks.
+- **Shared Engine Shell**:
+  - `WorldCanvas.tsx`: Owns the single WebGL 2 `<Canvas>`, frame loop, dynamic camera parameters, `CaptureBridge` (`photography.ts`, world-scoped filenames), `Diagnostics` (`worldId`, draw calls, triangles, `gl.info.memory.geometries` / `textures`), and mounts strictly one `activeWorld.Scene` at a time.
+  - `player.ts`, `collision.ts`, `input.ts`: Frame-rate-independent 3D walking, jumping, floor-slab/obstacle/ceiling collision, configurable gravity magnitude, and out-of-bounds recovery ([Movement system](MOVEMENT_SYSTEM.md)).
+  - `useGame.ts`, `App.tsx`, `TouchControls.tsx`, `style.css`: Session state machine (`session.ts` with `'transitioning'` phase), monotonic transition token, lazy load error retry / safe-world fallback, pause/settings, Photography Mode, Archive UI, desktop `Space` jump + mobile `JumpButton`, and shared gesture-gated Web Audio lifecycle (`canyonAudio.ts` switching between Receiver industrial hum and courtyard ambience with zero duplicate open contexts).
+  - `progress.ts`: Versioned multi-world save & M07A.5 migration (`lost-signal:world-progress:v1`).
+- **World Implementations**:
+  - **World 00 (`src/game/worlds/receiver/world.ts`)**: Frozen Receiver geometry, shaders, DSP, local radio audio, personal artifacts, staircase anomaly, full-height jump-safe obstacles, and `portal-memory-tide` threshold unlocked once the south bulkhead opens.
+  - **World 01 prototype (`src/game/worlds/memoryTide/world.ts`)**: Minimal Indian stepwell courtyard traversal blockout (`buildCourtyard.ts`, `layout.ts`, `MemoryTide.tsx`) with ascending/descending sandstone stairs (`0.18 m` steps), jumpable `0.40 m` / `0.42 m` plinths, `2.08 m` colonnade ceiling lintel, reflective shallow basin water shader, `Carved Stepwell Plinth` discovery, and north return threshold (`portal-receiver`).
 
-## Planned world progression (Creative Bible 2.0)
+## Lifecycle & Transition Sequence
 
-- `World 00` (`receiver`): **The Receiver** — frozen vertical slice (M01–M07A.5).
-- `World 01`: **Memory Tide** — oceanic threshold beyond the flooded south passage (M08+).
-- `World 02`: **Cold Storage** — vault/archive architecture (planned M09+).
-- `World 03`: **The Anomaly** — observation-law escalation (planned).
-- `World 04`: **The Singularity + The Void** — deep celestial/gravitational transition (planned).
-- `World 05`: **The Unwritten Frontier** — late-arc frontier (planned).
-- `World 06`: **Outside the Delivery Zone** — closing threshold (planned).
+1. Inspecting a valid `WorldConnectionMeta` threshold (`Enter Memory Tide` or `Return to The Receiver`) clears movement/jump/inspect input, closes active feedback/photography overlays, increments `transitionTokenRef`, sets phase `'transitioning'`, and displays a brief accessible fade scrim (`0 ms` delay and no CSS animation under `prefers-reduced-motion: reduce`).
+2. `loadWorldDefinition` dynamically imports the target world chunk (`world-*.js` in production build). If interrupted by `Escape` / pause / reset / visibility loss, stale async completions see a mismatched token and abort without mutating state.
+3. On failure, `transitionError` offers **Retry transition** (fresh token) or **Return to safe world** cleanly without erasing saved progress.
+4. On success, React unmounts the outgoing `<Scene />` (triggering `useEffect` disposal of all world-owned geometries, `useSurfaceMaterials` textures/materials, shaders, and previous world `AudioContext`), updates `worldProgress` atomically, places the player cleanly at the destination `SpawnPoint`, updates camera parameters, and resumes exploration.
 
-Keep public builds limited to owner-approved worlds and entries per [Creative Bible 2.0](the-lost-signal-design-bible.md).
+## Save Migration & Compatibility (`src/game/state/progress.ts`)
 
-## Registry and world definition
+- Preserves existing keys `lost-signal:settings:v1`, `lost-signal:transmissions:v1`, `lost-signal:anomalies:v1`, and `lost-signal:artifacts:v1` untouched.
+- Migrates M07A.5 saves automatically on first load (unlocking `'memory-tide'` immediately if `anomaly-001` is `'resolved'`, while preserving Receiver transmissions, anomalies, and artifacts).
+- Persists only stable named spawn IDs (`currentWorldId`, `currentSpawnId`, `unlockedWorlds`, `worldDiscoveries`, `returnSpawns`) — never mid-air coordinates or in-flight transition state.
+- `Reset Position` keeps all multi-world progress and restores the player cleanly to a valid spawn in the active world; confirmed `Reset Progress` clears all four versioned keys and returns cleanly to World 00 `entry`.
 
-Keep a synchronous registry of stable world IDs, public display names and lazy loaders. The Receiver entry could point to `import('./receiver/world')`. Keep archive metadata and save schemas in lightweight modules so reading the archive does not load a 3D scene. Require each reachable world to have a default spawn and each connection to name a valid destination spawn. Persist stable world and portal IDs independent of folder names.
+## Planned World Progression Roadmap (Creative Bible 2.0)
 
-A module supplies its scene, camera preferences, named spawn poses, collision query, inspection targets and occluders, progression hooks and optional audio factory. It accepts shared input and player pose, graphics and accessibility settings, a view of local progress, and functions to record discoveries or request a transition. Receiver candidate selection, console controls, lamp response and anomaly checks belong behind this interface. Keep WebGL 2, metre units and the current axes across worlds initially.
+- **World 00 (`receiver`) — The Receiver**: Frozen at M07A.5 (portal integration complete in M08).
+- **World 01 (`memory-tide`) — Memory Tide**: Traversal prototype complete in M08; full artistic/narrative production in M09.
+- **World 02 — Cold Storage** (planned M10).
+- **World 03 — The Anomaly** (planned M11; variable directional gravity).
+- **World 04 — The Singularity & The Void** (planned M12–M13).
+- **World 05 — The Unwritten Frontier** (planned M13).
+- **World 06 — Outside the Delivery Zone** (planned M14; optional approved world).
 
-## Lifecycle and transition interface
-
-Keep one application shell, player/input record and canvas. Use the session reducer to coordinate loading, exploring, inspection and transition UI. A portal requests `{ destinationWorldId, destinationSpawnId, returnSpawnId }` once its source rule passes.
-
-1. Resolve the destination, pause movement, clear held input, save the source checkpoint and suspend its sound. Show a brief text status. Use a cut or a short fade that respects reduced motion.
-2. Load the module under a transition token. Keep the source mounted until the destination definition and spawn are validated. A failed load restores the source checkpoint. Retries get a fresh token, and stale completions are ignored.
-3. Detach the source and release owned resources. Activate the destination scene, resolve collision, apply the named arrival pose and invalidate once. Restore movement through the existing pointer-lock or touch activation path.
-4. Commit the destination checkpoint after activation. Keep only one heavy scene mounted. Suspend rendering on hidden tabs, including during pending transitions. A graphics error returns control to the shared HTML archive and offers retry from the last valid checkpoint.
-
-## Collision and spawn management
-
-Pass a world collision query to the shared mover on each step. Supply the Receiver's existing floors and obstacles through that port, including the bulkhead state, and retain its collision tests. Keep collision independent of render geometry and ray occluders. Add a new collision representation only if another environment requires it.
-
-Give each spawn a position, yaw and pitch, and validate its player footprint against current collision before use. Use named safe anchors for entry, return journeys and Reset Position. Keep the live pose through local overlays. Save anchors rather than raw collision or pointer-lock state.
-
-## Assets and audio
-
-Load procedural generators and tracked art with each lazy module. A world owns its scene-specific geometries, materials, textures, audio sources, listeners and timers. Release them together on exit or failure. Manage shared resource ownership explicitly so an outgoing world cannot dispose assets still in use. Measure GPU and memory behavior across repeated round trips before prefetching heavy assets. A small module preload may precede a transition if hardware headroom permits.
-
-Keep audio choice and gesture handling in the shell. Each world starts its graph only after user authorization, keeps sources bounded, and suspends or disposes them on exit, blur or visibility loss. Receiver radio/DSP and station synthesis remain world-owned. Require readable cues for audio that gates progress.
-
-## Return journeys and save compatibility
-
-Use explicit connections between world and spawn IDs in both directions. Store the last successfully entered portal and its return anchor in the checkpoint. Fall back to Receiver for unknown or invalid checkpoints. Returning visitors see durable changes such as an unsealed bulkhead, while transient timers restart from the saved durable state.
-
-Keep the versioned settings, transmission, anomaly and artifact keys readable. Preserve existing IDs, including the distinction between the transmission and artifact both numbered 001. Qualify future records by world, kind and local ID and map old records into the Receiver namespace. The shell owns shared discoveries and publication filtering. Each world owns its durable progression schema and transitions. Add a separate versioned checkpoint key for world ID and arrival anchor. Validate known IDs and keep in-memory progress when storage is unavailable. The HTML archive remains available before any world loads.
-
-## First implementation step
-
-Extract a Receiver world adapter and exercise fresh-save, resume, reset, visibility, archive and graphics-loss tests against it. Add the registry and transition coordinator when a second world needs them. Use a disposable fixture to prove outbound and return travel, failed-load recovery, save migration and disposal before connecting packaged environments. Keep the public registry limited to owner-approved worlds.
+Keep public builds restricted to owner-approved worlds and entries per [Creative Bible 2.0](the-lost-signal-design-bible.md).

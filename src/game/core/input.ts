@@ -3,6 +3,7 @@ export interface Input {
   touchX: number
   touchY: number
   inspect: boolean
+  jump: boolean
 }
 
 export const movementKeys = new Set([
@@ -10,7 +11,7 @@ export const movementKeys = new Set([
 ])
 
 export function createInput(): Input {
-  return { keys: new Set(), touchX: 0, touchY: 0, inspect: false }
+  return { keys: new Set(), touchX: 0, touchY: 0, inspect: false, jump: false }
 }
 
 export function clearInput(input: Input) {
@@ -18,6 +19,7 @@ export function clearInput(input: Input) {
   input.touchX = 0
   input.touchY = 0
   input.inspect = false
+  input.jump = false
 }
 
 export function movement({ keys, touchX, touchY }: Input): [strafe: number, forward: number] {

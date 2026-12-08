@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { anomalyArchiveEntry, isExitUnlocked } from '../game/anomalies/anomaly'
 import { WorldCanvas } from '../game/core/WorldCanvas'
-import type { Inspectable } from '../game/interactions/inspect'
 import { MAX_SENSITIVITY, MIN_SENSITIVITY, type Quality } from '../game/state/settings'
+import type { WorldInspectable } from '../game/worlds/types'
 import { GraphicsBoundary } from './GraphicsBoundary'
-import { DragLook, MoveStick } from './TouchControls'
+import { DragLook, JumpButton, MoveStick } from './TouchControls'
 import { useGame } from './useGame'
 import { useInstrument } from './useInstrument'
 import { InstrumentPanel } from './InstrumentPanel'
@@ -18,6 +18,7 @@ export function App() {
   const playing = phase === 'playing'
   const operating = phase === 'instrument'
   const inspecting = phase === 'artifact'
+  const transitioning = phase === 'transitioning'
   const artifact = game.session.artifact
   const footstep = useCallback(() => game.playStationCue('step'), [game.playStationCue])
   const instrument = useInstrument(operating, game.enableStationFromRadio)
@@ -28,7 +29,7 @@ export function App() {
   const [showControls, setShowControls] = useState(true)
   const [confirmReset, setConfirmReset] = useState(false)
   const handleInspect = useCallback(
-    (item: Inspectable) => game.onInspect(item, instrument.recoveredIds),
+    (item: WorldInspectable) => game.onInspect(item, instrument.recoveredIds),
     [game.onInspect, instrument.recoveredIds],
   )
   const handleFocusControl = useCallback((control: 'frequency' | 'gain') => {
@@ -54,24 +55,33 @@ export function App() {
     </div>
   )
 
+  const memoryTideUnlocked = game.worldProgress.unlockedWorlds.includes('memory-tide')
+  const memoryTideDiscoveries = game.worldProgress.worldDiscoveries['memory-tide'] ?? []
+  const worldLabel = `${game.activeWorldMeta.code} / ${game.activeWorldMeta.name.toUpperCase()}`
+
   return (
     <main className="experience">
       {!game.failed && (
-        <div className="world">
-          <GraphicsBoundary onFailure={game.onFailure}>
-            <WorldCanvas
-              canvas={game.canvas} captureRef={game.captureRef} player={game.player} input={game.input} dpr={game.dpr} quality={game.settings.quality}
-              preview={phase === 'entry' || (phase === 'archive' && game.session.archiveReturn === 'entry')}
-              playing={playing} operating={operating} instrument={instrument} onFocusControl={handleFocusControl}
-              hasTriggerTransmission={instrument.recovered}
-              anomalyState={game.anomalyState} doorOpen={game.doorOpen} lampFluctuateId={game.lampFluctuateId}
-              onAnomalyState={game.onAnomalyState} onGuidanceAvailable={game.onGuidanceAvailable}
-              onPassageMix={game.onPassageMix} onFootstep={footstep}
-              hidden={game.hidden} debug={game.settings.debug} resetVersion={game.resetVersion}
-              onReady={game.onReady} onFailure={game.onFailure}
-              onTarget={game.setTarget} onInspect={handleInspect} onDebug={game.setDebug}
-            />
-          </GraphicsBoundary>
+        <div className="world" style={{ background: game.activeWorldMeta.environment.skyColor }}>
+          {game.activeWorld && (
+            <GraphicsBoundary onFailure={game.onFailure}>
+              <WorldCanvas
+                activeWorld={game.activeWorld}
+                canvas={game.canvas} captureRef={game.captureRef}
+                player={game.player} playerMotion={game.playerMotion} input={game.input}
+                dpr={game.dpr} quality={game.settings.quality}
+                preview={phase === 'entry' || (phase === 'archive' && game.session.archiveReturn === 'entry')}
+                playing={playing} operating={operating} instrument={instrument} onFocusControl={handleFocusControl}
+                hasTriggerTransmission={instrument.recovered}
+                anomalyState={game.anomalyState} doorOpen={game.doorOpen} lampFluctuateId={game.lampFluctuateId}
+                onAnomalyState={game.onAnomalyState} onGuidanceAvailable={game.onGuidanceAvailable}
+                onAmbientMix={game.onAmbientMix} onFootstep={footstep}
+                hidden={game.hidden} debug={game.settings.debug} resetVersion={game.resetVersion}
+                onReady={game.onReady} onFailure={game.onFailure}
+                onTarget={game.setTarget} onInspect={handleInspect} onDebug={game.setDebug}
+              />
+            </GraphicsBoundary>
+          )}
         </div>
       )}
 
@@ -101,7 +111,7 @@ export function App() {
               </div>
               {showControls && !game.touch && (
                 <p className="entry-controls">
-                  WASD / arrows to move · {game.mode === 'drag' ? 'Drag' : 'Mouse'} to look · P for photo · Esc to pause
+                  WASD / arrows move · Space jump · {game.mode === 'drag' ? 'Drag' : 'Mouse'} look · P photo · Esc pause
                 </p>
               )}
               {game.notice && <p className="notice" role="status">{game.notice.message}</p>}
@@ -119,6 +129,7 @@ export function App() {
                     <button type="button" onClick={game.enterPhotoMode}>Photo</button>
                     <button type="button" className="touch-pause" onClick={game.pause}>Pause</button>
                   </div>
+                  <JumpButton input={game.input} />
                   <button type="button" className="touch-inspect" disabled={!game.target}
                     onClick={() => { game.input.inspect = true }}>Inspect</button>
                 </>
@@ -131,7 +142,7 @@ export function App() {
           {game.photoMode && (
             <section className="photo-bar" aria-label="Photography mode">
               <div className="photo-meta">
-                <p className="signal">VIEWFINDER · LOCAL CAPTURE</p>
+                <p className="signal">VIEWFINDER · {game.activeWorldMeta.name.toUpperCase()}</p>
                 <p className="photo-status" role="status">
                   {game.photoStatus ?? (game.touch ? 'Drag to frame · tap Capture' : 'Drag to frame · C capture · P exit')}
                 </p>
@@ -143,13 +154,39 @@ export function App() {
             </section>
           )}
           {!game.photoMode && game.settings.debug && game.debug && (
-            <div className="debug" data-testid="diagnostics">
+            <div
+              className="debug"
+              data-testid="diagnostics"
+              data-world={game.debug.worldId}
+              data-geometries={game.debug.geometries}
+              data-textures={game.debug.textures}
+            >
               X {game.debug.x.toFixed(2)} · Z {game.debug.z.toFixed(2)} · Y {game.debug.y.toFixed(2)}<br />
               Yaw {game.debug.yaw.toFixed(2)} · Pitch {game.debug.pitch.toFixed(2)}<br />
               {game.debug.calls} draw calls · {game.debug.triangles.toLocaleString('en-US')} triangles · {game.debug.bufferWidth} × {game.debug.bufferHeight} · DPR {game.debug.dpr.toFixed(2)}
             </div>
           )}
         </>
+      )}
+
+      {transitioning && (
+        <section className="transition-scrim" aria-live="polite" aria-labelledby="transition-title">
+          {game.transitionError ? (
+            <div className="panel" role="alert">
+              <p className="signal">TRANSITION INTERRUPTED</p>
+              <h1 id="transition-title" ref={heading} tabIndex={-1}>Threshold unreachable</h1>
+              <p>{game.transitionError.message}</p>
+              <button type="button" className="primary" onClick={game.retryFailedTransition}>Retry transition</button>
+              <button type="button" onClick={() => { void game.cancelFailedTransition() }}>Return to safe world</button>
+            </div>
+          ) : (
+            <div className="transition-card" role="status">
+              <p className="signal">WORLD TRANSITION</p>
+              <h1 id="transition-title" ref={heading} tabIndex={-1}>{game.transitionStatus?.title ?? 'Crossing threshold'}</h1>
+              <p>{game.transitionStatus?.subtitle ?? 'Stepping across the threshold…'}</p>
+            </div>
+          )}
+        </section>
       )}
 
       {operating && (
@@ -166,12 +203,12 @@ export function App() {
           onShuffle={() => game.playStationCue('shuffle')} lockHelp={lockHelp} />
       )}
 
-      {!playing && !operating && !inspecting && (phase !== 'entry' || game.failed) && (
+      {!playing && !operating && !inspecting && !transitioning && (phase !== 'entry' || game.failed) && (
         <section className="scrim" aria-labelledby="menu-title">
           <div className="panel">
             {phase === 'archive' ? (
               <>
-                <p className="signal">WORLD 00 / THE RECEIVER</p>
+                <p className="signal">{worldLabel}</p>
                 <h1 id="menu-title" ref={heading} tabIndex={-1}>Archive</h1>
                 <dl className="archive">
                   <dt>Receiver</dt>
@@ -198,6 +235,16 @@ export function App() {
                         ? 'Bulkhead unsealed. The south exit can now be opened.'
                         : 'The next transmission has yet to be recovered.'}
                   </dd>
+                  {memoryTideUnlocked && (
+                    <>
+                      <dt>World 01 · Memory Tide</dt>
+                      <dd>
+                        {memoryTideDiscoveries.includes('stepwell-plinth')
+                          ? 'Stepwell courtyard reached. Sandstone plinth logged beside still water.'
+                          : 'Flooded threshold open beyond the south bulkhead.'}
+                      </dd>
+                    </>
+                  )}
                 </dl>
                 {transmissions.filter(({ id }) => instrument.recoveredIds.includes(id)).map((item) => (
                   <pre className="archive-transmission" key={item.id}>{item.lines.join('\n')}</pre>
@@ -224,7 +271,7 @@ export function App() {
             ) : game.failed ? (
               <>
                 <h1 id="menu-title" ref={heading} tabIndex={-1}>Signal interrupted</h1>
-                <p>The 3D receiver needs an active WebGL 2 context.</p>
+                <p>The 3D scene needs an active WebGL 2 context.</p>
                 <button onClick={game.retry}>Retry graphics</button>
                 <button onClick={() => game.dispatch('archive')}>Read the archive</button>
               </>
@@ -256,10 +303,10 @@ export function App() {
                 </label>
                 {confirmReset ? (
                   <div className="confirm-reset" role="group" aria-label="Confirm progress reset">
-                    <p>Erase recovered transmissions, anomaly progress and artifact discoveries?</p>
+                    <p>Erase recovered transmissions, anomaly progress, world progression and artifact discoveries?</p>
                     <div className="confirm-actions">
                       <button type="button" onClick={() => {
-                        game.resetProgress(instrument.resetInstrument)
+                        void game.resetProgress(instrument.resetInstrument)
                         setConfirmReset(false)
                       }}>Confirm progress reset</button>
                       <button type="button" onClick={() => setConfirmReset(false)}>Cancel</button>
@@ -272,15 +319,15 @@ export function App() {
               </>
             ) : (
               <>
-                <p className="signal">WORLD 00 / THE RECEIVER</p>
+                <p className="signal">{worldLabel}</p>
                 <h1 id="menu-title" ref={heading} tabIndex={-1}>Paused</h1>
                 <button className="primary" onClick={() => game.activate()}>Resume</button>
                 <button type="button" onClick={game.openPhotography}>Photography mode</button>
                 <button onClick={() => game.dispatch('settings')}>Settings</button>
                 <button onClick={game.reset}>Reset Position</button>
                 <button onClick={() => game.dispatch('archive')}>Read the archive</button>
-                <p className="controls">{game.touch ? 'Stick to move · drag to look · Inspect to interact' :
-                  `WASD or arrows to move · ${game.mode === 'drag' ? 'drag' : 'mouse'} to look · E interact · P photo`}</p>
+                <p className="controls">{game.touch ? 'Stick move · drag look · Jump/Inspect buttons' :
+                  `WASD/arrows move · Space jump · ${game.mode === 'drag' ? 'drag' : 'mouse'} look · E interact · P photo`}</p>
                 {lockHelp}
               </>
             )}

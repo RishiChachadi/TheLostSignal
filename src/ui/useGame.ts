@@ -1,22 +1,45 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  clearProgressStorage, isExitUnlocked, readAnomalies, saveAnomalyState, staircaseAnomaly,
-  type AnomalyState,
+  clearProgressStorage, isExitUnlocked, readAnomalies, saveAnomalyState, staircaseAnomaly, type AnomalyState,
 } from '../game/anomalies/anomaly'
 import { ARTIFACT_KEY, discoverArtifact, readDiscoveries } from '../game/artifacts/discoveries'
 import type { Diagnostics } from '../game/core/WorldCanvas'
 import { clearInput, createInput, movementKeys } from '../game/core/input'
-import { createPlayer, look, resetPlayer } from '../game/core/player'
-import { inspectionMessage, type Inspectable } from '../game/interactions/inspect'
+import {
+  createPlayer, createPlayerMotion, look, resetPlayer, resetPlayerMotion,
+} from '../game/core/player'
+import { inspectionMessage } from '../game/interactions/inspect'
 import { createStationAudioSession, type StationCue } from '../game/signal/canyonAudio'
+import {
+  clearWorldProgress, discoverWorldEntry, readWorldProgress, recordWorldTransition, unlockWorld,
+  type WorldProgress,
+} from '../game/state/progress'
 import { initialSession, transition, type Session } from '../game/state/session'
 import { defaults, loadSettings, renderScale, saveSettings } from '../game/state/settings'
+import {
+  getWorldMetadata, loadWorldDefinition, resolveWorldSpawn, worldMetadataRegistry,
+} from '../game/worlds/registry'
+import type { WorldConnectionMeta, WorldDefinition, WorldId, WorldInspectable } from '../game/worlds/types'
 
 function readDisplay() {
   return {
     width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio,
     touch: window.matchMedia('(pointer: coarse)').matches,
   }
+}
+
+function isInteractiveControl(target: EventTarget | null) {
+  if (!(target instanceof Element)) return false
+  return Boolean(target.closest('button, input, select, textarea, a[href], summary, [role="button"], [role="slider"]'))
+}
+
+const reducedMotionQuery = typeof matchMedia === 'function'
+  ? matchMedia('(prefers-reduced-motion: reduce)')
+  : { matches: false }
+
+export interface TransitionErrorState {
+  connection: WorldConnectionMeta
+  message: string
 }
 
 export function useGame() {
@@ -32,13 +55,27 @@ export function useGame() {
   const [mode, setMode] = useState<'lock' | 'drag'>('lock')
   const [lockError, setLockError] = useState(false)
   const [resetVersion, setResetVersion] = useState(0)
-  const [target, setTarget] = useState<Inspectable | null>(null)
-  const [notice, setNotice] = useState<Inspectable | null>(null)
+  const [target, setTarget] = useState<WorldInspectable | null>(null)
+  const [notice, setNotice] = useState<WorldInspectable | null>(null)
   const [debug, setDebug] = useState<Diagnostics | null>(null)
+
   const [anomalyState, setAnomalyState] = useState<AnomalyState>(() => {
     try { return readAnomalies(window.localStorage)[staircaseAnomaly.id] ?? 'dormant' } catch { return 'dormant' }
   })
   const [doorOpen, setDoorOpen] = useState(() => anomalyState === 'resolved')
+  const [worldProgress, setWorldProgress] = useState<WorldProgress>(() => {
+    try { return readWorldProgress(window.localStorage) } catch { return readWorldProgress(null) }
+  })
+  const worldProgressRef = useRef(worldProgress)
+  worldProgressRef.current = worldProgress
+
+  const [activeWorld, setActiveWorld] = useState<WorldDefinition | null>(null)
+  const activeWorldRef = useRef<WorldDefinition | null>(activeWorld)
+  activeWorldRef.current = activeWorld
+  const [transitionStatus, setTransitionStatus] = useState<{ title: string; subtitle: string } | null>(null)
+  const [transitionError, setTransitionError] = useState<TransitionErrorState | null>(null)
+  const transitionTokenRef = useRef(0)
+
   const [lampFluctuateId, setLampFluctuateId] = useState(0)
   const [guidanceAvailable, setGuidanceAvailable] = useState(false)
   const [stationSoundChoice, setStationSound] = useState<boolean | null>(null)
@@ -61,7 +98,19 @@ export function useGame() {
   const photoModeRef = useRef(false)
   const [photoStatus, setPhotoStatus] = useState<string | null>(null)
   const photoStatusTimer = useRef<number | undefined>(undefined)
-  const [player] = useState(createPlayer)
+
+  const [player] = useState(() => {
+    const initial = createPlayer()
+    const meta = getWorldMetadata(worldProgress.currentWorldId) ?? worldMetadataRegistry.receiver
+    const spawnPose = resolveWorldSpawn(meta, worldProgress.currentSpawnId)
+    resetPlayer(initial, spawnPose)
+    return initial
+  })
+  const [playerMotion] = useState(() => {
+    const meta = getWorldMetadata(worldProgress.currentWorldId) ?? worldMetadataRegistry.receiver
+    const spawnPose = resolveWorldSpawn(meta, worldProgress.currentSpawnId)
+    return createPlayerMotion(spawnPose)
+  })
   const [input] = useState(createInput)
   const pointerPending = useRef(false)
   const playingInDragMode = useRef(false)
@@ -71,6 +120,23 @@ export function useGame() {
     const next: Session = transition(sessionRef.current, action)
     sessionRef.current = next
     setSession(next)
+  }, [])
+
+  // Load initial active world on startup cleanly.
+  useEffect(() => {
+    let cancelled = false
+    const initialWorldId = worldProgressRef.current.currentWorldId
+    void loadWorldDefinition(initialWorldId)
+      .catch(() => loadWorldDefinition('receiver'))
+      .then((definition) => {
+        if (cancelled) return
+        activeWorldRef.current = definition
+        setActiveWorld(definition)
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true)
+      })
+    return () => { cancelled = true }
   }, [])
 
   const clearFeedback = useCallback(() => {
@@ -87,6 +153,9 @@ export function useGame() {
   }, [])
 
   const pause = useCallback(() => {
+    transitionTokenRef.current += 1
+    setTransitionStatus(null)
+    setTransitionError(null)
     pointerPending.current = false
     clearInput(input)
     clearFeedback()
@@ -138,13 +207,19 @@ export function useGame() {
       const element = canvas.current
       if (element && document.pointerLockElement === element) {
         if (!pointerPending.current) {
-          if (sessionRef.current.phase !== 'playing') document.exitPointerLock()
+          if (sessionRef.current.phase !== 'playing' && sessionRef.current.phase !== 'transitioning') {
+            document.exitPointerLock()
+          }
           return
         }
         pointerPending.current = false
         element.focus({ preventScroll: true })
         dispatch('play')
-      } else if (sessionRef.current.phase === 'playing' && !playingInDragMode.current && !photoModeRef.current) {
+      } else if (
+        (sessionRef.current.phase === 'playing' || sessionRef.current.phase === 'transitioning') &&
+        !playingInDragMode.current &&
+        !photoModeRef.current
+      ) {
         pause()
       }
     }
@@ -186,6 +261,7 @@ export function useGame() {
       playingInDragMode.current = true
       setMode('drag')
     }
+    canvas.current?.focus({ preventScroll: true })
   }, [clearPhotoState, display.touch, mode])
 
   const openPhotography = useCallback(() => {
@@ -209,7 +285,9 @@ export function useGame() {
     const keyDown = (event: KeyboardEvent) => {
       const current = sessionRef.current.phase
       if (event.code === 'Escape') {
-        if (current === 'playing' || current === 'instrument' || current === 'artifact') pause()
+        if (current === 'playing' || current === 'instrument' || current === 'artifact' || current === 'transitioning') {
+          pause()
+        }
         if (current === 'settings' || current === 'archive') dispatch('back')
       }
       if (current !== 'playing') return
@@ -227,6 +305,10 @@ export function useGame() {
       if (movementKeys.has(event.code)) {
         event.preventDefault()
         input.keys.add(event.code)
+      }
+      if (event.code === 'Space' && !event.repeat && !isInteractiveControl(event.target)) {
+        event.preventDefault()
+        input.jump = true
       }
       if (event.code === 'KeyE' && !event.repeat && !photoModeRef.current) input.inspect = true
     }
@@ -256,19 +338,106 @@ export function useGame() {
     try { saveSettings(window.localStorage, settings) } catch { /* Storage is optional. */ }
   }, [settings])
 
-  const inStation = session.phase === 'playing' || session.phase === 'artifact'
+  const inWorld = session.phase === 'playing' || session.phase === 'artifact'
   useEffect(() => {
-    if (!inStation || hidden || !stationSound) {
+    if (!inWorld || hidden || !stationSound) {
       stationAudio.disable()
       return
     }
     void stationAudio.enable().then(() => {
-      if (sessionRef.current.phase === 'playing' && !document.hidden) {
-        stationAudio.update(true, doorOpenRef.current ? Math.max(0, Math.min(1, (player.z - 3.6) / 4.8)) : 0)
+      if (sessionRef.current.phase === 'playing' && !document.hidden && activeWorldRef.current) {
+        const isReceiver = activeWorldRef.current.metadata.id === 'receiver'
+        const mix = activeWorldRef.current.getAmbientMix?.(
+          { x: player.x, y: playerMotion.y, z: player.z },
+          { doorOpen: doorOpenRef.current, anomalyState: anomalyStateRef.current },
+        ) ?? 0
+        stationAudio.update(true, mix, isReceiver)
       }
     })
     return () => { stationAudio.dispose() }
-  }, [inStation, hidden, stationSound, stationAudio, player])
+  }, [inWorld, hidden, stationSound, stationAudio, player, playerMotion, activeWorld])
+
+  const beginWorldTransition = useCallback(async (connection: WorldConnectionMeta) => {
+    const targetMeta = getWorldMetadata(connection.targetWorldId)
+    if (!targetMeta) return
+    const token = ++transitionTokenRef.current
+    const fromWorldId = activeWorldRef.current?.metadata.id
+    clearInput(input)
+    clearFeedback()
+    clearPhotoState()
+    setTransitionError(null)
+    setTransitionStatus({ title: targetMeta.name, subtitle: connection.transitionMessage })
+    dispatch('transition')
+
+    const fadeMs = reducedMotionQuery.matches ? 0 : 240
+    try {
+      const [nextWorld] = await Promise.all([
+        loadWorldDefinition(connection.targetWorldId),
+        fadeMs > 0 ? new Promise<void>((resolve) => window.setTimeout(resolve, fadeMs)) : Promise.resolve(),
+      ])
+      if (token !== transitionTokenRef.current) return
+
+      const spawnPose = resolveWorldSpawn(nextWorld.metadata, connection.targetSpawnId)
+      let storage: Storage | null = null
+      try { storage = window.localStorage } catch { /* Storage optional. */ }
+      const nextProgress = recordWorldTransition(
+        storage,
+        worldProgressRef.current,
+        connection.targetWorldId,
+        spawnPose.id,
+        fromWorldId,
+        connection.returnSpawnId,
+      )
+      worldProgressRef.current = nextProgress
+      setWorldProgress(nextProgress)
+
+      resetPlayer(player, spawnPose)
+      resetPlayerMotion(playerMotion, spawnPose)
+      activeWorldRef.current = nextWorld
+      setActiveWorld(nextWorld)
+      if (nextWorld.metadata.id === 'receiver' && anomalyStateRef.current === 'resolved') {
+        doorOpenRef.current = true
+        setDoorOpen(true)
+      }
+      setResetVersion((version) => version + 1)
+      setTransitionStatus(null)
+      dispatch('play')
+      canvas.current?.focus({ preventScroll: true })
+    } catch {
+      if (token !== transitionTokenRef.current) return
+      setTransitionStatus(null)
+      if (canvas.current && document.pointerLockElement === canvas.current) document.exitPointerLock()
+      setTransitionError({
+        connection,
+        message: `Could not load ${targetMeta.name}. Your progress in ${activeWorldRef.current?.metadata.name ?? 'The Receiver'} is safe.`,
+      })
+    }
+  }, [clearFeedback, clearPhotoState, dispatch, input, player, playerMotion])
+
+  const retryFailedTransition = useCallback(() => {
+    const err = transitionError
+    if (!err) return
+    void beginWorldTransition(err.connection)
+  }, [beginWorldTransition, transitionError])
+
+  const cancelFailedTransition = useCallback(async () => {
+    transitionTokenRef.current += 1
+    setTransitionError(null)
+    setTransitionStatus(null)
+    const fallbackMeta = worldMetadataRegistry.receiver
+    const current = activeWorldRef.current
+    if (!current) {
+      const receiverDef = await loadWorldDefinition('receiver')
+      activeWorldRef.current = receiverDef
+      setActiveWorld(receiverDef)
+    }
+    const safeMeta = (activeWorldRef.current ?? { metadata: fallbackMeta }).metadata
+    const spawnPose = resolveWorldSpawn(safeMeta, worldProgressRef.current.currentSpawnId)
+    resetPlayer(player, spawnPose)
+    resetPlayerMotion(playerMotion, spawnPose)
+    setResetVersion((version) => version + 1)
+    dispatch('pause')
+  }, [dispatch, player, playerMotion])
 
   const handleAnomalyState = useCallback((next: AnomalyState) => {
     const prev = anomalyStateRef.current
@@ -284,6 +453,13 @@ export function useGame() {
     if (next === 'discovered' || next === 'resolved') {
       setGuidanceAvailable(false)
     }
+    if (next === 'resolved') {
+      let storage: Storage | null = null
+      try { storage = window.localStorage } catch { /* Storage optional. */ }
+      const unlocked = unlockWorld(storage, worldProgressRef.current, 'memory-tide')
+      worldProgressRef.current = unlocked
+      setWorldProgress(unlocked)
+    }
     try { saveAnomalyState(window.localStorage, staircaseAnomaly.id, next) } catch { /* Storage is optional. */ }
   }, [stationAudio])
 
@@ -291,9 +467,8 @@ export function useGame() {
     setGuidanceAvailable(true)
   }, [])
 
-  const handlePassageMix = useCallback((mix: number) => {
-    // A frame can finish before React applies the inspection phase to the canvas.
-    if (sessionRef.current.phase === 'playing') stationAudio.update(true, mix)
+  const handleAmbientMix = useCallback((mix: number, ambientHum: boolean) => {
+    if (sessionRef.current.phase === 'playing') stationAudio.update(true, mix, ambientHum)
   }, [stationAudio])
 
   const playStationCue = useCallback((cue: StationCue) => {
@@ -304,7 +479,23 @@ export function useGame() {
     if (anomalyStateRef.current === 'transformed') handleAnomalyState('discovered')
   }, [handleAnomalyState])
 
-  const onInspect = useCallback((item: Inspectable, recoveredIds: readonly string[] = []) => {
+  const onInspect = useCallback((item: WorldInspectable, recoveredIds: readonly string[] = []) => {
+    if (item.connection && sessionRef.current.phase === 'playing') {
+      void beginWorldTransition(item.connection)
+      return
+    }
+    if (item.discoveryId && sessionRef.current.phase === 'playing') {
+      const worldId = activeWorldRef.current?.metadata.id ?? 'memory-tide'
+      let storage: Storage | null = null
+      try { storage = window.localStorage } catch { /* Optional */ }
+      const next = discoverWorldEntry(storage, worldProgressRef.current, worldId, item.discoveryId)
+      worldProgressRef.current = next
+      setWorldProgress(next)
+      setNotice(item)
+      window.clearTimeout(noticeTimer.current)
+      noticeTimer.current = window.setTimeout(() => setNotice(null), 4600)
+      return
+    }
     if (item.artifact && sessionRef.current.phase === 'playing') {
       const artifact = item.artifact
       let storage: Storage | null = null
@@ -343,10 +534,16 @@ export function useGame() {
     })
     window.clearTimeout(noticeTimer.current)
     noticeTimer.current = window.setTimeout(() => setNotice(null), 4600)
-  }, [input, clearFeedback, dispatch, handleAnomalyState, stationAudio])
+  }, [beginWorldTransition, input, clearFeedback, dispatch, handleAnomalyState, stationAudio])
 
   function reset() {
-    resetPlayer(player)
+    const worldMeta = activeWorldRef.current?.metadata ?? worldMetadataRegistry.receiver
+    const spawnId = worldProgressRef.current.currentWorldId === worldMeta.id
+      ? worldProgressRef.current.currentSpawnId
+      : worldMeta.defaultSpawnId
+    const spawnPose = resolveWorldSpawn(worldMeta, spawnId)
+    resetPlayer(player, spawnPose)
+    resetPlayerMotion(playerMotion, spawnPose)
     clearInput(input)
     clearFeedback()
     clearPhotoState()
@@ -354,9 +551,11 @@ export function useGame() {
     setResetVersion((version) => version + 1)
   }
 
-  function resetProgress(resetInstrument: () => void) {
-    try { clearProgressStorage(window.localStorage) } catch { /* Storage is optional. */ }
-    try { window.localStorage.removeItem(ARTIFACT_KEY) } catch { /* Storage is optional. */ }
+  async function resetProgress(resetInstrument: () => void) {
+    transitionTokenRef.current += 1
+    try { window.localStorage.removeItem(ARTIFACT_KEY) } catch { /* Optional */ }
+    try { clearProgressStorage(window.localStorage) } catch { /* Optional */ }
+    try { clearWorldProgress(window.localStorage) } catch { /* Optional */ }
     discoveries.current = []
     setDiscoveredIds(discoveries.current)
     resetInstrument()
@@ -366,19 +565,40 @@ export function useGame() {
     setDoorOpen(false)
     setGuidanceAvailable(false)
     setLampFluctuateId(0)
-    reset()
+
+    const initialProg = readWorldProgress(null)
+    worldProgressRef.current = initialProg
+    setWorldProgress(initialProg)
+
+    const receiverSpawn = resolveWorldSpawn(worldMetadataRegistry.receiver, 'entry')
+    if (activeWorldRef.current?.metadata.id !== 'receiver') {
+      const receiverDef = await loadWorldDefinition('receiver')
+      activeWorldRef.current = receiverDef
+      setActiveWorld(receiverDef)
+    }
+    resetPlayer(player, receiverSpawn)
+    resetPlayerMotion(playerMotion, receiverSpawn)
+    clearInput(input)
+    clearFeedback()
+    clearPhotoState()
+    setDebug(null)
+    setResetVersion((version) => version + 1)
   }
 
+  const activeWorldMeta = activeWorld?.metadata ?? getWorldMetadata(worldProgress.currentWorldId) ?? worldMetadataRegistry.receiver
+
   return {
-    session, dispatch, player, input, pause, activate, reset, resetProgress, onInspect, onReady, onFailure,
+    session, dispatch, activeWorld, activeWorldMeta, worldProgress,
+    player, playerMotion, input, pause, activate, reset, resetProgress, onInspect, onReady, onFailure,
     settings, setSettings, canvas, captureRef, ready, failed, hidden, lockError, mode, touch: display.touch,
     photoMode, photoStatus, enterPhotoMode, exitPhotoMode, openPhotography, takePhoto,
+    transitionStatus, transitionError, retryFailedTransition, cancelFailedTransition,
     resetVersion, notice, target, setTarget, debug, setDebug,
     anomalyState, doorOpen, lampFluctuateId, guidanceAvailable,
     stationSound, setStationSound, enableStationFromRadio, discoveredIds, playStationCue,
     onAnomalyState: handleAnomalyState,
     onGuidanceAvailable: handleGuidanceAvailable,
-    onPassageMix: handlePassageMix,
+    onAmbientMix: handleAmbientMix,
     confirmAnomalyDiscovery,
     dpr: renderScale(settings.quality, display.dpr, display.width, display.height),
     retry: () => {
@@ -388,3 +608,6 @@ export function useGame() {
     },
   }
 }
+
+export type GameController = ReturnType<typeof useGame>
+export type { WorldId }

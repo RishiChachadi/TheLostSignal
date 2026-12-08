@@ -1,5 +1,5 @@
 import { localArtifactPreview } from '../../../content/artifacts'
-import type { Bounds } from '../../core/collision'
+import type { Bounds, CeilingBounds } from '../../core/collision'
 
 export type Triplet = [number, number, number]
 export type Box = readonly [center: Triplet, size: Triplet]
@@ -59,6 +59,13 @@ export const passageWalls: readonly Box[] = [
   [[2.03, 1.65, 7.65], [0.24, 3.3, 6.3]],
   [[4.47, 1.65, 7.65], [0.24, 3.3, 6.3]],
   [[3.25, 1.65, 10.35], [2.6, 3.3, 0.4]],
+]
+export const portalMemoryTide: Box = [[3.25, 1.35, 10.12], [2.1, 2.1, 0.36]]
+export const ceilings: readonly CeilingBounds[] = [
+  { minX: -10.52, maxX: -6.0, minZ: 2.55, maxZ: 4.51, bottomY: 2.935, topY: 3.285 },
+  { minX: -6.37, maxX: -5.73, minZ: 2.62, maxZ: 4.3, bottomY: 2.688, topY: 3.048 },
+  { minX: 2.1, maxX: 4.4, minZ: 4.14, maxZ: 4.5, bottomY: 2.52, topY: 3.8 },
+  { minX: 1.91, maxX: 4.59, minZ: 4.5, maxZ: 10.55, bottomY: 3.1, topY: 3.66 },
 ]
 export const openDoorPanel: Box = [[4.16, 1.25, 5.12], [0.22, 2.32, 1.84]]
 export const spawn = { x: -7.35, z: 3.47, yaw: -Math.PI / 2, pitch: 0 }

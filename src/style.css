@@ -172,9 +172,34 @@ kbd {
   display: flex; gap: 0.5rem;
 }
 .touch-actions .touch-pause { position: static; }
-.touch-actions button, .touch-pause, .touch-inspect { background: #131a1de8; border-color: var(--brass); }
+.touch-actions button, .touch-pause, .touch-inspect, .touch-jump { background: #131a1de8; border-color: var(--brass); }
 .touch-pause { position: fixed; top: 1.2rem; right: 1.2rem; }
 .touch-inspect { position: fixed; right: 1.2rem; bottom: 1.2rem; }
+.touch-jump { position: fixed; right: 1.2rem; bottom: 4.8rem; min-width: 4.9rem; }
+.transition-scrim {
+  position: fixed; inset: 0;
+  display: grid; place-items: center;
+  padding: 1rem;
+  background: radial-gradient(circle at 50% 45%, #0d1d22f0 0%, #070b0ef8 100%);
+  animation: threshold-fade 220ms ease-out;
+}
+.transition-card {
+  width: min(100%, 24rem);
+  padding: 1.3rem 1.5rem;
+  background: var(--charcoal);
+  border: 1px solid var(--brass);
+  border-top: 2px solid #63b8b2;
+  box-shadow: 0 1rem 3.5rem #05090cb8;
+}
+.transition-card h1 { margin: 0.35rem 0; font-size: 1.6rem; font-weight: 650; }
+.transition-card p { margin: 0.25rem 0 0; color: #c7d1ce; font-size: 0.9rem; }
+@keyframes threshold-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .transition-scrim { animation: none; }
+}
 .photo-bar {
   position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
   width: min(520px, calc(100vw - 24px));
