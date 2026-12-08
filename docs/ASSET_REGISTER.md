@@ -67,6 +67,16 @@ The project authored each prop geometry below. The headphones are imported from 
 
 The GLB uses 82,888 bytes of decoded vertex and index data and contains no images. Existing WebP dimensions and the estimated material texture memory remain at the M07A.2 budget. The carved knob meshes and dial markings are counted in the receiver figure. [Acquisition and authoring workflow](PROP_PIPELINE.md)
 
+## M07A.5 final integration additions
+
+Milestone 07A.5 freezes World 00 with zero new downloaded textures, fonts, or external assets:
+
+| Addition | Source | Overhead / provenance | Use |
+| --- | --- | --- | --- |
+| Lived-in workstation storytelling details | Procedural primitives in `src/game/worlds/receiver/workstation.ts` | `+340` static triangles (`hero` view `58,340 -> 58,680`), vertex colors only | Calibration slip beside the mug, sharpened pencil + brass ferrule, notebook margin diagram/bookmark, rotated mug handle, faint coffee ring |
+| Architectural concrete patina | Vertex shading in `src/game/worlds/receiver/bakedLighting.ts` | `0` extra draw calls or textures | Subtle lower-slab dampness (`y < 0.42`) and parapet coping weathering (`0.55 <= y <= 0.96`) |
+| Station UI & local Photography Mode | CSS tokens (`src/style.css`) and local render-on-demand capture (`src/game/core/photography.ts`) | Zero network calls; keeps `preserveDrawingBuffer: false` | Charcoal/amber/phosphor-green station HUD and client-side PNG download (`the-lost-signal-YYYYMMDD-HHMMSS.png`) |
+
 ## Receiver preview distribution
 
 Runtime visuals and sounds come from the local procedural and CC0 sources in this register. The build contains no concept reference images, entertainment artwork or recordings, or downloaded fonts. Keep the concept files in the source workspace while their original licensing is undocumented.

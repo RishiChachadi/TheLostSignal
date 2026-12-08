@@ -1,13 +1,25 @@
 # World architecture proposal
 
-WORLD 00 is the reference implementation for future environments. Introduce this boundary when building the first additional world.
+WORLD 00 (*The Receiver*) is frozen as the completed reference implementation as of Milestone 07A.5. Introduce this multi-world boundary in Milestone 08 when building World 01 (*Memory Tide*).
 
 ## Current ownership
 
-- `WorldCanvas` owns the canvas, frame loop and camera, and imports the Receiver scene, layout, ray targets, anomaly visibility and console camera directly.
-- `player.ts` owns movement and look math. Its spawn and calls to `getFloors` and `getObstacles` are Receiver-specific. `collision.ts` already accepts rectilinear floor and obstacle lists.
-- `useGame` owns the session reducer, input, pointer lock, visibility and settings, along with Receiver anomaly state, exit progression and station audio. `useInstrument` owns Receiver tuning and transmission recovery.
-- `App` renders one world and the shared HTML shell. Its archive composes Receiver content and progression summaries directly. The flooded south passage ends inside WORLD 00.
+- `WorldCanvas` owns the canvas, frame loop, camera, and lightweight `CaptureBridge` (`photography.ts`) for render-on-demand local PNG capture, and imports the Receiver scene, layout, ray targets, anomaly visibility and console camera directly.
+- `player.ts` owns movement and look math. Its spawn and calls to `getFloors` and `getObstacles` are Receiver-specific. `collision.ts` already accepts rectilinear floor and obstacle lists and will extend in M08+ for traversal, jumping, and variable-gravity volumes.
+- `useGame` owns the session reducer, input, pointer lock, visibility, settings, and Photography Mode transitions, along with Receiver anomaly state, exit progression and station audio. `useInstrument` owns Receiver tuning and transmission recovery.
+- `App` renders one world and the shared station-styled HTML shell (`src/style.css`). Its archive composes Receiver content and progression summaries directly. The flooded south passage ends inside WORLD 00.
+
+## Planned world progression (Creative Bible 2.0)
+
+- `World 00` (`receiver`): **The Receiver** — frozen vertical slice (M01–M07A.5).
+- `World 01`: **Memory Tide** — oceanic threshold beyond the flooded south passage (M08+).
+- `World 02`: **Cold Storage** — vault/archive architecture (planned M09+).
+- `World 03`: **The Anomaly** — observation-law escalation (planned).
+- `World 04`: **The Singularity + The Void** — deep celestial/gravitational transition (planned).
+- `World 05`: **The Unwritten Frontier** — late-arc frontier (planned).
+- `World 06`: **Outside the Delivery Zone** — closing threshold (planned).
+
+Keep public builds limited to owner-approved worlds and entries per [Creative Bible 2.0](the-lost-signal-design-bible.md).
 
 ## Registry and world definition
 

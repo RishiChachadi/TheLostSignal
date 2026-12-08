@@ -52,6 +52,11 @@ export function bakeRoomLighting(geometry: BufferGeometry) {
     if (z < 4.12) {
       const underCanopy = Math.min(1, Math.max(0, (0.6 - x) / 3.6))
       shade -= underCanopy * (0.13 + Math.max(0, -ny) * 0.19)
+      // Subtle lower-slab dampness and parapet coping patina matching weathered brutalist concrete.
+      const baseSeam = Math.max(0, 1 - y / 0.42) * (1 - Math.abs(ny))
+      const parapetWear = y > 0.55 && y < 0.96 && (z < -4.0 || x > 5.5)
+        ? 0.065 * Math.max(0, Math.sin(x * 2.1 + z * 1.9)) : 0
+      shade -= baseSeam * 0.065 + parapetWear
       warm = 0.96 * Math.exp(-(((x + 5.2) / 1.58) ** 2 + ((y - 1.12) / 1.43) ** 2 + ((z + 0.78) / 1.62) ** 2))
         * Math.max(0, nx + ny * 0.55)
       const soffit = Math.max(0, -ny) * Math.max(0, 1 - Math.abs(y - 3.75) * 2.7)

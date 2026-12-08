@@ -56,6 +56,11 @@ export function useGame() {
   const doorOpenRef = useRef(doorOpen)
   doorOpenRef.current = doorOpen
   const canvas = useRef<HTMLCanvasElement>(null)
+  const captureRef = useRef<(() => Promise<boolean>) | null>(null)
+  const [photoMode, setPhotoMode] = useState(false)
+  const photoModeRef = useRef(false)
+  const [photoStatus, setPhotoStatus] = useState<string | null>(null)
+  const photoStatusTimer = useRef<number | undefined>(undefined)
   const [player] = useState(createPlayer)
   const [input] = useState(createInput)
   const pointerPending = useRef(false)
@@ -74,13 +79,21 @@ export function useGame() {
     window.clearTimeout(noticeTimer.current)
   }, [])
 
+  const clearPhotoState = useCallback(() => {
+    photoModeRef.current = false
+    setPhotoMode(false)
+    setPhotoStatus(null)
+    window.clearTimeout(photoStatusTimer.current)
+  }, [])
+
   const pause = useCallback(() => {
     pointerPending.current = false
     clearInput(input)
     clearFeedback()
+    clearPhotoState()
     dispatch('pause')
     if (canvas.current && document.pointerLockElement === canvas.current) document.exitPointerLock()
-  }, [input, clearFeedback, dispatch])
+  }, [input, clearFeedback, clearPhotoState, dispatch])
 
   const onFailure = useCallback(() => {
     pause()
@@ -131,7 +144,7 @@ export function useGame() {
         pointerPending.current = false
         element.focus({ preventScroll: true })
         dispatch('play')
-      } else if (sessionRef.current.phase === 'playing' && !playingInDragMode.current) {
+      } else if (sessionRef.current.phase === 'playing' && !playingInDragMode.current && !photoModeRef.current) {
         pause()
       }
     }
@@ -152,8 +165,45 @@ export function useGame() {
       document.removeEventListener('pointerlockchange', lockChanged)
       document.removeEventListener('pointerlockerror', onLockDenied)
       window.clearTimeout(noticeTimer.current)
+      window.clearTimeout(photoStatusTimer.current)
     }
   }, [dispatch, onLockDenied, pause])
+
+  const enterPhotoMode = useCallback(() => {
+    if (sessionRef.current.phase !== 'playing') return
+    clearInput(input)
+    clearFeedback()
+    photoModeRef.current = true
+    setPhotoMode(true)
+    setPhotoStatus(null)
+    if (canvas.current && document.pointerLockElement === canvas.current) document.exitPointerLock()
+  }, [clearFeedback, input])
+
+  const exitPhotoMode = useCallback(() => {
+    if (!photoModeRef.current) return
+    clearPhotoState()
+    if (!display.touch && mode === 'lock' && !document.pointerLockElement) {
+      playingInDragMode.current = true
+      setMode('drag')
+    }
+  }, [clearPhotoState, display.touch, mode])
+
+  const openPhotography = useCallback(() => {
+    photoModeRef.current = true
+    setPhotoMode(true)
+    setPhotoStatus(null)
+    activate(true)
+  }, [ready, display.touch, mode])
+
+  const takePhoto = useCallback(async () => {
+    const capture = captureRef.current
+    if (!capture) return false
+    const ok = await capture()
+    window.clearTimeout(photoStatusTimer.current)
+    setPhotoStatus(ok ? 'Saved photograph locally.' : 'Capture unavailable.')
+    photoStatusTimer.current = window.setTimeout(() => setPhotoStatus(null), 3200)
+    return ok
+  }, [])
 
   useEffect(() => {
     const keyDown = (event: KeyboardEvent) => {
@@ -163,11 +213,22 @@ export function useGame() {
         if (current === 'settings' || current === 'archive') dispatch('back')
       }
       if (current !== 'playing') return
+      if (event.code === 'KeyP' && !event.repeat) {
+        event.preventDefault()
+        if (photoModeRef.current) exitPhotoMode()
+        else enterPhotoMode()
+        return
+      }
+      if (photoModeRef.current && event.code === 'KeyC' && !event.repeat) {
+        event.preventDefault()
+        void takePhoto()
+        return
+      }
       if (movementKeys.has(event.code)) {
         event.preventDefault()
         input.keys.add(event.code)
       }
-      if (event.code === 'KeyE' && !event.repeat) input.inspect = true
+      if (event.code === 'KeyE' && !event.repeat && !photoModeRef.current) input.inspect = true
     }
     const keyUp = (event: KeyboardEvent) => { input.keys.delete(event.code) }
     const mouseMove = (event: MouseEvent) => {
@@ -176,7 +237,7 @@ export function useGame() {
       }
     }
     const pointerClick = (event: MouseEvent) => {
-      if (event.button === 0 && sessionRef.current.phase === 'playing' && canvas.current &&
+      if (event.button === 0 && sessionRef.current.phase === 'playing' && !photoModeRef.current && canvas.current &&
         document.pointerLockElement === canvas.current) input.inspect = true
     }
     window.addEventListener('keydown', keyDown)
@@ -189,7 +250,7 @@ export function useGame() {
       window.removeEventListener('keyup', keyUp)
       document.removeEventListener('mousemove', mouseMove)
     }
-  }, [dispatch, input, pause, player, settings.sensitivity])
+  }, [dispatch, enterPhotoMode, exitPhotoMode, input, pause, player, settings.sensitivity, takePhoto])
 
   useEffect(() => {
     try { saveSettings(window.localStorage, settings) } catch { /* Storage is optional. */ }
@@ -288,6 +349,7 @@ export function useGame() {
     resetPlayer(player)
     clearInput(input)
     clearFeedback()
+    clearPhotoState()
     setDebug(null)
     setResetVersion((version) => version + 1)
   }
@@ -309,7 +371,8 @@ export function useGame() {
 
   return {
     session, dispatch, player, input, pause, activate, reset, resetProgress, onInspect, onReady, onFailure,
-    settings, setSettings, canvas, ready, failed, hidden, lockError, mode, touch: display.touch,
+    settings, setSettings, canvas, captureRef, ready, failed, hidden, lockError, mode, touch: display.touch,
+    photoMode, photoStatus, enterPhotoMode, exitPhotoMode, openPhotography, takePhoto,
     resetVersion, notice, target, setTarget, debug, setDebug,
     anomalyState, doorOpen, lampFluctuateId, guidanceAvailable,
     stationSound, setStationSound, enableStationFromRadio, discoveredIds, playStationCue,

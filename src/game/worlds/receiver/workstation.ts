@@ -167,17 +167,44 @@ export function addDeskObjects(props: StaticGeometry, hardware: StaticGeometry) 
       }
     }
   }
-  rod(props, [-4.474, 0.856, -0.816], [-4.519, 0.857, -0.668], 0.006, '#7f4933', 7)
+  // Small hand-sketched trace and column rule on the right notebook leaf.
+  props.box([notebookX - 0.004, 0.883, spineZ + 0.022], [0.22, 0.0008, 0.0016], '#7a705a', [0, 0.12, 0])
+  const sketch = [0, 0.012, -0.006, 0.018, -0.014, 0.008, 0.002]
+  for (let i = 1; i < sketch.length; i++) {
+    const dx = 0.019
+    const dz = sketch[i] - sketch[i - 1]
+    props.box([notebookX + 0.012 + (i - 0.5) * dx, 0.8835, spineZ + 0.115 + (sketch[i] + sketch[i - 1]) * 0.5],
+      [Math.hypot(dx, dz), 0.0009, 0.0018], '#5e6b62', [0, 0.12 - Math.atan2(dz, dx), 0])
+  }
+  // Woven bookmark slip protruding from the south spine edge.
+  props.box([notebookX - 0.09, 0.854, spineZ + 0.215], [0.018, 0.0016, 0.045], '#8a4c3b', [0, 0.17, 0])
+
+  // Sharpened drafting pencil with brass ferrule band beside the open notebook.
+  rod(props, [-4.474, 0.856, -0.816], [-4.514, 0.857, -0.684], 0.006, '#7f4933', 7)
+  rod(hardware, [-4.514, 0.857, -0.684], [-4.519, 0.857, -0.668], 0.0062, brass, 7)
+  rod(props, [-4.474, 0.856, -0.816], [-4.469, 0.8555, -0.832], 0.003, '#cbb58f', 6)
+
+  // Loose calibration slip resting cleanly between the receiver and mug.
+  props.box([-5.16, 0.8462, -0.76], [0.074, 0.0018, 0.062], '#dfd6ba', [0, 0.24, 0])
+  for (let i = 0; i < 3; i++) {
+    props.box([-5.16 + (i - 1) * 0.014, 0.8473, -0.76], [0.0022, 0.0006, 0.036 - i * 0.006], '#665d4c', [0, 0.24, 0])
+  }
+
   const cup: Triplet = [-5.12, 0.845, -0.61]
+  // Faint dried mug ring stain on the walnut desktop.
+  props.add(new TorusGeometry(0.038, 0.0032, 4, 18), [-4.99, 0.8453, -0.52], '#3f2e21', [-Math.PI / 2, 0, 0], [1, 1, 0.12])
   const ceramic = [
     [0, 0.005], [0.042, 0.005], [0.048, 0.02], [0.056, 0.109], [0.055, 0.121],
     [0.049, 0.121], [0.048, 0.105], [0.039, 0.019], [0, 0.019],
   ].map(([radius, height]) => new Vector2(radius, height))
   props.add(new LatheGeometry(ceramic, 18), cup, '#b4a27b')
   props.add(new CylinderGeometry(0.048, 0.048, 0.003, 18), [cup[0], 0.937, cup[2]], '#382a21')
-  pipe(props, [[cup[0] + 0.042, 0.947, cup[2]], [cup[0] + 0.069, 0.951, cup[2]],
-    [cup[0] + 0.087, 0.927, cup[2]], [cup[0] + 0.079, 0.901, cup[2]],
-    [cup[0] + 0.047, 0.884, cup[2]]], 0.008, '#b4a27b', 12)
+  const handleTurn = -0.36
+  const cosH = Math.cos(handleTurn)
+  const sinH = Math.sin(handleTurn)
+  pipe(props, [
+    [0.042, 0.947], [0.069, 0.951], [0.087, 0.927], [0.079, 0.901], [0.047, 0.884],
+  ].map(([r, hy]): Triplet => [cup[0] + r * cosH, hy, cup[2] + r * sinH]), 0.008, '#b4a27b', 12)
   props.add(new TorusGeometry(0.052, 0.002, 4, 20), [cup[0], 0.963, cup[2]], '#c8b790', [-Math.PI / 2, 0, 0])
   pipe(props, [[notebookX - 0.143, 0.871, spineZ], [notebookX - 0.055, 0.875, spineZ],
     [notebookX + 0.067, 0.872, spineZ], [notebookX + 0.137, 0.869, spineZ]], 0.0025, '#8e7855', 8)

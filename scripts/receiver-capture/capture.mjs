@@ -9,8 +9,11 @@ const milestone = process.env.RECEIVER_MILESTONE ?? '03'
 const materials = milestone === '07a.2'
 const props = milestone === '07a.3'
 const cosmos = milestone === '07a.4'
-const cinematic = milestone === '07a.1' || materials || props || cosmos
-const views = cosmos
+const integration = milestone === '07a.5'
+const cinematic = milestone === '07a.1' || materials || props || cosmos || integration
+const views = integration
+  ? ['hero', 'workstation', 'active-tuning', 'recovered-display', 'planet', 'stair-original', 'stair-transformed', 'exit', 'passage']
+  : cosmos
   ? ['hero', 'workstation-exterior', 'planet', 'rings', 'distant-structures',
     'stair-original', 'stair-transformed', 'parapet', 'east-vista']
   : props
@@ -23,9 +26,9 @@ const views = cosmos
   ? ['hero', 'workstation', 'vista', 'stair-original', 'stair-transformed', 'exit', 'passage']
   : ['workstation', 'vista', 'entrance', 'exit']
 const extras = ['receiver', 'planet', 'warm', 'threshold', 'hero', 'traversal']
-if (!['02', '03', '07a.1', '07a.2', '07a.3', '07a.4'].includes(milestone) || !(cinematic ? ['before', 'after'] : ['baseline', 'materials', 'atmosphere', 'final']).includes(label)
+if (!['02', '03', '07a.1', '07a.2', '07a.3', '07a.4', '07a.5'].includes(milestone) || !(cinematic ? ['before', 'after'] : ['baseline', 'materials', 'atmosphere', 'final']).includes(label)
     || requested.some((view) => ![...views, ...extras].includes(view))) {
-  throw new Error('Run from the project root: node scripts/receiver-capture/capture.mjs baseline|materials|atmosphere|final [views...]. For RECEIVER_MILESTONE=07a.1 through 07a.4, use before|after.')
+  throw new Error('Run from the project root: node scripts/receiver-capture/capture.mjs baseline|materials|atmosphere|final [views...]. For RECEIVER_MILESTONE=07a.1 through 07a.5, use before|after.')
 }
 
 const output = resolve(`docs/screenshots/milestone-${milestone}`, label)

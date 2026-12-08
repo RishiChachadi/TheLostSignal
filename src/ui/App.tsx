@@ -60,7 +60,7 @@ export function App() {
         <div className="world">
           <GraphicsBoundary onFailure={game.onFailure}>
             <WorldCanvas
-              canvas={game.canvas} player={game.player} input={game.input} dpr={game.dpr} quality={game.settings.quality}
+              canvas={game.canvas} captureRef={game.captureRef} player={game.player} input={game.input} dpr={game.dpr} quality={game.settings.quality}
               preview={phase === 'entry' || (phase === 'archive' && game.session.archiveReturn === 'entry')}
               playing={playing} operating={operating} instrument={instrument} onFocusControl={handleFocusControl}
               hasTriggerTransmission={instrument.recovered}
@@ -92,32 +92,57 @@ export function App() {
 
       {playing && !game.failed && (
         <>
-          {game.mode === 'drag' && <DragLook player={game.player} sensitivity={game.settings.sensitivity} />}
-          <div className="reticle" data-active={Boolean(game.target)} aria-hidden="true" />
-          <div className="prompt" aria-live="polite">
-            {game.target && <>{!game.touch && <kbd>E</kbd>}{game.target.name}</>}
-          </div>
-          {showControls && !game.touch && (
-            <p className="entry-controls">
-              WASD / arrows to move · {game.mode === 'drag' ? 'Drag' : 'Mouse'} to look · Esc to pause
-            </p>
-          )}
-          {game.notice && <p className="notice" role="status">{game.notice.message}</p>}
-          {!game.notice && game.guidanceAvailable && game.anomalyState === 'transformed' && (
-            <p className="notice" role="status">Low structural resonance from the north observation bay.</p>
+          {(game.mode === 'drag' || game.photoMode) && <DragLook player={game.player} sensitivity={game.settings.sensitivity} />}
+          {!game.photoMode && (
+            <>
+              <div className="reticle" data-active={Boolean(game.target)} aria-hidden="true" />
+              <div className="prompt" aria-live="polite">
+                {game.target && <>{!game.touch && <kbd>E</kbd>}{game.target.name}</>}
+              </div>
+              {showControls && !game.touch && (
+                <p className="entry-controls">
+                  WASD / arrows to move · {game.mode === 'drag' ? 'Drag' : 'Mouse'} to look · P for photo · Esc to pause
+                </p>
+              )}
+              {game.notice && <p className="notice" role="status">{game.notice.message}</p>}
+              {!game.notice && game.guidanceAvailable && game.anomalyState === 'transformed' && (
+                <p className="notice" role="status">Low structural resonance from the north observation bay.</p>
+              )}
+            </>
           )}
           {game.touch && (
             <>
               <MoveStick input={game.input} />
-              <button className="touch-pause" onClick={game.pause}>Pause</button>
-              <button className="touch-inspect" disabled={!game.target}
-                onClick={() => { game.input.inspect = true }}>Inspect</button>
+              {!game.photoMode && (
+                <>
+                  <div className="touch-actions">
+                    <button type="button" onClick={game.enterPhotoMode}>Photo</button>
+                    <button type="button" className="touch-pause" onClick={game.pause}>Pause</button>
+                  </div>
+                  <button type="button" className="touch-inspect" disabled={!game.target}
+                    onClick={() => { game.input.inspect = true }}>Inspect</button>
+                </>
+              )}
             </>
           )}
-          {game.mode === 'drag' && !game.touch && (
-            <button className="touch-pause" onClick={game.pause}>Pause</button>
+          {!game.photoMode && game.mode === 'drag' && !game.touch && (
+            <button type="button" className="touch-pause" onClick={game.pause}>Pause</button>
           )}
-          {game.settings.debug && game.debug && (
+          {game.photoMode && (
+            <section className="photo-bar" aria-label="Photography mode">
+              <div className="photo-meta">
+                <p className="signal">VIEWFINDER · LOCAL CAPTURE</p>
+                <p className="photo-status" role="status">
+                  {game.photoStatus ?? (game.touch ? 'Drag to frame · tap Capture' : 'Drag to frame · C capture · P exit')}
+                </p>
+              </div>
+              <div className="photo-actions">
+                <button type="button" className="primary" onClick={() => { void game.takePhoto() }}>Capture photo</button>
+                <button type="button" onClick={game.exitPhotoMode}>Exit photography</button>
+              </div>
+            </section>
+          )}
+          {!game.photoMode && game.settings.debug && game.debug && (
             <div className="debug" data-testid="diagnostics">
               X {game.debug.x.toFixed(2)} · Z {game.debug.z.toFixed(2)} · Y {game.debug.y.toFixed(2)}<br />
               Yaw {game.debug.yaw.toFixed(2)} · Pitch {game.debug.pitch.toFixed(2)}<br />
@@ -250,11 +275,12 @@ export function App() {
                 <p className="signal">WORLD 00 / THE RECEIVER</p>
                 <h1 id="menu-title" ref={heading} tabIndex={-1}>Paused</h1>
                 <button className="primary" onClick={() => game.activate()}>Resume</button>
+                <button type="button" onClick={game.openPhotography}>Photography mode</button>
                 <button onClick={() => game.dispatch('settings')}>Settings</button>
                 <button onClick={game.reset}>Reset Position</button>
                 <button onClick={() => game.dispatch('archive')}>Read the archive</button>
                 <p className="controls">{game.touch ? 'Stick to move · drag to look · Inspect to interact' :
-                  `WASD or arrows to move · ${game.mode === 'drag' ? 'drag' : 'mouse'} to look · E to interact`}</p>
+                  `WASD or arrows to move · ${game.mode === 'drag' ? 'drag' : 'mouse'} to look · E interact · P photo`}</p>
                 {lockHelp}
               </>
             )}

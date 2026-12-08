@@ -46,14 +46,24 @@ export function createStationAudio(context: AudioContext) {
   let inspecting = false
   let lastMix = -1
   let lastActive = false
-  let currentCue: { source: AudioBufferSourceNode; disconnect: () => void } | undefined
+  let currentCue: { source: AudioBufferSourceNode; env: GainNode; disconnect: () => void } | undefined
+  const activeCues = new Set<{ source: AudioBufferSourceNode; disconnect: () => void }>()
   let variation = 0
 
-  function stopCue() {
+  function stopCue(fade = true) {
     if (!currentCue) return
-    currentCue.source.stop()
-    currentCue.disconnect()
+    const cue = currentCue
     currentCue = undefined
+    if (fade && context.state === 'running') {
+      const now = context.currentTime
+      cue.env.gain.cancelScheduledValues?.(now)
+      cue.env.gain.setTargetAtTime(0.0001, now, 0.012)
+      try { cue.source.stop(now + 0.045) } catch { /* Already stopped. */ }
+    } else {
+      try { cue.source.stop() } catch { /* Already stopped. */ }
+      cue.disconnect()
+      activeCues.delete(cue)
+    }
   }
 
   let closed = false
@@ -65,7 +75,7 @@ export function createStationAudio(context: AudioContext) {
       if (closed) return
       if (inspecting) {
         inspecting = false
-        stopCue()
+        stopCue(false)
       }
       const mix = Math.max(0, Math.min(1, passageMix))
       if (lastActive === active && Math.abs(lastMix - mix) < 0.025 && (mix !== 0 || lastMix === 0)) return
@@ -80,14 +90,14 @@ export function createStationAudio(context: AudioContext) {
       if (closed) return
       inspecting = true
       lastMix = -1
-      stopCue()
+      stopCue(false)
       waterGain.gain.setTargetAtTime(0, context.currentTime, 0.06)
       humGain.gain.setTargetAtTime(0.027, context.currentTime, 0.1)
       master.gain.setTargetAtTime(0.08, context.currentTime, 0.04)
     },
     play(cue: StationCue) {
       if (closed || context.state !== 'running' || (inspecting ? cue === 'step' : cue !== 'step')) return
-      stopCue()
+      stopCue(true)
       const { duration, frequency, level, pulses, attack } = cues[cue]
       const source = context.createBufferSource()
       const filter = context.createBiquadFilter()
@@ -112,11 +122,14 @@ export function createStationAudio(context: AudioContext) {
         source.disconnect()
         filter.disconnect()
         env.disconnect()
+        activeCues.delete(entry)
       }
-      currentCue = { source, disconnect }
+      const entry = { source, env, disconnect }
+      currentCue = entry
+      activeCues.add(entry)
       source.onended = () => {
         disconnect()
-        if (currentCue?.source === source) currentCue = undefined
+        if (currentCue === entry) currentCue = undefined
       }
       source.start(t, offset)
       source.stop(t + duration)
@@ -149,15 +162,23 @@ export function createStationAudio(context: AudioContext) {
     close() {
       if (closed) return
       closed = true
-      stopCue()
       const finish = context.currentTime + 0.08
       if (context.state === 'running') {
         master.gain.setTargetAtTime(0, context.currentTime, 0.02)
         waterNoise.stop(finish)
         hum.stop(finish)
+        for (const cue of activeCues) {
+          try { cue.source.stop(finish) } catch { /* Already stopped. */ }
+        }
         window.setTimeout(dispose, 100)
       } else dispose()
       function dispose() {
+        stopCue(false)
+        for (const cue of [...activeCues]) {
+          try { cue.source.stop() } catch { /* Already stopped. */ }
+          cue.disconnect()
+        }
+        activeCues.clear()
         for (const node of [master, waterGain, waterFilter, waterNoise, hum, humGain, ...resonanceNodes]) {
           try { node.disconnect() } catch { /* Already disconnected. */ }
         }

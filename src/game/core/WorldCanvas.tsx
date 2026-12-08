@@ -1,6 +1,7 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef, type RefObject } from 'react'
 import { Matrix4, PerspectiveCamera, Quaternion, Ray, Vector3 } from 'three'
+import { captureRendererPng, formatPhotoFilename, saveLocalPhotograph } from './photography'
 import {
   createAnomalyRuntime, isExitUnlocked, staircaseAnomaly, stepAnomaly, type AnomalyState,
 } from '../anomalies/anomaly'
@@ -195,8 +196,24 @@ interface WorldProps extends ViewProps {
   lampFluctuateId: number
   onFocusControl?: (control: 'frequency' | 'gain') => void
   canvas: RefObject<HTMLCanvasElement | null>
+  captureRef?: RefObject<(() => Promise<boolean>) | null>
   onReady: () => void
   onFailure: () => void
+}
+
+function CaptureBridge({ captureRef }: { captureRef?: RefObject<(() => Promise<boolean>) | null> }) {
+  const { gl, scene, camera } = useThree()
+  useEffect(() => {
+    if (!captureRef) return
+    captureRef.current = async () => {
+      const payload = await captureRendererPng(gl, scene, camera)
+      if (!payload) return false
+      saveLocalPhotograph(payload, formatPhotoFilename('receiver'))
+      return true
+    }
+    return () => { captureRef.current = null }
+  }, [captureRef, gl, scene, camera])
+  return null
 }
 
 function CanvasLifecycle({ canvas, onReady, onFailure }: Pick<WorldProps, 'canvas' | 'onReady' | 'onFailure'>) {
@@ -221,7 +238,7 @@ function CanvasLifecycle({ canvas, onReady, onFailure }: Pick<WorldProps, 'canva
 }
 
 export function WorldCanvas({
-  canvas, onReady, onFailure, dpr, quality, hidden, instrument, lampFluctuateId, onFocusControl, ...view
+  canvas, captureRef, onReady, onFailure, dpr, quality, hidden, instrument, lampFluctuateId, onFocusControl, ...view
 }: WorldProps) {
   return (
     <Canvas
@@ -232,6 +249,7 @@ export function WorldCanvas({
       frameloop={hidden ? 'never' : view.playing || view.operating ? 'always' : 'demand'}
     >
       <CanvasLifecycle canvas={canvas} onReady={onReady} onFailure={onFailure} />
+      <CaptureBridge captureRef={captureRef} />
       <Receiver
         quality={quality}
         active={view.operating}

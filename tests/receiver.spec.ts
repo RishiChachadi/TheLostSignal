@@ -511,6 +511,66 @@ test('can read the archive and retry after losing WebGL', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Enter Signal' })).toBeEnabled()
 })
 
+test('supports desktop and touch photography mode with local PNG download and HUD hiding', async ({ page, browser }) => {
+  const externalRequests: string[] = []
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (/^https?:$/.test(url.protocol) && url.origin !== 'http://127.0.0.1:4179') externalRequests.push(url.origin)
+  })
+  await installDragMode(page)
+  await page.goto('/')
+  await enterWithDrag(page)
+  await expect(page.getByTestId('diagnostics')).toBeVisible()
+  await expect(page.locator('.reticle')).toBeVisible()
+
+  await page.keyboard.press('KeyP')
+  const bar = page.getByRole('region', { name: 'Photography mode' })
+  await expect(bar).toBeVisible()
+  await expect(page.getByTestId('diagnostics')).toBeHidden()
+  await expect(page.locator('.reticle')).toBeHidden()
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    bar.getByRole('button', { name: 'Capture photo' }).click(),
+  ])
+  expect(download.suggestedFilename()).toMatch(/^the-lost-signal-receiver-\d{8}-\d{6}\.png$/)
+  await expect(bar.getByRole('status')).toContainText('Saved photograph locally.')
+  await bar.getByRole('button', { name: 'Exit photography' }).click()
+  await expect(bar).toBeHidden()
+  await expect(page.getByTestId('diagnostics')).toBeVisible()
+  await expect(page.locator('.reticle')).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Photography mode' }).click()
+  await expect(bar).toBeVisible()
+  await page.keyboard.press('KeyP')
+  await expect(bar).toBeHidden()
+  expect(externalRequests).toEqual([])
+
+  const context = await browser.newContext({ baseURL: 'http://127.0.0.1:4179',
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  try {
+    const touchPage = await context.newPage()
+    await touchPage.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ debug: true })), SETTINGS_KEY)
+    await touchPage.goto('/')
+    await touchPage.getByRole('button', { name: 'Enter Signal' }).tap()
+    await touchPage.getByRole('button', { name: 'Photo', exact: true }).tap()
+    const touchBar = touchPage.getByRole('region', { name: 'Photography mode' })
+    await expect(touchBar).toBeVisible()
+    await expect(touchPage.locator('.reticle')).toBeHidden()
+    await expect(touchPage.getByTestId('diagnostics')).toBeHidden()
+    const [touchDownload] = await Promise.all([
+      touchPage.waitForEvent('download'),
+      touchBar.getByRole('button', { name: 'Capture photo' }).tap(),
+    ])
+    expect(touchDownload.suggestedFilename()).toMatch(/^the-lost-signal-receiver-.*\.png$/)
+    await touchBar.getByRole('button', { name: 'Exit photography' }).tap()
+    await expect(touchBar).toBeHidden()
+    await expect(touchPage.getByRole('button', { name: 'Pause', exact: true })).toBeVisible()
+  } finally {
+    await context.close()
+  }
+})
+
 test('opens and adjusts the instrument with touch and leaves without movement', async ({ browser }) => {
   const context = await browser.newContext({ baseURL: 'http://127.0.0.1:4179',
     viewport: { width: 960, height: 600 }, isMobile: true, hasTouch: true })
