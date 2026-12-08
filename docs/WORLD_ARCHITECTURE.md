@@ -12,7 +12,7 @@ Milestone 08 implements the incremental multi-world engine around the frozen Wor
   - `progress.ts`: Versioned multi-world save & M07A.5 migration (`lost-signal:world-progress:v1`).
 - **World Implementations**:
   - **World 00 (`src/game/worlds/receiver/world.ts`)**: Frozen Receiver geometry, shaders, DSP, local radio audio, personal artifacts, staircase anomaly, full-height jump-safe obstacles, and `portal-memory-tide` threshold unlocked once the south bulkhead opens.
-  - **World 01 prototype (`src/game/worlds/memoryTide/world.ts`)**: Minimal Indian stepwell courtyard traversal blockout (`buildCourtyard.ts`, `layout.ts`, `MemoryTide.tsx`) with ascending/descending sandstone stairs (`0.18 m` steps), jumpable `0.40 m` / `0.42 m` plinths, `2.08 m` colonnade ceiling lintel, reflective shallow basin water shader, `Carved Stepwell Plinth` discovery, and north return threshold (`portal-receiver`).
+  - **World 01 (`src/game/worlds/memoryTide/world.ts`)**: Completed 40 × 48 m Indian stepwell courtyard (*Memory Tide*) combining a 9-module carved sandstone kit, seamless local PBR stone sets, `WATER_Y = 0.12 m` planar-reflective water (`WaterBasin.tsx`), walkable 1F/2F central pavilion (`3.60 m`), north return portal (`portal-receiver`), interactive `PaperBoat.tsx` (`boat-released`), East gathering alcove (`memory-courtyard-fragment`), `Cold Storage Threshold` exit preview, optional `0.40 m` side plinths, and dusk gradient dome (`SkyDome.tsx`).
 
 ## Lifecycle & Transition Sequence
 
@@ -31,7 +31,7 @@ Milestone 08 implements the incremental multi-world engine around the frozen Wor
 ## Planned World Progression Roadmap (Creative Bible 2.0)
 
 - **World 00 (`receiver`) — The Receiver**: Frozen at M07A.5 (portal integration complete in M08).
-- **World 01 (`memory-tide`) — Memory Tide**: Traversal prototype complete in M08; full artistic/narrative production in M09.
+- **World 01 (`memory-tide`) — Memory Tide**: Production art, water rendering, narrative flow, and Intel hardware verification complete in M09 ([Memory Tide design](MEMORY_TIDE_DESIGN.md), [Water rendering](WATER_RENDERING.md)).
 - **World 02 — Cold Storage** (planned M10).
 - **World 03 — The Anomaly** (planned M11; variable directional gravity).
 - **World 04 — The Singularity & The Void** (planned M12–M13).

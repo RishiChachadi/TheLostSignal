@@ -228,7 +228,7 @@ export function buildCourtyard(detailed = true): CourtyardBatch {
   distant.box([0, 3.65, 42], [52, 0.95, 3.6], '#c4a17b')
   distant.box([0, 4.35, 42], [52, 0.45, 3.8], '#d1af88')
   for (const bx of [-21, -15, -9, -3, 3, 9, 15, 21]) {
-    distant.box([bx, 1.4, 42], [1.5, 4.4, 3.4], '#b6926c')
+    distant.box([bx, -0.4, 42], [1.5, 8.0, 3.4], '#b6926c')
   }
   addChhatriSilhouette(distant, kanguraTransforms, -14, 4.55, 42, 3.2, 2.5)
   addChhatriSilhouette(distant, kanguraTransforms, 14, 4.55, 42, 3.2, 2.5)

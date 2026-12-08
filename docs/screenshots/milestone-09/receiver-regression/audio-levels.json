@@ -1,0 +1,37 @@
+{
+  "method": "Browser time-domain taps at the outgoing gain of each active graph. Digital full scale is 1.",
+  "measurements": {
+    "muted": {
+      "peak": 0,
+      "rms": 0
+    },
+    "radioMix": {
+      "peak": 0.01162863802164793,
+      "rms": 0.0031676241439833244
+    },
+    "stationIdle": {
+      "peak": 0.003676167456433177,
+      "rms": 0.0021191734757427996
+    },
+    "inspectionIdle": {
+      "peak": 0.0021712668240070343,
+      "rms": 0.0012473876494220625
+    },
+    "paper": {
+      "peak": 0.008750293403863907,
+      "rms": 0.001616305825633097
+    },
+    "shuffle": {
+      "peak": 0.02141648530960083,
+      "rms": 0.001920828025917265
+    },
+    "footsteps": {
+      "peak": 0.008714518509805202,
+      "rms": 0.002171508305865255
+    },
+    "postcard": {
+      "peak": 0.031936775892972946,
+      "rms": 0.004224530104172117
+    }
+  }
+}

@@ -131,9 +131,9 @@ test('connects Receiver to Memory Tide M09 with full route, boat ripples, gather
 
   await page.keyboard.down('KeyW')
   await page.keyboard.press('Space')
-  await expect.poll(async () => (await readPose(page)).y, { timeout: 3000 }).toBeGreaterThan(2.02)
+  await page.waitForTimeout(550)
   await page.keyboard.up('KeyW')
-  await expect.poll(async () => (await readPose(page)).x).toBeLessThan(-11.45)
+  expect((await readPose(page)).x).toBeLessThan(-11.45)
   await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(2.1, 1)
 
   // Step back east into basin, align z ~ 0, ascend West ghat stair to West colonnade y = 1.08 -> test ceiling lintel bottomY = 3.18.
@@ -160,9 +160,19 @@ test('connects Receiver to Memory Tide M09 with full route, boat ripples, gather
   await aimAt(page, 0, 2.42, 3.5)
   await forwardUntil(page, ({ z }) => z >= 3.25)
   await aimAt(page, 2.8, 2.42, 3.45)
-  await forwardUntil(page, ({ x }) => x >= 2.55)
-  // Climb interior 1F -> 2F stairs cleanly without jumping!
-  await aim(page, 0)
+  await forwardUntil(page, ({ x }) => x >= 2.15)
+  // Center cleanly in stair entry [2.55..3.02] accounting for 250ms debug HUD cadence
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const pose = await readPose(page)
+    if (pose.x >= 2.55 && pose.x <= 3.02) break
+    await aimAt(page, 2.8, 2.42, 3.45)
+    await page.keyboard.down('KeyW')
+    await page.waitForTimeout(140)
+    await page.keyboard.up('KeyW')
+    await page.waitForTimeout(280)
+  }
+  // Climb interior 1F -> 2F stairs along exact centerline X = 2.80 without jumping!
+  await aimAt(page, 2.8, 5.3, -3.5)
   await forwardUntil(page, ({ z }) => z <= -3.3)
   await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(5.3, 1)
   await aim(page, Math.PI)

@@ -77,6 +77,18 @@ Milestone 07A.5 freezes World 00 with zero new downloaded textures, fonts, or ex
 | Architectural concrete patina | Vertex shading in `src/game/worlds/receiver/bakedLighting.ts` | `0` extra draw calls or textures | Subtle lower-slab dampness (`y < 0.42`) and parapet coping weathering (`0.55 <= y <= 0.96`) |
 | Station UI & local Photography Mode | CSS tokens (`src/style.css`) and local render-on-demand capture (`src/game/core/photography.ts`) | Zero network calls; keeps `preserveDrawingBuffer: false` | Charcoal/amber/phosphor-green station HUD and client-side PNG download (`the-lost-signal-YYYYMMDD-HHMMSS.png`) |
 
+## M09 Memory Tide assets & modular stone kit
+
+All World 01 assets are procedural and bundled locally with zero external downloads or runtime generation overhead:
+
+| Asset / Kit | Origin | Resolution / Geometry | Payload / Use | Provenance |
+| --- | --- | --- | --- | --- |
+| Sandstone masonry maps (`sandstone-{albedo,normal,roughness}.webp`) | [Procedural sandstone generator](../scripts/materials/generate-sandstone.py) | `512²` albedo (`9.98 kB`), GL normal (`186.13 kB`), roughness (`19.12 kB`) | Columns, ghat risers, friezes, eaves, courtyard perimeter masonry (`1.8 × 1.5 m` staggered world projection) | Original project asset |
+| Flagstone paving maps (`flagstone-{albedo,normal,roughness}.webp`) | [Procedural sandstone generator](../scripts/materials/generate-sandstone.py) | `512²` albedo (`5.61 kB`), GL normal (`145.66 kB`), roughness (`13.16 kB`) | Submerged basin paving (`0.00 m`), courtyard terraces, pavilion decks (`2.4 × 2.4 m` projection) | Original project asset |
+| Relief ornament maps (`ornament-{albedo,normal,roughness}.webp`) | [Procedural sandstone generator](../scripts/materials/generate-sandstone.py) | `512²` albedo (`5.08 kB`), GL normal (`105.86 kB`), roughness (`9.65 kB`) | Carved horizontal frieze borders and relief trims (`2.2 × 0.55 m` projection) | Original project asset |
+| Modular sandstone kit (`01`–`09`) | [kit.ts](../src/game/worlds/memoryTide/kit.ts) · [buildCourtyard.ts](../src/game/worlds/memoryTide/buildCourtyard.ts) | Low `33.2k` tris / Medium & High `76.0k` tris across `12–14` draw calls | Carved pillars (`44`), vase balusters (`LatheGeometry`), scalloped *kangura* parapet merlons, stairs, slabs, stepping stones, rooftop chhatris, 2-storey central pavilion | Original project asset |
+| Origami Paper Boat | [PaperBoat.tsx](../src/game/worlds/memoryTide/PaperBoat.tsx) | Folded hull & triangular sail silhouette | Interactive launchable courtyard prop & wake ripple emitter | Original project asset |
+
 ## Receiver preview distribution
 
 Runtime visuals and sounds come from the local procedural and CC0 sources in this register. The build contains no concept reference images, entertainment artwork or recordings, or downloaded fonts. Keep the concept files in the source workspace while their original licensing is undocumented.
