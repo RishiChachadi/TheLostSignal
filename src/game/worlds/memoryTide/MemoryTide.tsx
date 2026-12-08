@@ -1,147 +1,182 @@
-import { useFrame } from '@react-three/fiber'
-import { memo, useEffect, useMemo, useRef } from 'react'
-import { BackSide, Color, ShaderMaterial } from 'three'
-import type { Quality } from '../../state/settings'
+import { useFrame, useThree } from '@react-three/fiber'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { InstancedMesh, Matrix4 } from 'three'
 import { useSurfaceMaterials } from '../../rendering/materials/surfaceLibrary'
+import type { Quality } from '../../state/settings'
 import { buildCourtyard } from './buildCourtyard'
+import { CourtyardDetails } from './Foliage'
+import { BASIN_BOUNDS, WATER_Y } from './layout'
 import { courtyardSurfaces } from './memoryTideMaterials'
+import { PaperBoat } from './PaperBoat'
+import { PastelSkyDome } from './SkyDome'
+import { WaterBasin, type WaterRipple } from './WaterBasin'
 
-const skyVertex = /* glsl */ `
-  varying vec3 vDir;
-  void main() {
-    vDir = position;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`
-
-const skyFragment = /* glsl */ `
-  uniform vec3 uZenith;
-  uniform vec3 uMid;
-  uniform vec3 uHorizon;
-  varying vec3 vDir;
-  void main() {
-    vec3 dir = normalize(vDir);
-    float up = clamp(dir.y, -0.2, 1.0);
-    vec3 sky = mix(uHorizon, uMid, smoothstep(-0.04, 0.28, up));
-    sky = mix(sky, uZenith, smoothstep(0.24, 0.78, up));
-    gl_FragColor = vec4(sky, 1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }
-`
-
-const waterVertex = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`
-
-const waterFragment = /* glsl */ `
-  uniform float uTime;
-  uniform vec3 uDeep;
-  uniform vec3 uReflect;
-  varying vec2 vUv;
-  void main() {
-    vec2 centered = vUv - 0.5;
-    float r = length(centered * vec2(1.1, 1.3));
-    float ripple = sin(r * 22.0 - uTime * 1.1) * exp(-r * 2.2) * 0.5 + 0.5;
-    float sheen = 0.14 + 0.22 * ripple + 0.08 * sin(vUv.y * 18.0 + uTime * 0.5);
-    vec3 col = mix(uDeep, uReflect, clamp(sheen, 0.0, 0.55));
-    gl_FragColor = vec4(col, 0.84);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }
-`
-
-const reducedMotionQuery = typeof matchMedia === 'function'
-  ? matchMedia('(prefers-reduced-motion: reduce)')
-  : { matches: false }
-
-export const MemoryTide = memo(function MemoryTide({ quality }: { quality: Quality }) {
+export const MemoryTide = memo(function MemoryTide({
+  quality,
+  boatReleased = false,
+  playerPoseRef,
+}: {
+  quality: Quality
+  boatReleased?: boolean
+  playerPoseRef?: { x: number; y: number; z: number }
+}) {
   const high = quality === 'high'
-  const geometry = useMemo(buildCourtyard, [])
-  const materials = useSurfaceMaterials(courtyardSurfaces, quality !== 'low')
-  const waterMatRef = useRef<ShaderMaterial>(null)
+  const detailed = quality !== 'low'
+  const batch = useMemo(() => buildCourtyard(detailed), [detailed])
+  const materials = useSurfaceMaterials(courtyardSurfaces, detailed)
 
-  const skyUniforms = useMemo(() => ({
-    uZenith: { value: new Color('#162433') },
-    uMid: { value: new Color('#365260') },
-    uHorizon: { value: new Color('#8c745c') },
-  }), [])
+  const pillarRef = useRef<InstancedMesh>(null)
+  const balusterRef = useRef<InstancedMesh>(null)
+  const kanguraRef = useRef<InstancedMesh>(null)
 
-  const waterUniforms = useMemo(() => ({
-    uTime: { value: 0 },
-    uDeep: { value: new Color('#133a42') },
-    uReflect: { value: new Color('#7baea9') },
-  }), [])
+  const ripplesRef = useRef<WaterRipple[]>(
+    Array.from({ length: 8 }, () => ({ x: 0, z: 0, t0: -99, strength: 0 })),
+  )
+  const nextRippleSlotRef = useRef(0)
+  const timeRef = useRef(0)
+  const lastFootRef = useRef({ x: 0, z: 0, y: 2, nextT: 0 })
+  const { invalidate } = useThree()
+
+  useLayoutEffect(() => {
+    const m = new Matrix4()
+    const rot = new Matrix4()
+    const scl = new Matrix4()
+
+    if (pillarRef.current) {
+      batch.pillarMatrices.forEach((p, idx) => {
+        const s = p.scale ?? 1
+        const sy = p.height / 3.4
+        m.makeTranslation(p.x, p.y, p.z)
+        scl.makeScale(s, sy, s)
+        m.multiply(scl)
+        pillarRef.current!.setMatrixAt(idx, m)
+      })
+      pillarRef.current.instanceMatrix.needsUpdate = true
+    }
+
+    if (balusterRef.current) {
+      batch.balusterPositions.forEach((b, idx) => {
+        m.makeTranslation(b.x, b.y, b.z)
+        balusterRef.current!.setMatrixAt(idx, m)
+      })
+      balusterRef.current.instanceMatrix.needsUpdate = true
+    }
+
+    if (kanguraRef.current) {
+      batch.kanguraTransforms.forEach((k, idx) => {
+        m.makeTranslation(k.x, k.y, k.z)
+        rot.makeRotationY(k.rotY)
+        m.multiply(rot)
+        kanguraRef.current!.setMatrixAt(idx, m)
+      })
+      kanguraRef.current.instanceMatrix.needsUpdate = true
+    }
+    invalidate()
+  }, [batch, invalidate])
 
   useEffect(() => () => {
-    for (const part of Object.values(geometry)) part.dispose()
-  }, [geometry])
+    batch.sandstone.dispose()
+    batch.flagstone.dispose()
+    batch.ornament.dispose()
+    batch.distant.dispose()
+    batch.hardware.dispose()
+    batch.glow.dispose()
+    batch.foliage.dispose()
+    batch.pillarGeometry.dispose()
+    batch.balusterGeometry.dispose()
+    batch.kanguraGeometry.dispose()
+  }, [batch])
 
+  // Player-footstep dynamic water ripples when moving or landing in shallow water (y <= 0.08)
   useFrame((_, delta) => {
-    if (!waterMatRef.current) return
-    if (reducedMotionQuery.matches) {
-      waterMatRef.current.uniforms.uTime.value = 0
-    } else {
-      waterMatRef.current.uniforms.uTime.value += Math.min(delta, 0.08)
+    const dt = Math.min(delta, 0.08)
+    timeRef.current += dt
+    if (!playerPoseRef) return
+    const { x, y, z } = playerPoseRef
+    const inBasin =
+      x >= BASIN_BOUNDS.minX && x <= BASIN_BOUNDS.maxX &&
+      z >= BASIN_BOUNDS.minZ && z <= BASIN_BOUNDS.maxZ &&
+      y < WATER_Y - 0.02
+    const prev = lastFootRef.current
+    const moved = Math.hypot(x - prev.x, z - prev.z)
+    const landedInWater = inBasin && prev.y >= WATER_Y - 0.02 && y < WATER_Y - 0.02
+    if ((inBasin && moved >= 0.42 && timeRef.current >= prev.nextT) || landedInWater) {
+      const slot = nextRippleSlotRef.current % 8
+      nextRippleSlotRef.current += 1
+      ripplesRef.current[slot] = {
+        x,
+        z,
+        t0: timeRef.current,
+        strength: landedInWater ? 1.1 : 0.72,
+      }
+      prev.x = x
+      prev.z = z
+      prev.nextT = timeRef.current + 0.28
     }
+    prev.y = y
   })
 
   return (
     <>
-      <fogExp2 attach="fog" args={['#28404c', 0.011]} />
-      <hemisphereLight args={['#c9d8de', '#7c6b58', 1.12]} />
+      <fogExp2 attach="fog" args={['#c9a690', 0.0078]} />
+      {/* Warm late-afternoon ambient hemisphere: pastel sky overhead, golden bounce off sandstone */}
+      <hemisphereLight args={['#b5cbe0', '#cca67a', 1.06]} />
+      {/* Golden late-afternoon raking directional sunlight from south-southwest (+Z, -X) */}
       <directionalLight
-        color="#f6cfa6"
-        intensity={2.4}
-        position={[14, 18, 12]}
+        color="#ffd29d"
+        intensity={2.65}
+        position={[-18, 16, 26]}
         castShadow={high}
         shadow-mapSize-width={512}
         shadow-mapSize-height={512}
-        shadow-camera-left={-12}
-        shadow-camera-right={12}
-        shadow-camera-top={12}
-        shadow-camera-bottom={-12}
-        shadow-camera-near={1}
-        shadow-camera-far={42}
-        shadow-normalBias={0.015}
+        shadow-camera-left={-22}
+        shadow-camera-right={22}
+        shadow-camera-top={24}
+        shadow-camera-bottom={-24}
+        shadow-camera-near={2}
+        shadow-camera-far={72}
+        shadow-normalBias={0.02}
       />
+      {/* Gentle cool-slate fill from shaded north colonnade */}
+      <directionalLight color="#8fa8c2" intensity={0.48} position={[14, 10, -20]} />
+      {/* Soft warm lantern bounce inside East Memory Gathering Recess */}
+      {quality !== 'low' && (
+        <pointLight color="#ffbf73" intensity={3.2} distance={7.5} decay={2} position={[16.8, 2.2, 0]} />
+      )}
 
-      <mesh renderOrder={10}>
-        <sphereGeometry args={[180, 24, 16]} />
-        <shaderMaterial
-          side={BackSide}
-          depthWrite={false}
-          vertexShader={skyVertex}
-          fragmentShader={skyFragment}
-          uniforms={skyUniforms}
-        />
-      </mesh>
+      <PastelSkyDome />
 
-      <mesh geometry={geometry.sandstone} material={materials.sandstone} castShadow={high} receiveShadow={high} />
-      <mesh geometry={geometry.paving} material={materials.paving} receiveShadow={high} />
-      <mesh geometry={geometry.accents}>
-        <meshLambertMaterial vertexColors />
-      </mesh>
-      <mesh geometry={geometry.glow}>
+      <mesh geometry={batch.sandstone} material={materials.sandstone} castShadow={high} receiveShadow={high} />
+      <mesh geometry={batch.flagstone} material={materials.flagstone} receiveShadow={high} />
+      <mesh geometry={batch.ornament} material={materials.ornament} castShadow={high} receiveShadow={high} />
+      <mesh geometry={batch.distant} material={materials.distantSandstone} />
+      <mesh geometry={batch.hardware} material={materials.brass} />
+      <mesh geometry={batch.foliage} material={materials.paper} />
+      <mesh geometry={batch.glow}>
         <meshBasicMaterial vertexColors />
       </mesh>
 
-      {/* Shallow courtyard reflective water sheet sitting slightly above basin floor y = 0. */}
-      <mesh position={[0, 0.025, 0.5]} rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[6.4, 7.2]} />
-        <shaderMaterial
-          ref={waterMatRef}
-          transparent
-          depthWrite={false}
-          vertexShader={waterVertex}
-          fragmentShader={waterFragment}
-          uniforms={waterUniforms}
-        />
-      </mesh>
+      <instancedMesh
+        ref={pillarRef}
+        args={[batch.pillarGeometry, materials.sandstone, batch.pillarMatrices.length]}
+        castShadow={high}
+        receiveShadow={high}
+      />
+      <instancedMesh
+        ref={balusterRef}
+        args={[batch.balusterGeometry, materials.sandstone, batch.balusterPositions.length]}
+        castShadow={high}
+        receiveShadow={high}
+      />
+      <instancedMesh
+        ref={kanguraRef}
+        args={[batch.kanguraGeometry, materials.sandstone, batch.kanguraTransforms.length]}
+      />
+
+      <CourtyardDetails tufts={batch.foliageTransforms} leaves={batch.leafTransforms} />
+
+      <WaterBasin quality={quality} ripplesRef={ripplesRef} />
+      <PaperBoat released={boatReleased} ripplesRef={ripplesRef} nextRippleSlotRef={nextRippleSlotRef} />
     </>
   )
 })

@@ -12,6 +12,7 @@ import { stepPlayer, type Player, type PlayerMotion } from './player'
 import { movement, type Input } from './input'
 import type { Quality } from '../state/settings'
 import type { Instrument } from '../../ui/useInstrument'
+import { BASIN_BOUNDS, WATER_Y } from '../worlds/memoryTide/layout'
 import { resolveWorldSpawn } from '../worlds/registry'
 import type { WorldDefinition, WorldId, WorldInspectable } from '../worlds/types'
 
@@ -45,10 +46,12 @@ interface ViewProps {
   hasTriggerTransmission: boolean
   anomalyState: AnomalyState
   doorOpen: boolean
+  worldDiscoveries: readonly string[]
+  poseRef: { x: number; y: number; z: number }
   onAnomalyState: (state: AnomalyState) => void
   onGuidanceAvailable: () => void
   onAmbientMix: (mix: number, ambientHum: boolean) => void
-  onFootstep: () => void
+  onFootstep: (inWater: boolean) => void
   onTarget: (target: WorldInspectable | null) => void
   onInspect: (target: WorldInspectable) => void
   onDebug: (details: Diagnostics) => void
@@ -56,8 +59,8 @@ interface ViewProps {
 
 function PlayerView({
   activeWorld, player, playerMotion, input, preview, playing, operating, debug, resetVersion,
-  hasTriggerTransmission, anomalyState, doorOpen, onAnomalyState, onGuidanceAvailable, onAmbientMix, onFootstep,
-  onTarget, onInspect, onDebug,
+  hasTriggerTransmission, anomalyState, doorOpen, worldDiscoveries, poseRef, onAnomalyState, onGuidanceAvailable,
+  onAmbientMix, onFootstep, onTarget, onInspect, onDebug,
 }: ViewProps) {
   const ray = useRef(new Ray()).current
   const lastTarget = useRef<WorldInspectable | null>(null)
@@ -132,7 +135,7 @@ function PlayerView({
     }
     if (!playing) return
 
-    const runtimeState = { doorOpen, anomalyState }
+    const runtimeState = { doorOpen, anomalyState, worldDiscoveries }
     const collision = activeWorld.getCollision(runtimeState)
     const fallbackSpawn = resolveWorldSpawn(activeWorld.metadata)
     const [strafe, forward] = movement(input)
@@ -148,15 +151,25 @@ function PlayerView({
       collision, activeWorld.metadata.movement, fallbackSpawn,
     )
 
+    poseRef.x = player.x
+    poseRef.y = playerMotion.y
+    poseRef.z = player.z
+
+    const inBasinWater =
+      !isReceiver &&
+      playerMotion.y < WATER_Y - 0.02 &&
+      player.x >= BASIN_BOUNDS.minX && player.x <= BASIN_BOUNDS.maxX &&
+      player.z >= BASIN_BOUNDS.minZ && player.z <= BASIN_BOUNDS.maxZ
+
     if ((player.x !== prevX || player.z !== prevZ) && playerMotion.grounded) {
       stride.current += Math.hypot(player.x - prevX, player.z - prevZ)
       if (stride.current >= 0.9) {
         stride.current -= 0.9
-        onFootstep()
+        onFootstep(inBasinWater)
       }
     } else if (!prevGrounded && playerMotion.grounded) {
       stride.current = 0
-      onFootstep()
+      onFootstep(inBasinWater)
     }
 
     camera.position.set(player.x, playerMotion.y + activeWorld.metadata.movement.eyeHeight, player.z)
@@ -295,9 +308,13 @@ function CanvasLifecycle({
 export function WorldCanvas({
   activeWorld, canvas, captureRef, onReady, onFailure, dpr, quality, hidden, instrument,
   lampFluctuateId, onFocusControl, ...view
-}: WorldProps) {
+}: Omit<WorldProps, 'poseRef'>) {
   const Scene = activeWorld.Scene
   const env = activeWorld.metadata.environment
+  const poseRef = useRef({ x: view.player.x, y: view.playerMotion.y, z: view.player.z })
+  poseRef.current.x = view.player.x
+  poseRef.current.y = view.playerMotion.y
+  poseRef.current.z = view.player.z
   return (
     <Canvas
       dpr={dpr}
@@ -316,8 +333,10 @@ export function WorldCanvas({
         anomalyState={view.anomalyState}
         doorOpen={view.doorOpen}
         lampFluctuateId={lampFluctuateId}
+        worldDiscoveries={view.worldDiscoveries}
+        playerPoseRef={poseRef.current}
       />
-      <PlayerView activeWorld={activeWorld} {...view} />
+      <PlayerView activeWorld={activeWorld} poseRef={poseRef.current} {...view} />
     </Canvas>
   )
 }

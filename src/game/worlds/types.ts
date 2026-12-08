@@ -57,6 +57,7 @@ export interface WorldEnvironmentConfig {
 export interface WorldRuntimeState {
   doorOpen: boolean
   anomalyState: AnomalyState
+  worldDiscoveries?: readonly string[]
 }
 
 export interface WorldCollisionData {
@@ -73,12 +74,15 @@ export interface WorldSceneProps {
   anomalyState: AnomalyState
   doorOpen: boolean
   lampFluctuateId: number
+  worldDiscoveries?: readonly string[]
+  playerPoseRef?: { x: number; y: number; z: number }
   onFocusControl?: (control: 'frequency' | 'gain') => void
 }
 
 export interface WorldInspectable extends Inspectable {
   connection?: WorldConnectionMeta
   discoveryId?: string
+  cue?: 'memory'
 }
 
 export interface WorldMetadata {

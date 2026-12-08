@@ -15,9 +15,10 @@ export interface WorldProgress {
 }
 
 const validMemoryTideDiscoveries = new Set([
-  'courtyard-basin',
+  'boat-released',
+  'memory-courtyard-fragment',
+  'pavilion-overlook',
   'stepwell-plinth',
-  'sandstone-terrace',
 ])
 
 const validWorldDiscoveries: Partial<Record<WorldId, ReadonlySet<string>>> = {

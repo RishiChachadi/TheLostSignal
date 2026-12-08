@@ -488,9 +488,11 @@ export function useGame() {
       const worldId = activeWorldRef.current?.metadata.id ?? 'memory-tide'
       let storage: Storage | null = null
       try { storage = window.localStorage } catch { /* Optional */ }
+      const alreadyFound = worldProgressRef.current.worldDiscoveries[worldId]?.includes(item.discoveryId)
       const next = discoverWorldEntry(storage, worldProgressRef.current, worldId, item.discoveryId)
       worldProgressRef.current = next
       setWorldProgress(next)
+      if (!alreadyFound && item.cue) stationAudio.play(item.cue)
       setNotice(item)
       window.clearTimeout(noticeTimer.current)
       noticeTimer.current = window.setTimeout(() => setNotice(null), 4600)

@@ -1,10 +1,12 @@
-export type StationCue = 'step' | 'paper' | 'shuffle' | 'ocean'
+export type StationCue = 'step' | 'splash' | 'paper' | 'shuffle' | 'ocean' | 'memory'
 
 const cues = {
   step: { duration: 0.18, frequency: 145, level: 0.43, pulses: [0], attack: 0.012 },
+  splash: { duration: 0.24, frequency: 420, level: 0.48, pulses: [0, 0.06], attack: 0.015 },
   paper: { duration: 0.28, frequency: 820, level: 0.33, pulses: [0, 0.11], attack: 0.026 },
   shuffle: { duration: 0.44, frequency: 1180, level: 0.46, pulses: [0, 0.08, 0.14, 0.21, 0.32], attack: 0.014 },
   ocean: { duration: 2.7, frequency: 280, level: 0.55, pulses: [0], attack: 0.85 },
+  memory: { duration: 2.8, frequency: 520, level: 0.35, pulses: [0], attack: 0.55 },
 } satisfies Record<StationCue, { duration: number; frequency: number; level: number; pulses: number[]; attack: number }>
 
 /** One bounded graph for the station, passage and physical artifacts. */
@@ -99,8 +101,34 @@ export function createStationAudio(context: AudioContext) {
       master.gain.setTargetAtTime(0.08, context.currentTime, 0.04)
     },
     play(cue: StationCue) {
-      if (closed || context.state !== 'running' || (inspecting ? cue === 'step' : cue !== 'step')) return
+      if (closed || context.state !== 'running') return
+      const movementCue = cue === 'step' || cue === 'splash'
+      if (cue !== 'memory' && (inspecting ? movementCue : !movementCue)) return
       stopCue(true)
+      if (cue === 'memory') {
+        // Gentle warm psychedelic/plucked pentatonic chord texture (original synthesis, bounded release)
+        const t = context.currentTime
+        const env = context.createGain()
+        const filter = context.createBiquadFilter()
+        filter.type = 'lowpass'
+        filter.frequency.value = 1150
+        env.gain.setValueAtTime(0.0001, t)
+        env.gain.linearRampToValueAtTime(0.24, t + 0.35)
+        env.gain.exponentialRampToValueAtTime(0.0001, t + 2.9)
+        const freqs = [220, 329.63, 440]
+        const oscs = freqs.map((freq) => {
+          const osc = context.createOscillator()
+          osc.type = 'triangle'
+          osc.frequency.value = freq
+          osc.connect(filter)
+          osc.start(t)
+          osc.stop(t + 3.0)
+          return osc
+        })
+        filter.connect(env).connect(master)
+        resonanceNodes.push(env, filter, ...oscs)
+        return
+      }
       const { duration, frequency, level, pulses, attack } = cues[cue]
       const source = context.createBufferSource()
       const filter = context.createBiquadFilter()
@@ -110,8 +138,8 @@ export function createStationAudio(context: AudioContext) {
       source.buffer = buffer
       source.loop = true
       filter.type = 'bandpass'
-      filter.frequency.value = frequency * (cue === 'step' ? 0.83 + offset * 0.17 : 1)
-      filter.Q.value = cue === 'ocean' ? 0.55 : 0.9
+      filter.frequency.value = frequency * (cue === 'step' || cue === 'splash' ? 0.83 + offset * 0.17 : 1)
+      filter.Q.value = cue === 'ocean' ? 0.55 : cue === 'splash' ? 0.65 : 0.9
       source.connect(filter).connect(env).connect(master)
       env.gain.value = 0
       for (const [index, pulse] of pulses.entries()) {

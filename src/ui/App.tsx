@@ -20,7 +20,7 @@ export function App() {
   const inspecting = phase === 'artifact'
   const transitioning = phase === 'transitioning'
   const artifact = game.session.artifact
-  const footstep = useCallback(() => game.playStationCue('step'), [game.playStationCue])
+  const footstep = useCallback((inWater: boolean) => game.playStationCue(inWater ? 'splash' : 'step'), [game.playStationCue])
   const instrument = useInstrument(operating, game.enableStationFromRadio)
   const heading = useRef<HTMLHeadingElement>(null)
   const frequencySlider = useRef<HTMLInputElement>(null)
@@ -74,6 +74,7 @@ export function App() {
                 playing={playing} operating={operating} instrument={instrument} onFocusControl={handleFocusControl}
                 hasTriggerTransmission={instrument.recovered}
                 anomalyState={game.anomalyState} doorOpen={game.doorOpen} lampFluctuateId={game.lampFluctuateId}
+                worldDiscoveries={memoryTideDiscoveries}
                 onAnomalyState={game.onAnomalyState} onGuidanceAvailable={game.onGuidanceAvailable}
                 onAmbientMix={game.onAmbientMix} onFootstep={footstep}
                 hidden={game.hidden} debug={game.settings.debug} resetVersion={game.resetVersion}
@@ -239,9 +240,15 @@ export function App() {
                     <>
                       <dt>World 01 · Memory Tide</dt>
                       <dd>
-                        {memoryTideDiscoveries.includes('stepwell-plinth')
-                          ? 'Stepwell courtyard reached. Sandstone plinth logged beside still water.'
-                          : 'Flooded threshold open beyond the south bulkhead.'}
+                        {memoryTideDiscoveries.includes('boat-released') && memoryTideDiscoveries.includes('memory-courtyard-fragment')
+                          ? 'Paper boat launched across the basin. Memory fragment logged in the east colonnade; colder air waits beyond the southern gate.'
+                          : memoryTideDiscoveries.includes('boat-released')
+                            ? 'Paper boat released onto the shallow basin. The sunlit east colonnade remains quiet across the water.'
+                            : memoryTideDiscoveries.includes('memory-courtyard-fragment')
+                              ? 'Gathering bench fragment logged in the east colonnade. A folded boat still rests near the north water steps.'
+                              : memoryTideDiscoveries.includes('stepwell-plinth')
+                                ? 'Stepwell courtyard reached. Sandstone plinth logged beside still water.'
+                                : 'Flooded threshold open beyond the south bulkhead.'}
                       </dd>
                     </>
                   )}

@@ -225,6 +225,7 @@ kbd {
                         linear-gradient(0deg, #080e13cc, transparent 32%); }
   .entry h1 { font-size: clamp(3.8rem, 15vw, 6rem); }
   .notice { bottom: 7rem; }
+  .debug { max-width: calc(100vw - 11.2rem); font-size: 0.65rem; line-height: 1.35; }
 }
 @media (max-height: 500px) {
   .entry h1 { font-size: clamp(2.8rem, 14vh, 4.5rem); }
