@@ -1,0 +1,178 @@
+{
+  "cycles": [
+    {
+      "cycle": 1,
+      "toMemoryTideMs": 1268,
+      "toReceiverMs": 1738,
+      "memoryTideResources": {
+        "world": "memory-tide",
+        "geometries": 16,
+        "textures": 6,
+        "usedJSHeapSize": 29441018
+      },
+      "receiverResources": {
+        "world": "receiver",
+        "geometries": 40,
+        "textures": 13,
+        "usedJSHeapSize": 36096531
+      }
+    },
+    {
+      "cycle": 2,
+      "toMemoryTideMs": 1147,
+      "toReceiverMs": 1673,
+      "memoryTideResources": {
+        "world": "memory-tide",
+        "geometries": 16,
+        "textures": 6,
+        "usedJSHeapSize": 45638417
+      },
+      "receiverResources": {
+        "world": "receiver",
+        "geometries": 40,
+        "textures": 13,
+        "usedJSHeapSize": 43035389
+      }
+    },
+    {
+      "cycle": 3,
+      "toMemoryTideMs": 1176,
+      "toReceiverMs": 1789,
+      "memoryTideResources": {
+        "world": "memory-tide",
+        "geometries": 16,
+        "textures": 6,
+        "usedJSHeapSize": 44279802
+      },
+      "receiverResources": {
+        "world": "receiver",
+        "geometries": 40,
+        "textures": 13,
+        "usedJSHeapSize": 44941307
+      }
+    },
+    {
+      "cycle": 4,
+      "toMemoryTideMs": 1254,
+      "toReceiverMs": 1652,
+      "memoryTideResources": {
+        "world": "memory-tide",
+        "geometries": 16,
+        "textures": 6,
+        "usedJSHeapSize": 42056457
+      },
+      "receiverResources": {
+        "world": "receiver",
+        "geometries": 40,
+        "textures": 13,
+        "usedJSHeapSize": 47338091
+      }
+    },
+    {
+      "cycle": 5,
+      "toMemoryTideMs": 625,
+      "toReceiverMs": 1682,
+      "memoryTideResources": {
+        "world": "memory-tide",
+        "geometries": 16,
+        "textures": 6,
+        "usedJSHeapSize": 38018494
+      },
+      "receiverResources": {
+        "world": "receiver",
+        "geometries": 40,
+        "textures": 13,
+        "usedJSHeapSize": 57488258
+      }
+    },
+    {
+      "cycle": 6,
+      "toMemoryTideMs": 1119,
+      "toReceiverMs": 1618,
+      "memoryTideResources": {
+        "world": "memory-tide",
+        "geometries": 16,
+        "textures": 6,
+        "usedJSHeapSize": 40999899
+      },
+      "receiverResources": {
+        "world": "receiver",
+        "geometries": 40,
+        "textures": 13,
+        "usedJSHeapSize": 41399125
+      }
+    },
+    {
+      "cycle": 7,
+      "toMemoryTideMs": 1123,
+      "toReceiverMs": 1629,
+      "memoryTideResources": {
+        "world": "memory-tide",
+        "geometries": 16,
+        "textures": 6,
+        "usedJSHeapSize": 35080628
+      },
+      "receiverResources": {
+        "world": "receiver",
+        "geometries": 40,
+        "textures": 13,
+        "usedJSHeapSize": 62025960
+      }
+    },
+    {
+      "cycle": 8,
+      "toMemoryTideMs": 594,
+      "toReceiverMs": 1646,
+      "memoryTideResources": {
+        "world": "memory-tide",
+        "geometries": 16,
+        "textures": 6,
+        "usedJSHeapSize": 43494707
+      },
+      "receiverResources": {
+        "world": "receiver",
+        "geometries": 40,
+        "textures": 13,
+        "usedJSHeapSize": 31718903
+      }
+    },
+    {
+      "cycle": 9,
+      "toMemoryTideMs": 594,
+      "toReceiverMs": 1616,
+      "memoryTideResources": {
+        "world": "memory-tide",
+        "geometries": 16,
+        "textures": 6,
+        "usedJSHeapSize": 35473496
+      },
+      "receiverResources": {
+        "world": "receiver",
+        "geometries": 40,
+        "textures": 13,
+        "usedJSHeapSize": 39267354
+      }
+    },
+    {
+      "cycle": 10,
+      "toMemoryTideMs": 596,
+      "toReceiverMs": 1615,
+      "memoryTideResources": {
+        "world": "memory-tide",
+        "geometries": 16,
+        "textures": 6,
+        "usedJSHeapSize": 35475181
+      },
+      "receiverResources": {
+        "world": "receiver",
+        "geometries": 40,
+        "textures": 13,
+        "usedJSHeapSize": 59336244
+      }
+    }
+  ],
+  "audioAudit": {
+    "created": 21,
+    "closed": 20
+  }
+}

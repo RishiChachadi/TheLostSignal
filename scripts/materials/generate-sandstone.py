@@ -1,13 +1,13 @@
-"""Generate seamless tileable Indian sandstone, worn flagstone, and carved frieze WebP maps.
+"""Generate seamless tileable Indian sandstone, weathered flagstone, and baked carved frieze WebP maps.
 
-All textures are deterministically procedural (seeded value noise, sedimentary bedding,
-running-bond ashlar seams, and traditional geometric lotus/diamond frieze relief),
-recentered cleanly for multiplicative vertex-color shading matching MATERIAL_PIPELINE.md.
+All textures are deterministically procedural (seeded multi-octave value noise, iron-stained sedimentary
+bedding, variegated ashlar blocks with hairline fractures and rounded edges, and traditional geometric
+lotus/medallion relief carving), calibrated for multiplicative vertex-color lighting.
 """
 import math
 import random
 from pathlib import Path
-from PIL import Image, ImageFilter
+from PIL import Image
 
 OUT = Path("src/assets/materials")
 
@@ -58,29 +58,29 @@ def save_normal_from_height(heights: list[float], w: int, h: int, strength: floa
             xp = wrap_index(x + 1, w)
             dx = (heights[y * w + xp] - heights[y * w + xm]) * strength
             dy = (heights[yp * w + x] - heights[ym * w + x]) * strength
-            # OpenGL tangent-space (+Y up = -dy screen v? wait: Pillow y increases downward, so +Y up is -dy)
             nx, ny, nz = -dx, dy, 1.0
             inv = 1.0 / math.sqrt(nx * nx + ny * ny + nz * nz)
             i = (y * w + x) * 3
             pixels[i] = max(0, min(255, round((nx * inv * 0.5 + 0.5) * 255)))
             pixels[i + 1] = max(0, min(255, round((ny * inv * 0.5 + 0.5) * 255)))
             pixels[i + 2] = max(0, min(255, round((nz * inv * 0.5 + 0.5) * 255)))
-    img = Image.frombytes("RGB", (w, h), bytes(pixels))
-    img.save(dest, "WEBP", lossless=True, method=6)
+    Image.frombytes("RGB", (w, h), bytes(pixels)).save(dest, "WEBP", quality=92, method=6)
 
 
-def generate_sandstone_ashlar(size: int = 512):
+def generate_sandstone_ashlar(size: int = 768):
     octaves = [
-        (periodic_grid(8, 101), 8, 0.42),
+        (periodic_grid(8, 101), 8, 0.40),
         (periodic_grid(16, 202), 16, 0.28),
-        (periodic_grid(32, 303), 32, 0.18),
-        (periodic_grid(64, 404), 64, 0.12),
+        (periodic_grid(36, 303), 36, 0.20),
+        (periodic_grid(72, 404), 72, 0.12),
     ]
-    pores = periodic_grid(128, 505)
+    grain = periodic_grid(192, 505)
     courses_v = 4
     courses_u = 3
     rng = random.Random(77)
-    block_tones = [rng.uniform(-0.045, 0.045) for _ in range(courses_v * courses_u)]
+    block_lums = [rng.uniform(-16.0, 14.0) for _ in range(courses_v * courses_u)]
+    block_warms = [rng.uniform(-0.04, 0.045) for _ in range(courses_v * courses_u)]
+    row_offsets = [0.0, 0.46, 0.18, 0.68]
 
     albedo = bytearray(size * size * 3)
     rough = bytearray(size * size * 3)
@@ -91,7 +91,7 @@ def generate_sandstone_ashlar(size: int = 512):
         row_f = v * courses_v
         row = int(math.floor(row_f)) % courses_v
         fy = row_f - math.floor(row_f)
-        offset = 0.5 if (row % 2) else 0.0
+        offset = row_offsets[row]
 
         for x in range(size):
             u = x / size
@@ -100,53 +100,57 @@ def generate_sandstone_ashlar(size: int = 512):
             fx = col_f - math.floor(col_f)
 
             base_noise = fbm(octaves, u, v)
-            # Horizontal sedimentary sandstone bedding layers
-            bedding = 0.5 + 0.5 * math.sin((v * 18.0 + base_noise * 2.2) * math.pi)
-            pore = sample_periodic(pores, 128, u, v)
-            pore_pit = 1.0 if pore > 0.14 else pore / 0.14
+            fine = sample_periodic(grain, 192, u, v)
+            bedding = 0.5 + 0.5 * math.sin((v * 20.0 + base_noise * 2.8 + col * 0.35) * math.pi)
+            pore_pit = 1.0 if fine > 0.16 else fine / 0.16
 
-            # Subtle masonry joint groove & chipped chamfer edge
-            edge_x = min(fx, 1.0 - fx) * courses_u
-            edge_y = min(fy, 1.0 - fy) * courses_v
-            wobble = (base_noise - 0.5) * 0.032
-            joint_dist = min(edge_x + wobble * 0.6, edge_y + wobble * 0.6)
-            joint_mask = max(0.0, min(1.0, (joint_dist - 0.022) / 0.045))
+            # Hairline natural stone crack & rounded chamfer joint profile
+            wobble = (base_noise - 0.5) * 0.045 + (fine - 0.5) * 0.014
+            edge_x = min(fx, 1.0 - fx) * courses_u + wobble * 0.7
+            edge_y = min(fy, 1.0 - fy) * courses_v + wobble * 0.7
+            dist_joint = min(edge_x, edge_y)
+            joint_mask = max(0.0, min(1.0, (dist_joint - 0.025) / 0.068))
+            rounded_edge = math.sin(joint_mask * math.pi * 0.5)
 
-            block_tint = block_tones[row * courses_u + col]
-            h_val = (0.45 * base_noise + 0.25 * bedding + 0.20 * pore_pit) * (0.28 + 0.72 * joint_mask)
+            crack_wave = abs((base_noise - 0.48) + 0.12 * math.sin((u + v * 0.7) * math.pi * 4.0))
+            crack = 1.0 if crack_wave > 0.012 else 0.72 + (crack_wave / 0.012) * 0.28
+
+            idx_b = row * courses_u + col
+            h_val = (0.42 * base_noise + 0.28 * bedding + 0.18 * pore_pit + 0.12 * fine) * (0.18 + 0.82 * rounded_edge) * crack
             heights[y * size + x] = h_val
 
-            # Centered around ~216 luminance with warm ochre mineral hue so vertex tint multiplies richly
-            lum = 216.0 + (base_noise - 0.5) * 26.0 + (bedding - 0.5) * 14.0 + block_tint * 140.0
-            lum *= (0.79 + 0.21 * joint_mask) * (0.91 + 0.09 * pore_pit)
-            r = max(0, min(255, round(lum * 1.02)))
-            g = max(0, min(255, round(lum * 0.99)))
-            b = max(0, min(255, round(lum * 0.93)))
+            lum = 212.0 + (base_noise - 0.5) * 38.0 + (bedding - 0.5) * 22.0 + block_lums[idx_b]
+            lum *= (0.72 + 0.28 * rounded_edge) * (0.88 + 0.12 * pore_pit) * (0.76 + 0.24 * crack)
+            warm = block_warms[idx_b] + (bedding - 0.5) * 0.03
             i = (y * size + x) * 3
-            albedo[i] = r
-            albedo[i + 1] = g
-            albedo[i + 2] = b
+            albedo[i] = max(0, min(255, round(lum * (1.03 + warm))))
+            albedo[i + 1] = max(0, min(255, round(lum * (0.98 + warm * 0.2))))
+            albedo[i + 2] = max(0, min(255, round(lum * (0.89 - warm * 0.7))))
 
-            r_val = 218.0 + (1.0 - joint_mask) * 26.0 + (0.5 - bedding) * 18.0 + (1.0 - pore_pit) * 14.0
-            rv = max(145, min(248, round(r_val)))
+            r_val = 216.0 + (1.0 - rounded_edge) * 28.0 + (0.5 - bedding) * 24.0 + (1.0 - pore_pit) * 18.0
+            rv = max(138, min(248, round(r_val)))
             rough[i] = rough[i + 1] = rough[i + 2] = rv
 
-    Image.frombytes("RGB", (size, size), bytes(albedo)).save(OUT / "sandstone-albedo.webp", "WEBP", quality=87, method=6)
-    save_normal_from_height(heights, size, size, 2.8, OUT / "sandstone-normal.webp")
-    rough_img = Image.frombytes("RGB", (size, size), bytes(rough)).resize((256, 256), Image.Resampling.LANCZOS)
-    rough_img.save(OUT / "sandstone-roughness.webp", "WEBP", lossless=True, method=6)
+    Image.frombytes("RGB", (size, size), bytes(albedo)).save(OUT / "sandstone-albedo.webp", "WEBP", quality=88, method=6)
+    save_normal_from_height(heights, size, size, 4.4, OUT / "sandstone-normal.webp")
+    Image.frombytes("RGB", (size, size), bytes(rough)).resize((256, 256), Image.Resampling.LANCZOS).save(
+        OUT / "sandstone-roughness.webp", "WEBP", lossless=True, method=6
+    )
 
 
-def generate_flagstone_paving(size: int = 512):
+def generate_flagstone_paving(size: int = 768):
     octaves = [
-        (periodic_grid(8, 601), 8, 0.40),
-        (periodic_grid(16, 702), 16, 0.30),
+        (periodic_grid(8, 601), 8, 0.38),
+        (periodic_grid(18, 702), 18, 0.30),
         (periodic_grid(48, 803), 48, 0.20),
-        (periodic_grid(96, 904), 96, 0.10),
+        (periodic_grid(120, 904), 120, 0.12),
     ]
-    slab_grid = 4
+    slab_rows = 4
+    slab_cols = 4
     rng = random.Random(88)
-    slab_tones = [rng.uniform(-0.055, 0.055) for _ in range(slab_grid * slab_grid)]
+    slab_lums = [rng.uniform(-18.0, 16.0) for _ in range(slab_rows * slab_cols)]
+    slab_warms = [rng.uniform(-0.045, 0.045) for _ in range(slab_rows * slab_cols)]
+    row_offsets = [0.0, 0.38, 0.14, 0.61]
 
     albedo = bytearray(size * size * 3)
     rough = bytearray(size * size * 3)
@@ -154,45 +158,54 @@ def generate_flagstone_paving(size: int = 512):
 
     for y in range(size):
         v = y / size
-        row_f = v * slab_grid
-        row = int(math.floor(row_f)) % slab_grid
+        row_f = v * slab_rows
+        row = int(math.floor(row_f)) % slab_rows
         fy = row_f - math.floor(row_f)
-        offset = 0.35 if (row % 2) else 0.0
+        offset = row_offsets[row]
+
         for x in range(size):
             u = x / size
-            col_f = u * slab_grid + offset
-            col = int(math.floor(col_f)) % slab_grid
+            col_f = u * slab_cols + offset
+            col = int(math.floor(col_f)) % slab_cols
             fx = col_f - math.floor(col_f)
 
             noise = fbm(octaves, u, v)
-            wobble = (noise - 0.5) * 0.04
-            edge = min(min(fx, 1.0 - fx), min(fy, 1.0 - fy)) * slab_grid + wobble
-            joint = max(0.0, min(1.0, (edge - 0.035) / 0.055))
-            foot_wear = max(0.0, 1.0 - math.hypot(fx - 0.5, fy - 0.5) * 1.4)
+            wobble = (noise - 0.5) * 0.06
+            edge = min(min(fx, 1.0 - fx), min(fy, 1.0 - fy)) * slab_cols + wobble
+            joint = max(0.0, min(1.0, (edge - 0.032) / 0.075))
+            rounded = math.sin(joint * math.pi * 0.5)
+            foot_wear = max(0.0, 1.0 - math.hypot(fx - 0.5, fy - 0.5) * 1.35)
 
-            heights[y * size + x] = (0.65 * noise + 0.20 * foot_wear) * (0.25 + 0.75 * joint)
-            lum = 212.0 + (noise - 0.5) * 28.0 + slab_tones[row * slab_grid + col] * 145.0
-            lum *= 0.76 + 0.24 * joint
+            crack_val = abs(noise - 0.52)
+            crack = 1.0 if crack_val > 0.008 else 0.78 + (crack_val / 0.008) * 0.22
+
+            idx_b = row * slab_cols + col
+            heights[y * size + x] = (0.62 * noise + 0.22 * foot_wear) * (0.15 + 0.85 * rounded) * crack
+            lum = 208.0 + (noise - 0.5) * 36.0 + slab_lums[idx_b] + foot_wear * 8.0
+            lum *= (0.68 + 0.32 * rounded) * (0.78 + 0.22 * crack)
+            warm = slab_warms[idx_b]
+
             i = (y * size + x) * 3
-            albedo[i] = max(0, min(255, round(lum * 1.02)))
-            albedo[i + 1] = max(0, min(255, round(lum * 0.99)))
-            albedo[i + 2] = max(0, min(255, round(lum * 0.94)))
+            albedo[i] = max(0, min(255, round(lum * (1.02 + warm))))
+            albedo[i + 1] = max(0, min(255, round(lum * (0.985 + warm * 0.2))))
+            albedo[i + 2] = max(0, min(255, round(lum * (0.91 - warm * 0.6))))
 
-            # Center of worn slabs is gently polished, joints remain rough
-            r_val = 214.0 - foot_wear * 32.0 + (1.0 - joint) * 30.0 + (noise - 0.5) * 14.0
-            rv = max(145, min(246, round(r_val)))
+            r_val = 212.0 - foot_wear * 42.0 + (1.0 - rounded) * 34.0 + (noise - 0.5) * 20.0
+            rv = max(132, min(246, round(r_val)))
             rough[i] = rough[i + 1] = rough[i + 2] = rv
 
-    Image.frombytes("RGB", (size, size), bytes(albedo)).save(OUT / "flagstone-albedo.webp", "WEBP", quality=87, method=6)
-    save_normal_from_height(heights, size, size, 3.0, OUT / "flagstone-normal.webp")
-    rough_img = Image.frombytes("RGB", (size, size), bytes(rough)).resize((256, 256), Image.Resampling.LANCZOS)
-    rough_img.save(OUT / "flagstone-roughness.webp", "WEBP", lossless=True, method=6)
+    Image.frombytes("RGB", (size, size), bytes(albedo)).save(OUT / "flagstone-albedo.webp", "WEBP", quality=88, method=6)
+    save_normal_from_height(heights, size, size, 4.6, OUT / "flagstone-normal.webp")
+    Image.frombytes("RGB", (size, size), bytes(rough)).resize((256, 256), Image.Resampling.LANCZOS).save(
+        OUT / "flagstone-roughness.webp", "WEBP", lossless=True, method=6
+    )
 
 
-def generate_ornament_frieze(w: int = 512, h: int = 256):
+def generate_ornament_frieze(w: int = 1024, h: int = 256):
     octaves = [
-        (periodic_grid(16, 1101), 16, 0.55),
-        (periodic_grid(48, 1202), 48, 0.45),
+        (periodic_grid(16, 1101), 16, 0.52),
+        (periodic_grid(64, 1202), 64, 0.34),
+        (periodic_grid(128, 1303), 128, 0.14),
     ]
     albedo = bytearray(w * h * 3)
     rough = bytearray(w * h * 3)
@@ -200,46 +213,48 @@ def generate_ornament_frieze(w: int = 512, h: int = 256):
 
     panels = 4
     for y in range(h):
-        v = y / h  # 0..1 vertical strip
+        v = y / h
         for x in range(w):
             u = x / w
             pu = (u * panels) % 1.0
             pv = v
             noise = fbm(octaves, u, v)
 
-            # Frame borders (top & bottom horizontal moldings + beaded inner frame)
             border_h = min(pv, 1.0 - pv)
             border_u = min(pu, 1.0 - pu)
-            frame_ridge = 1.0 if border_h < 0.14 or border_u < 0.08 else 0.0
-            bead = math.exp(-((border_h - 0.175) * 36.0) ** 2) * (0.5 + 0.5 * math.cos(u * math.pi * 64.0))
+            frame_outer = 1.0 if border_h < 0.12 or border_u < 0.065 else 0.0
+            bead = math.exp(-((border_h - 0.165) * 42.0) ** 2) * (0.45 + 0.55 * math.cos(u * math.pi * 72.0))
 
-            # Central carved geometric rosette / lotus inside panel
             cx = (pu - 0.5) * 2.0
-            cy = (pv - 0.5) * 2.4
+            cy = (pv - 0.5) * 2.5
             rad = math.hypot(cx, cy)
             ang = math.atan2(cy, cx)
-            diamond = max(0.0, 1.0 - abs(abs(cx) + abs(cy) - 0.58) * 14.0)
-            petals = max(0.0, 1.0 - abs(rad - 0.28 - 0.08 * math.cos(ang * 8.0)) * 16.0)
-            boss = max(0.0, 1.0 - rad * 5.2)
+            diamond = max(0.0, 1.0 - abs(abs(cx) + abs(cy) - 0.62) * 16.0)
+            petals_outer = max(0.0, 1.0 - abs(rad - 0.36 - 0.10 * math.cos(ang * 8.0)) * 18.0)
+            petals_inner = max(0.0, 1.0 - abs(rad - 0.17 - 0.04 * math.cos(ang * 8.0 + 0.39)) * 22.0)
+            spandrel = max(0.0, 1.0 - math.hypot(abs(cx) - 0.68, abs(cy) - 0.68) * 5.0)
+            boss = max(0.0, 1.0 - rad * 6.0)
 
-            relief = max(frame_ridge * 0.85, min(1.0, diamond * 0.85 + petals * 0.90 + boss * 0.95 + bead * 0.65))
-            h_val = relief * 0.8 + noise * 0.18
-            heights[y * w + x] = h_val
+            relief = max(
+                frame_outer * 0.90,
+                min(1.0, diamond * 0.85 + petals_outer * 0.92 + petals_inner * 0.85 + spandrel * 0.72 + boss + bead * 0.75),
+            )
+            heights[y * w + x] = relief * 0.86 + noise * 0.14
 
-            lum = 198.0 + relief * 36.0 + (noise - 0.5) * 20.0
+            lum = 172.0 + relief * 58.0 + (noise - 0.5) * 22.0
             i = (y * w + x) * 3
-            albedo[i] = max(0, min(255, round(lum * 1.03)))
-            albedo[i + 1] = max(0, min(255, round(lum * 0.98)))
-            albedo[i + 2] = max(0, min(255, round(lum * 0.91)))
+            albedo[i] = max(0, min(255, round(lum * 1.04)))
+            albedo[i + 1] = max(0, min(255, round(lum * 0.97)))
+            albedo[i + 2] = max(0, min(255, round(lum * 0.87)))
 
-            rv = max(155, min(245, round(224.0 - relief * 26.0 + (noise - 0.5) * 14.0)))
+            rv = max(145, min(246, round(230.0 - relief * 36.0 + (noise - 0.5) * 16.0)))
             rough[i] = rough[i + 1] = rough[i + 2] = rv
 
-    img = Image.frombytes("RGB", (w, h), bytes(albedo)).filter(ImageFilter.SMOOTH_MORE)
-    img.save(OUT / "ornament-albedo.webp", "WEBP", quality=87, method=6)
-    save_normal_from_height(heights, w, h, 3.6, OUT / "ornament-normal.webp")
-    rough_img = Image.frombytes("RGB", (w, h), bytes(rough)).resize((256, 128), Image.Resampling.LANCZOS)
-    rough_img.save(OUT / "ornament-roughness.webp", "WEBP", lossless=True, method=6)
+    Image.frombytes("RGB", (w, h), bytes(albedo)).save(OUT / "ornament-albedo.webp", "WEBP", quality=90, method=6)
+    save_normal_from_height(heights, w, h, 4.8, OUT / "ornament-normal.webp")
+    Image.frombytes("RGB", (w, h), bytes(rough)).resize((256, 128), Image.Resampling.LANCZOS).save(
+        OUT / "ornament-roughness.webp", "WEBP", lossless=True, method=6
+    )
 
 
 if __name__ == "__main__":
@@ -247,4 +262,4 @@ if __name__ == "__main__":
     generate_sandstone_ashlar()
     generate_flagstone_paving()
     generate_ornament_frieze()
-    print("Generated sandstone, flagstone, and ornament WebP sets in", OUT)
+    print("Generated refined sandstone, flagstone, and carved ornament WebP sets in", OUT)

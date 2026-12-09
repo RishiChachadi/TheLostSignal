@@ -25,13 +25,15 @@
    - Eight fixed `THREE.Vector4` uniform slots (`(x, z, t0, strength)`) track expanding ring wave gradients fed simultaneously by player basin footsteps (`WorldCanvas.tsx` pose velocity over `y < WATER_Y`) and `PaperBoat.tsx` launch/trailing wakes without dynamic uniform reallocation.
    - Multi-directional micro-waves (`w1`, `w2`, `w3`) freeze smoothly (`uReducedMotion = 1`) when `(prefers-reduced-motion: reduce)` matches.
 
-## Intel HD Graphics 4400 Frame Pacing (`benchmark-{low,medium,high}.json`)
+## Intel HD Graphics 4400 Frame Pacing (`M09.1` & `benchmark-{low,medium,high}.json`)
 
-Measured on Mesa `Intel(R) HD Graphics 4400 (HSW GT2)` (`OpenGL ES 3.2`):
+In **M09.1**, `WaterBasin.tsx` restrained normal distortion (`0.0055` gradient slope, `0.18 + 0.24 * (1 - NoV)` UV warp) for calmer architectural mirror readability and wrapped `gl.setRenderTarget` / `gl.clippingPlanes` / `gl.shadowMap.autoUpdate` restoration inside `try ... finally` so planar reflection state never leaks across frames or unmounts.
 
-- **Low (`341.6 s` sustained walkthrough + 6 full basin laps, `20,470` frames)**: `16.7 ms` median, `16.7 ms` p95, `16.8 ms` p99 (`0` long tasks, `0` frames `>25 ms` across 4 of the 6 one-minute windows), `12–13` draw calls, `33.2k` triangles, steady `15` GPU geometries and `6` textures.
-- **Medium (`105.4 s` full walkthrough, `5,809` frames)**: `16.7 ms` median, `16.8 ms` p95, `33.4 ms` p99 (`12–14` draw calls, `76.0k` triangles, `12` GPU textures).
-- **High (`88.5 s` walkthrough with shadows + `896 px` reflections, `3,439` frames)**: `33.3 ms` median, `33.4 ms` p95, `33.4 ms` p99 (`0` long tasks, `14` GPU textures).
+Measured on Mesa `Intel(R) HD Graphics 4400 (HSW GT2)` (`OpenGL ES 3.2`) in [M09.1](screenshots/milestone-09a/README.md):
+
+- **Low (`333.4 s` sustained walkthrough + 6 full basin laps, `19,981` frames)**: `16.7 ms` median, `16.7 ms` p95, `16.8 ms` p99 (`0` long tasks, `3` frames `>25 ms`, `1` frame `>50 ms`), `14–15` draw calls, `41.7k` triangles, steady `17` GPU geometries and `6` textures.
+- **Medium (`105.3 s` full walkthrough, `5,557` frames)**: `16.7 ms` median, `33.3 ms` p95, `33.4 ms` p99 (`14–16` draw calls, `113.4k` triangles, `12` GPU textures).
+- **High (`85.8 s` walkthrough with shadows + `896 px` reflections, `2,855` frames)**: `33.3 ms` median, `33.4 ms` p95, `50.0 ms` p99 (`0` long tasks, `14` GPU textures).
 
 ## Resource Disposal
 

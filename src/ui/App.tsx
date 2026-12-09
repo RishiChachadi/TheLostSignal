@@ -171,7 +171,12 @@ export function App() {
       )}
 
       {transitioning && (
-        <section className="transition-scrim" aria-live="polite" aria-labelledby="transition-title">
+        <section
+          className={`transition-veil${game.transitionError ? ' has-panel' : ''}`}
+          data-tone={game.transitionStatus?.tone ?? 'warm-emergence'}
+          aria-live="polite"
+          aria-labelledby={game.transitionError || game.transitionStatus?.slow ? 'transition-title' : undefined}
+        >
           {game.transitionError ? (
             <div className="panel" role="alert">
               <p className="signal">TRANSITION INTERRUPTED</p>
@@ -180,14 +185,17 @@ export function App() {
               <button type="button" className="primary" onClick={game.retryFailedTransition}>Retry transition</button>
               <button type="button" onClick={() => { void game.cancelFailedTransition() }}>Return to safe world</button>
             </div>
-          ) : (
+          ) : game.transitionStatus?.slow ? (
             <div className="transition-card" role="status">
               <p className="signal">WORLD TRANSITION</p>
-              <h1 id="transition-title" ref={heading} tabIndex={-1}>{game.transitionStatus?.title ?? 'Crossing threshold'}</h1>
-              <p>{game.transitionStatus?.subtitle ?? 'Stepping across the threshold…'}</p>
+              <h1 id="transition-title" ref={heading} tabIndex={-1}>{game.transitionStatus.title}</h1>
+              <p>{game.transitionStatus.subtitle}</p>
             </div>
-          )}
+          ) : null}
         </section>
+      )}
+      {!transitioning && game.veilTone && (
+        <div className="transition-veil is-releasing" data-tone={game.veilTone} aria-hidden="true" />
       )}
 
       {operating && (

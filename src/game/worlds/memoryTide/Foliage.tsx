@@ -75,6 +75,7 @@ export const CourtyardDetails = memo(function CourtyardDetails({
         tuftRef.current!.setMatrixAt(i, dummy)
       })
       tuftRef.current.instanceMatrix.needsUpdate = true
+      tuftRef.current.computeBoundingSphere()
     }
     if (leafRef.current) {
       leaves.forEach((l, i) => {
@@ -85,15 +86,16 @@ export const CourtyardDetails = memo(function CourtyardDetails({
         leafRef.current!.setMatrixAt(i, dummy)
       })
       leafRef.current.instanceMatrix.needsUpdate = true
+      leafRef.current.computeBoundingSphere()
     }
   }, [tufts, leaves])
 
   return (
     <>
-      <instancedMesh ref={tuftRef} args={[tuftGeo, undefined, tufts.length]}>
+      <instancedMesh ref={tuftRef} args={[tuftGeo, undefined, tufts.length]} frustumCulled={false}>
         <meshLambertMaterial vertexColors side={2} />
       </instancedMesh>
-      <instancedMesh ref={leafRef} args={[leafGeo, undefined, leaves.length]}>
+      <instancedMesh ref={leafRef} args={[leafGeo, undefined, leaves.length]} frustumCulled={false}>
         <meshLambertMaterial vertexColors />
       </instancedMesh>
     </>

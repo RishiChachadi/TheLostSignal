@@ -1,0 +1,170 @@
+{
+  "marks": [
+    {
+      "title": "Hero overlook and north terrace",
+      "offsetMs": 14,
+      "calls": 15,
+      "triangles": 113464,
+      "heap": 18157628
+    },
+    {
+      "title": "Boat bay and shallow basin water ripples",
+      "offsetMs": 8193,
+      "calls": 15,
+      "triangles": 113464,
+      "heap": 19007444
+    },
+    {
+      "title": "Pavilion stairs and 2F upper overlook",
+      "offsetMs": 13890,
+      "calls": 14,
+      "triangles": 113448,
+      "heap": 16588010
+    },
+    {
+      "title": "East colonnade and gathering alcove",
+      "offsetMs": 33965,
+      "calls": 14,
+      "triangles": 113448,
+      "heap": 16909792
+    },
+    {
+      "title": "Departure threshold, reverse panorama, and pavilion closeups",
+      "offsetMs": 51326,
+      "calls": 15,
+      "triangles": 113472,
+      "heap": 18550912
+    }
+  ],
+  "longTasks": [],
+  "elapsedMs": 85848,
+  "firstFrameOffsetMs": -3.7000000029802322,
+  "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+  "buffer": [
+    1344,
+    840
+  ],
+  "geometries": 17,
+  "texturesInGpu": 14,
+  "usedJSHeapSize": 20188929,
+  "settledResources": {
+    "transferBytes": 868662,
+    "textures": 9,
+    "textureBytes": 508928
+  },
+  "quality": "high",
+  "laps": 0,
+  "browser": "157.0.8103.78",
+  "viewport": {
+    "width": 960,
+    "height": 600
+  },
+  "emulatedDpr": 1.5,
+  "startup": {
+    "entryReadyMs": 2316,
+    "transferBytes": 868662
+  },
+  "overall": {
+    "frames": 2855,
+    "medianMs": 33.3,
+    "p95Ms": 33.4,
+    "p99Ms": 50,
+    "maxMs": 583.4,
+    "over25Ms": 2156,
+    "over50Ms": 11
+  },
+  "phases": [
+    {
+      "title": "Hero overlook and north terrace",
+      "offsetMs": 14,
+      "calls": 15,
+      "triangles": 113464,
+      "heap": 18157628,
+      "frames": 263,
+      "medianMs": 33.3,
+      "p95Ms": 33.4,
+      "p99Ms": 33.4,
+      "maxMs": 66.6,
+      "over25Ms": 192,
+      "over50Ms": 1
+    },
+    {
+      "title": "Boat bay and shallow basin water ripples",
+      "offsetMs": 8193,
+      "calls": 15,
+      "triangles": 113464,
+      "heap": 19007444,
+      "frames": 179,
+      "medianMs": 33.3,
+      "p95Ms": 33.4,
+      "p99Ms": 50,
+      "maxMs": 583.4,
+      "over25Ms": 158,
+      "over50Ms": 1
+    },
+    {
+      "title": "Pavilion stairs and 2F upper overlook",
+      "offsetMs": 13890,
+      "calls": 14,
+      "triangles": 113448,
+      "heap": 16588010,
+      "frames": 648,
+      "medianMs": 33.3,
+      "p95Ms": 33.4,
+      "p99Ms": 50,
+      "maxMs": 50.1,
+      "over25Ms": 538,
+      "over50Ms": 2
+    },
+    {
+      "title": "East colonnade and gathering alcove",
+      "offsetMs": 33965,
+      "calls": 14,
+      "triangles": 113448,
+      "heap": 16909792,
+      "frames": 556,
+      "medianMs": 33.3,
+      "p95Ms": 49.9,
+      "p99Ms": 50,
+      "maxMs": 50.1,
+      "over25Ms": 456,
+      "over50Ms": 2
+    },
+    {
+      "title": "Departure threshold, reverse panorama, and pavilion closeups",
+      "offsetMs": 51326,
+      "calls": 15,
+      "triangles": 113472,
+      "heap": 18550912,
+      "frames": 1209,
+      "medianMs": 33.3,
+      "p95Ms": 33.4,
+      "p99Ms": 50,
+      "maxMs": 50.1,
+      "over25Ms": 812,
+      "over50Ms": 5
+    }
+  ],
+  "minutes": [
+    {
+      "fromSeconds": 0,
+      "frames": 2015,
+      "medianMs": 33.3,
+      "p95Ms": 33.4,
+      "p99Ms": 50,
+      "maxMs": 583.4,
+      "over25Ms": 1495,
+      "over50Ms": 6
+    },
+    {
+      "fromSeconds": 60,
+      "frames": 840,
+      "medianMs": 33.3,
+      "p95Ms": 49.9,
+      "p99Ms": 50,
+      "maxMs": 50.1,
+      "over25Ms": 661,
+      "over50Ms": 5
+    }
+  ]
+}

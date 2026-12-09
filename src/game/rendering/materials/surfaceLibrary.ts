@@ -16,11 +16,58 @@ export interface SurfaceDefinition {
   shading?: 'diffuse' | 'pbr'
 }
 
-function makeTexture(slot: MapSlot) {
+const decodedImageCache = new Map<string, Promise<HTMLImageElement | null>>()
+
+function loadDecodedImage(url: string): Promise<HTMLImageElement | null> {
+  if (typeof Image === 'undefined') return Promise.resolve(null)
+  const existing = decodedImageCache.get(url)
+  if (existing) return existing
+  const promise = new Promise<HTMLImageElement | null>((resolve) => {
+    const img = new Image()
+    img.onload = () => {
+      const finalize = () => resolve(img)
+      if (typeof img.decode === 'function') {
+        void img.decode().then(finalize, finalize)
+      } else {
+        finalize()
+      }
+    }
+    img.onerror = () => resolve(null)
+    img.src = url
+  })
+  decodedImageCache.set(url, promise)
+  return promise
+}
+
+const readyImages = new Map<string, HTMLImageElement>()
+
+export async function preloadSurfaceLibrary<K extends string>(
+  definitions: Readonly<Record<K, SurfaceDefinition>>,
+  detailed: boolean,
+) {
+  const urls = new Set<string>()
+  for (const def of Object.values<SurfaceDefinition>(definitions)) {
+    const pbr = def.shading === 'pbr' || (detailed && def.shading !== 'diffuse')
+    for (const [slot, url] of Object.entries(def.maps ?? {}) as [MapSlot, string][]) {
+      if (slot !== 'map' && !pbr) continue
+      if (url) urls.add(url)
+    }
+  }
+  await Promise.all(
+    Array.from(urls).map(async (url) => {
+      const img = await loadDecodedImage(url)
+      if (img) readyImages.set(url, img)
+    }),
+  )
+}
+
+function makeTexture(slot: MapSlot, cached?: HTMLImageElement) {
   const pixel = slot === 'map' ? [224, 224, 224, 255]
     : slot === 'normalMap' ? [128, 128, 255, 255] : [255, 255, 0, 255]
-  // Keep the map bindings and shader variant stable before an image arrives or if it fails.
-  const texture = new Texture(new ImageData(new Uint8ClampedArray(pixel), 1, 1))
+  // Bind decoded image immediately if preloaded, or keep stable 1x1 placeholder until arrival.
+  const texture = cached
+    ? new Texture(cached)
+    : new Texture(new ImageData(new Uint8ClampedArray(pixel), 1, 1))
   texture.colorSpace = slot === 'map' ? SRGBColorSpace : NoColorSpace
   texture.wrapS = texture.wrapT = RepeatWrapping
   texture.minFilter = LinearMipmapLinearFilter
@@ -44,12 +91,16 @@ export function createSurfaceLibrary<K extends string>(definitions: Readonly<Rec
     const maps: Partial<Record<MapSlot, Texture>> = {}
     for (const [slot, url] of Object.entries(definition.maps ?? {}) as [MapSlot, string][]) {
       if (slot !== 'map' && !pbr) continue
-      // Packed scalar data may share the same image and GPU upload across slots.
       const encoding = slot === 'map' ? 'srgb' : slot === 'normalMap' ? 'normal' : 'scalar'
       const key = `${encoding}:${url}`
       let entry = textures.get(key)
       if (!entry) {
-        entry = { url, texture: makeTexture(slot), state: 'idle' }
+        const cached = readyImages.get(url)
+        entry = {
+          url,
+          texture: makeTexture(slot, cached),
+          state: cached ? 'ready' : 'idle',
+        }
         textures.set(key, entry)
       }
       required[profile].add(entry)
@@ -84,9 +135,10 @@ export function createSurfaceLibrary<K extends string>(definitions: Readonly<Rec
         if (entry.state !== 'idle') continue
         entry.state = 'loading'
         loader.load(entry.url, (image) => {
+          readyImages.set(entry.url, image)
           if (current !== generation) return
           entry.state = 'ready'
-          // The placeholder has immutable 1×1 WebGL storage. Reallocate it at the decoded size.
+          // Reallocate immutable 1×1 WebGL storage cleanly onto decoded image.
           entry.texture.dispose()
           entry.texture.image = image
           entry.texture.needsUpdate = true

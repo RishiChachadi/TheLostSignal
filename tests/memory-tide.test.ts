@@ -5,7 +5,10 @@ import {
   defaultWorldProgress, discoverWorldEntry, PROGRESS_KEY, readWorldProgress, recordWorldTransition,
 } from '../src/game/state/progress'
 import { BASIN_BOUNDS, WATER_Y } from '../src/game/worlds/memoryTide/layout'
+import { buildCourtyard } from '../src/game/worlds/memoryTide/buildCourtyard'
 import { memoryTideWorld } from '../src/game/worlds/memoryTide/world'
+import { receiverWorld } from '../src/game/worlds/receiver/world'
+import { preloadSurfaceLibrary } from '../src/game/rendering/materials/surfaceLibrary'
 import { DEFAULT_MOVEMENT_CONFIG, resolveWorldSpawn, worldMetadataRegistry } from '../src/game/worlds/registry'
 
 function walkToward(
@@ -172,6 +175,7 @@ describe('Memory Tide (M09)', () => {
       createBiquadFilter: vi.fn(() => { nodesCreated.push('filter'); return new FakeNode() }),
       createBuffer: vi.fn(() => ({ getChannelData: () => new Float32Array(1024) })),
       createBufferSource: vi.fn(() => { nodesCreated.push('src'); return new FakeNode() }),
+      close: vi.fn().mockResolvedValue(undefined),
     } as unknown as AudioContext
 
     const audio = createStationAudio(context)
@@ -194,5 +198,39 @@ describe('Memory Tide (M09)', () => {
     expect(nodesCreated.length).toBeGreaterThan(afterSplash)
 
     audio.close()
+  })
+
+  it('builds indexed courtyard batches cleanly for low and detailed presets and exposes walkZone thresholds & safe preload hooks', async () => {
+    for (const detailed of [false, true]) {
+      const batch = buildCourtyard(detailed)
+      expect(batch.sandstone.getAttribute('position').count).toBeGreaterThan(100)
+      expect(batch.hardware.getAttribute('position').count).toBeGreaterThan(20)
+      expect(batch.concrete.getAttribute('position').count).toBeGreaterThan(20)
+      expect(batch.contactShadow.getAttribute('position').count).toBeGreaterThan(20)
+      expect(batch.pillarMatrices.length).toBeGreaterThan(0)
+      expect(batch.kanguraTransforms.length).toBeGreaterThan(0)
+      for (const geo of [
+        batch.sandstone, batch.flagstone, batch.ornament, batch.distant, batch.concrete,
+        batch.hardware, batch.glow, batch.foliage, batch.contactShadow,
+        batch.pillarGeometry, batch.balusterGeometry, batch.kanguraGeometry,
+      ]) {
+        geo.dispose()
+      }
+    }
+
+    const toMemoryTide = worldMetadataRegistry.receiver.connections[0]
+    expect(toMemoryTide.atmosphereTone).toBe('warm-emergence')
+    expect(toMemoryTide.walkZone?.[0][2]).toBeCloseTo(9.9)
+
+    const toReceiver = worldMetadataRegistry['memory-tide'].connections[0]
+    expect(toReceiver.atmosphereTone).toBe('cool-descent')
+    expect(toReceiver.walkZone?.[0][2]).toBeCloseTo(-22.25)
+
+    // Preload hooks must resolve safely even without DOM Image or with missing URLs
+    await expect(receiverWorld.preload?.(true)).resolves.toBeUndefined()
+    await expect(memoryTideWorld.preload?.(true)).resolves.toBeUndefined()
+    await expect(preloadSurfaceLibrary({
+      missing: { maps: { map: '/nonexistent.webp' }, roughness: 0.9 },
+    }, false)).resolves.toBeUndefined()
   })
 })

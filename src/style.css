@@ -176,12 +176,22 @@ kbd {
 .touch-pause { position: fixed; top: 1.2rem; right: 1.2rem; }
 .touch-inspect { position: fixed; right: 1.2rem; bottom: 1.2rem; }
 .touch-jump { position: fixed; right: 1.2rem; bottom: 4.8rem; min-width: 4.9rem; }
-.transition-scrim {
+.transition-veil {
   position: fixed; inset: 0;
   display: grid; place-items: center;
   padding: 1rem;
-  background: radial-gradient(circle at 50% 45%, #0d1d22f0 0%, #070b0ef8 100%);
-  animation: threshold-fade 220ms ease-out;
+  background: radial-gradient(circle at 50% 45%, #16262cf2 0%, #090e12fc 100%);
+  animation: threshold-fade 280ms ease-out forwards;
+}
+.transition-veil[data-tone='warm-emergence'] {
+  background: radial-gradient(circle at 50% 44%, #e5be9deb 0%, #4d453ff7 60%, #0d161bff 100%);
+}
+.transition-veil[data-tone='cool-descent'] {
+  background: radial-gradient(circle at 50% 46%, #314952ea 0%, #10181ef9 65%, #06090cff 100%);
+}
+.transition-veil.is-releasing {
+  pointer-events: none;
+  animation: threshold-release 380ms ease-out forwards;
 }
 .transition-card {
   width: min(100%, 24rem);
@@ -197,8 +207,12 @@ kbd {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+@keyframes threshold-release {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .transition-scrim { animation: none; }
+  .transition-veil, .transition-veil.is-releasing { animation: none; }
 }
 .photo-bar {
   position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
@@ -225,7 +239,7 @@ kbd {
                         linear-gradient(0deg, #080e13cc, transparent 32%); }
   .entry h1 { font-size: clamp(3.8rem, 15vw, 6rem); }
   .notice { bottom: 7rem; }
-  .debug { max-width: calc(100vw - 11.2rem); font-size: 0.65rem; line-height: 1.35; }
+  .debug { box-sizing: border-box; max-width: calc(100vw - 13.4rem); font-size: 0.65rem; line-height: 1.35; }
 }
 @media (max-height: 500px) {
   .entry h1 { font-size: clamp(2.8rem, 14vh, 4.5rem); }

@@ -53,7 +53,7 @@ async function navigateToReceiverPortal(page: Page) {
 
 async function walkToReturnPortal(page: Page) {
   await aim(page, 0)
-  await forwardUntil(page, ({ z }) => z <= -20.5)
+  await forwardUntil(page, ({ z }) => z <= -20.2)
   await aimAt(page, 0, 2.75, -22.25)
   await expect(page.locator('.prompt')).toHaveText('EReturn to The Receiver')
 }
@@ -288,11 +288,14 @@ test('handles failed and interrupted lazy world transitions without corrupting s
   failRoute = false
   await errorAlert.getByRole('button', { name: 'Retry transition' }).click()
   await expect.poll(async () => (await readResourceState(page)).world).toBe('memory-tide')
+  await page.unroute('**/assets/world-*.js')
 
-  // Walk 1.3 m north to portal, then test interrupting return transition via Escape mid-load -> pauses cleanly.
+  // Reload directly in Memory Tide so Receiver's lazy chunk & decoded textures are cold, then verify slow-load Escape interruption.
+  await page.reload()
+  await enterWithDrag(page)
   await walkToReturnPortal(page)
   await page.route('**/assets/world-*.js', async (route) => {
-    await new Promise((r) => setTimeout(r, 900))
+    await new Promise((r) => setTimeout(r, 1100))
     await route.continue()
   })
   await page.keyboard.press('KeyE')
@@ -418,9 +421,59 @@ test('measures 10 repeated Receiver <-> Memory Tide transition cycles for GPU, h
   expect(audioAudit.closed).toBe(20)
   expect(errors).toEqual([])
 
-  await mkdir('docs/screenshots/milestone-09', { recursive: true })
-  await writeFile('docs/screenshots/milestone-09/transition-cycles.json', JSON.stringify({
+  const evidenceDir = process.env.MEMORY_TIDE_EVIDENCE_DIR ?? 'docs/screenshots/milestone-09'
+  await mkdir(evidenceDir, { recursive: true })
+  await writeFile(`${evidenceDir}/transition-cycles.json`, JSON.stringify({
     cycles,
     audioAudit,
   }, null, 2) + '\n')
+})
+
+test('crosses Receiver and Memory Tide thresholds continuously via walkZone with atmospheric veil and accessible KeyE preserved', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error' || message.type() === 'warning') errors.push(message.text())
+  })
+
+  await installDragMode(page, 'standard')
+  await seedResolvedReceiver(page, 'standard')
+  await page.goto('/')
+  await enterWithDrag(page)
+
+  // Accessible KeyE prompt remains intact right before the walkZone threshold (z ~ 8.4)
+  await navigateToReceiverPortal(page)
+
+  // Step forward continuously past z >= 9.55 WITHOUT pressing KeyE -> atmospheric warm-emergence transition
+  await page.keyboard.down('KeyW')
+  try {
+    await page.locator('[data-testid="diagnostics"][data-world="memory-tide"]').waitFor({ state: 'visible', timeout: 8000 })
+  } finally {
+    await page.keyboard.up('KeyW')
+  }
+  await expect(page.locator('.transition-card')).toHaveCount(0)
+  await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(3.14, 1)
+
+  // Turn North and walk directly through the concrete return vestibule (z <= -21.70) WITHOUT pressing KeyE
+  await walkToReturnPortal(page)
+  await page.keyboard.down('KeyW')
+  try {
+    await page.locator('[data-testid="diagnostics"][data-world="receiver"]').waitFor({ state: 'visible', timeout: 8000 })
+  } finally {
+    await page.keyboard.up('KeyW')
+  }
+  await expect(page.locator('.transition-card')).toHaveCount(0)
+  const returnPose = await readPose(page)
+  expect(returnPose.x).toBeCloseTo(3.25, 1)
+  expect(returnPose.z).toBeCloseTo(8.6, 1)
+
+  // Walk South once more across the threshold to confirm walkThresholdLock resets cleanly
+  await aimAt(page, 3.25, 1.35, 10.12)
+  await page.keyboard.down('KeyW')
+  try {
+    await page.locator('[data-testid="diagnostics"][data-world="memory-tide"]').waitFor({ state: 'visible', timeout: 8000 })
+  } finally {
+    await page.keyboard.up('KeyW')
+  }
+  expect(errors).toEqual([])
 })

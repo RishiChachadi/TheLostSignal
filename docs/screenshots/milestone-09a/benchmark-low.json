@@ -1,0 +1,231 @@
+{
+  "marks": [
+    {
+      "title": "Hero overlook and north terrace",
+      "offsetMs": 14,
+      "calls": 15,
+      "triangles": 41704,
+      "heap": 15984205
+    },
+    {
+      "title": "Boat bay and shallow basin water ripples",
+      "offsetMs": 7658,
+      "calls": 15,
+      "triangles": 41704,
+      "heap": 19175276
+    },
+    {
+      "title": "Pavilion stairs and 2F upper overlook",
+      "offsetMs": 13413,
+      "calls": 14,
+      "triangles": 41688,
+      "heap": 20037644
+    },
+    {
+      "title": "East colonnade and gathering alcove",
+      "offsetMs": 32808,
+      "calls": 14,
+      "triangles": 41688,
+      "heap": 23804802
+    },
+    {
+      "title": "Departure threshold, reverse panorama, and pavilion closeups",
+      "offsetMs": 48331,
+      "calls": 15,
+      "triangles": 41712,
+      "heap": 23411786
+    },
+    {
+      "title": "Extended courtyard endurance traversal",
+      "offsetMs": 83244,
+      "calls": 14,
+      "triangles": 41688,
+      "heap": 30657770
+    }
+  ],
+  "longTasks": [],
+  "elapsedMs": 333439,
+  "firstFrameOffsetMs": 4.10000000596051,
+  "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+  "buffer": [
+    816,
+    510
+  ],
+  "geometries": 17,
+  "texturesInGpu": 6,
+  "usedJSHeapSize": 34964585,
+  "settledResources": {
+    "transferBytes": 433250,
+    "textures": 3,
+    "textureBytes": 75316
+  },
+  "quality": "low",
+  "laps": 6,
+  "browser": "157.0.8103.78",
+  "viewport": {
+    "width": 960,
+    "height": 600
+  },
+  "emulatedDpr": 1.5,
+  "startup": {
+    "entryReadyMs": 1633,
+    "transferBytes": 433250
+  },
+  "overall": {
+    "frames": 19981,
+    "medianMs": 16.7,
+    "p95Ms": 16.7,
+    "p99Ms": 16.8,
+    "maxMs": 400,
+    "over25Ms": 3,
+    "over50Ms": 1
+  },
+  "phases": [
+    {
+      "title": "Hero overlook and north terrace",
+      "offsetMs": 14,
+      "calls": 15,
+      "triangles": 41704,
+      "heap": 15984205,
+      "frames": 436,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 400,
+      "over25Ms": 1,
+      "over50Ms": 1
+    },
+    {
+      "title": "Boat bay and shallow basin water ripples",
+      "offsetMs": 7658,
+      "calls": 15,
+      "triangles": 41704,
+      "heap": 19175276,
+      "frames": 344,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 33.2,
+      "over25Ms": 1,
+      "over50Ms": 0
+    },
+    {
+      "title": "Pavilion stairs and 2F upper overlook",
+      "offsetMs": 13413,
+      "calls": 14,
+      "triangles": 41688,
+      "heap": 20037644,
+      "frames": 1164,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    },
+    {
+      "title": "East colonnade and gathering alcove",
+      "offsetMs": 32808,
+      "calls": 14,
+      "triangles": 41688,
+      "heap": 23804802,
+      "frames": 931,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    },
+    {
+      "title": "Departure threshold, reverse panorama, and pavilion closeups",
+      "offsetMs": 48331,
+      "calls": 15,
+      "triangles": 41712,
+      "heap": 23411786,
+      "frames": 2094,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 33.3,
+      "over25Ms": 1,
+      "over50Ms": 0
+    },
+    {
+      "title": "Extended courtyard endurance traversal",
+      "offsetMs": 83244,
+      "calls": 14,
+      "triangles": 41688,
+      "heap": 30657770,
+      "frames": 15012,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    }
+  ],
+  "minutes": [
+    {
+      "fromSeconds": 0,
+      "frames": 3575,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 400,
+      "over25Ms": 2,
+      "over50Ms": 1
+    },
+    {
+      "fromSeconds": 60,
+      "frames": 3600,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 33.3,
+      "over25Ms": 1,
+      "over50Ms": 0
+    },
+    {
+      "fromSeconds": 120,
+      "frames": 3600,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    },
+    {
+      "fromSeconds": 180,
+      "frames": 3600,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    },
+    {
+      "fromSeconds": 240,
+      "frames": 3600,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    },
+    {
+      "fromSeconds": 300,
+      "frames": 2006,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over25Ms": 0,
+      "over50Ms": 0
+    }
+  ]
+}

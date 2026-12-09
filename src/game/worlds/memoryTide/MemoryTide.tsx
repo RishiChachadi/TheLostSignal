@@ -52,6 +52,7 @@ export const MemoryTide = memo(function MemoryTide({
         pillarRef.current!.setMatrixAt(idx, m)
       })
       pillarRef.current.instanceMatrix.needsUpdate = true
+      pillarRef.current.computeBoundingSphere()
     }
 
     if (balusterRef.current) {
@@ -60,6 +61,7 @@ export const MemoryTide = memo(function MemoryTide({
         balusterRef.current!.setMatrixAt(idx, m)
       })
       balusterRef.current.instanceMatrix.needsUpdate = true
+      balusterRef.current.computeBoundingSphere()
     }
 
     if (kanguraRef.current) {
@@ -70,6 +72,7 @@ export const MemoryTide = memo(function MemoryTide({
         kanguraRef.current!.setMatrixAt(idx, m)
       })
       kanguraRef.current.instanceMatrix.needsUpdate = true
+      kanguraRef.current.computeBoundingSphere()
     }
     invalidate()
   }, [batch, invalidate])
@@ -79,9 +82,11 @@ export const MemoryTide = memo(function MemoryTide({
     batch.flagstone.dispose()
     batch.ornament.dispose()
     batch.distant.dispose()
+    batch.concrete.dispose()
     batch.hardware.dispose()
     batch.glow.dispose()
     batch.foliage.dispose()
+    batch.contactShadow.dispose()
     batch.pillarGeometry.dispose()
     batch.balusterGeometry.dispose()
     batch.kanguraGeometry.dispose()
@@ -150,8 +155,12 @@ export const MemoryTide = memo(function MemoryTide({
       <mesh geometry={batch.flagstone} material={materials.flagstone} receiveShadow={high} />
       <mesh geometry={batch.ornament} material={materials.ornament} castShadow={high} receiveShadow={high} />
       <mesh geometry={batch.distant} material={materials.distantSandstone} />
+      <mesh geometry={batch.concrete} material={materials.concrete} />
       <mesh geometry={batch.hardware} material={materials.brass} />
       <mesh geometry={batch.foliage} material={materials.paper} />
+      <mesh geometry={batch.contactShadow} renderOrder={1}>
+        <meshBasicMaterial vertexColors transparent depthWrite={false} polygonOffset polygonOffsetFactor={-1} />
+      </mesh>
       <mesh geometry={batch.glow}>
         <meshBasicMaterial vertexColors />
       </mesh>
@@ -159,18 +168,21 @@ export const MemoryTide = memo(function MemoryTide({
       <instancedMesh
         ref={pillarRef}
         args={[batch.pillarGeometry, materials.sandstone, batch.pillarMatrices.length]}
+        frustumCulled={false}
         castShadow={high}
         receiveShadow={high}
       />
       <instancedMesh
         ref={balusterRef}
         args={[batch.balusterGeometry, materials.sandstone, batch.balusterPositions.length]}
+        frustumCulled={false}
         castShadow={high}
         receiveShadow={high}
       />
       <instancedMesh
         ref={kanguraRef}
         args={[batch.kanguraGeometry, materials.sandstone, batch.kanguraTransforms.length]}
+        frustumCulled={false}
       />
 
       <CourtyardDetails tufts={batch.foliageTransforms} leaves={batch.leafTransforms} />

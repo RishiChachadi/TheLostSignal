@@ -1,4 +1,7 @@
-import { BoxGeometry, CylinderGeometry, Float32BufferAttribute, LatheGeometry, Vector2, type BufferGeometry } from 'three'
+import {
+  BoxGeometry, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Shape, Vector2,
+  type BufferGeometry,
+} from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { StaticGeometry } from '../../rendering/staticGeometry'
 import type { Triplet } from '../receiver/layout'
@@ -44,48 +47,72 @@ function stampPiece(
   parts.push(geo)
 }
 
-/** Module 01: Carved sandstone pillar matching sheet asset 01 (layered base, shaft, ornamental band, bracketed capital). */
+/** Module 01: Sculpted Rajasthani sandstone pillar matching 03-architectural-assets.png (kumbha base, dado ribs, carved necking, 2-tier bracketed madal capital). */
 export function buildCarvedPillarGeometry(height = 3.4, detailed = true): BufferGeometry {
   const parts: BufferGeometry[] = []
-  // Linear RGB matching Three.js sRGB->linear sandstone palette (#c8a172, #d6b180, #b58c5a)
-  const warm: [number, number, number] = [0.58, 0.36, 0.16]
-  const light: [number, number, number] = [0.66, 0.44, 0.21]
-  const dark: [number, number, number] = [0.45, 0.27, 0.11]
+  // Linear RGB matching Three.js sRGB->linear weathered sandstone palette
+  const warm: [number, number, number] = [0.56, 0.35, 0.16]
+  const light: [number, number, number] = [0.65, 0.43, 0.21]
+  const dark: [number, number, number] = [0.43, 0.26, 0.11]
+  const weathered: [number, number, number] = [0.51, 0.34, 0.18]
 
-  // Layered stepped base plinth
-  stampPiece(parts, new BoxGeometry(0.56, 0.14, 0.56), 0.07, dark)
-  stampPiece(parts, new BoxGeometry(0.46, 0.16, 0.46), 0.22, warm)
-  stampPiece(parts, new BoxGeometry(0.38, 0.12, 0.38), 0.36, light)
+  const latheSegs = detailed ? 6 : 5
+  const baseProfile = [
+    new Vector2(0.001, 0),
+    new Vector2(0.28, 0),
+    new Vector2(0.27, 0.08),
+    new Vector2(0.23, 0.16),
+    new Vector2(0.25, 0.24),
+    new Vector2(0.19, 0.33),
+    new Vector2(0.19, 0.40),
+    new Vector2(0.001, 0.40),
+  ]
+  stampPiece(parts, new BoxGeometry(0.58, 0.12, 0.58), 0.06, dark)
+  stampPiece(parts, new LatheGeometry(baseProfile, latheSegs), 0.10, warm)
 
-  const capitalH = detailed ? 0.62 : 0.46
-  const shaftH = Math.max(1.0, height - 0.42 - capitalH)
-  const shaftMidY = 0.42 + shaftH / 2
+  const capitalH = detailed ? 0.68 : 0.48
+  const baseTop = 0.50
+  const shaftH = Math.max(0.95, height - baseTop - capitalH)
 
   if (detailed) {
-    // Lower square dado + fluted octagonal shaft + ornamental band + upper collar
-    const lowerDado = shaftH * 0.26
-    const upperShaft = shaftH * 0.58
-    const collarH = shaftH * 0.16
-    stampPiece(parts, new BoxGeometry(0.34, lowerDado, 0.34), 0.42 + lowerDado / 2, warm)
-    stampPiece(parts, new CylinderGeometry(0.165, 0.175, upperShaft, 8), 0.42 + lowerDado + upperShaft / 2, light)
-    // Carved ornamental horizontal rings & necking collar
-    stampPiece(parts, new CylinderGeometry(0.20, 0.20, 0.12, 8), 0.42 + lowerDado + 0.06, dark)
-    stampPiece(parts, new BoxGeometry(0.37, 0.11, 0.37), 0.42 + lowerDado + upperShaft - 0.05, dark)
-    stampPiece(parts, new CylinderGeometry(0.18, 0.16, collarH, 8), 0.42 + lowerDado + upperShaft + collarH / 2, warm)
+    const lowerDado = shaftH * 0.27
+    const upperShaft = shaftH * 0.57
+    const neckH = shaftH * 0.16
+    stampPiece(parts, new BoxGeometry(0.35, lowerDado, 0.35), baseTop + lowerDado / 2, weathered)
+    // Vertical carved pilaster corner ribs on square dado
+    stampPiece(parts, new BoxGeometry(0.39, lowerDado * 0.68, 0.14), baseTop + lowerDado / 2, light)
+    stampPiece(parts, new BoxGeometry(0.14, lowerDado * 0.68, 0.39), baseTop + lowerDado / 2, light)
 
-    // Bracketed capital (four projecting sandstone corbel brackets + abacus pad)
-    const capY = 0.42 + shaftH
-    stampPiece(parts, new CylinderGeometry(0.24, 0.17, 0.16, 8), capY + 0.08, light)
-    stampPiece(parts, new BoxGeometry(0.78, 0.18, 0.26), capY + 0.26, warm)
-    stampPiece(parts, new BoxGeometry(0.26, 0.18, 0.78), capY + 0.26, warm)
-    stampPiece(parts, new BoxGeometry(0.56, 0.12, 0.56), capY + 0.41, dark)
-    stampPiece(parts, new BoxGeometry(0.62, 0.14, 0.62), height - 0.07, light)
+    stampPiece(parts, new CylinderGeometry(0.162, 0.175, upperShaft, 6), baseTop + lowerDado + upperShaft / 2, light)
+    // Carved ornamental double collars & lotus band
+    stampPiece(parts, new CylinderGeometry(0.205, 0.195, 0.11, 6), baseTop + lowerDado + 0.04, dark)
+    stampPiece(parts, new BoxGeometry(0.38, 0.10, 0.38), baseTop + lowerDado + upperShaft - 0.05, dark)
+    stampPiece(parts, new CylinderGeometry(0.185, 0.162, neckH, 6), baseTop + lowerDado + upperShaft + neckH / 2, warm)
+
+    // Bell echinus & two-tier stepped sandstone madal bracket capital
+    const capY = baseTop + shaftH
+    const bellProfile = [
+      new Vector2(0.001, 0),
+      new Vector2(0.175, 0),
+      new Vector2(0.22, 0.08),
+      new Vector2(0.26, 0.17),
+      new Vector2(0.21, 0.22),
+      new Vector2(0.001, 0.22),
+    ]
+    stampPiece(parts, new LatheGeometry(bellProfile, 6), capY, light)
+    stampPiece(parts, new BoxGeometry(0.60, 0.14, 0.28), capY + 0.26, dark)
+    stampPiece(parts, new BoxGeometry(0.28, 0.14, 0.60), capY + 0.26, dark)
+    stampPiece(parts, new BoxGeometry(0.84, 0.17, 0.25), capY + 0.41, warm)
+    stampPiece(parts, new BoxGeometry(0.25, 0.17, 0.84), capY + 0.41, warm)
+    stampPiece(parts, new BoxGeometry(0.60, 0.11, 0.60), capY + 0.54, weathered)
+    stampPiece(parts, new BoxGeometry(0.66, 0.13, 0.66), height - 0.065, light)
   } else {
-    stampPiece(parts, new CylinderGeometry(0.17, 0.18, shaftH, 6), shaftMidY, warm)
-    const capY = 0.42 + shaftH
-    stampPiece(parts, new BoxGeometry(0.70, 0.18, 0.24), capY + 0.12, warm)
-    stampPiece(parts, new BoxGeometry(0.24, 0.18, 0.70), capY + 0.12, warm)
-    stampPiece(parts, new BoxGeometry(0.54, 0.16, 0.54), height - 0.08, light)
+    stampPiece(parts, new CylinderGeometry(0.165, 0.178, shaftH, 6), baseTop + shaftH / 2, warm)
+    const capY = baseTop + shaftH
+    stampPiece(parts, new CylinderGeometry(0.23, 0.17, 0.14, 6), capY + 0.07, light)
+    stampPiece(parts, new BoxGeometry(0.76, 0.18, 0.24), capY + 0.23, warm)
+    stampPiece(parts, new BoxGeometry(0.24, 0.18, 0.76), capY + 0.23, warm)
+    stampPiece(parts, new BoxGeometry(0.58, 0.15, 0.58), height - 0.075, light)
   }
 
   const merged = mergeGeometries(parts, false)
@@ -93,60 +120,79 @@ export function buildCarvedPillarGeometry(height = 3.4, detailed = true): Buffer
   return merged
 }
 
-/** Module 02: Decorative horizontal stone frieze (paired molded bands + carved rosette relief). */
+/** Module 02: Decorative horizontal stone frieze (chamfered stringcourses + high-relief carved panel). */
 export function addHorizontalFrieze(
   sandstone: StaticGeometry,
   ornament: StaticGeometry,
   center: Triplet,
   size: Triplet,
-  color = '#c7a070',
+  color = '#cca576',
 ) {
   const [x, y, z] = center
   const [w, h, d] = size
-  sandstone.chamferBox([x, y + h / 2 - 0.04, z], [w + 0.04, 0.08, d + 0.04], 0.014, '#b88f61')
-  sandstone.chamferBox([x, y - h / 2 + 0.04, z], [w + 0.04, 0.08, d + 0.04], 0.014, '#b88f61')
-  ornament.box([x, y, z], [w, Math.max(0.1, h - 0.12), d], color)
+  sandstone.chamferBox([x, y + h / 2 - 0.035, z], [w + 0.05, 0.075, d + 0.05], 0.014, '#b68c5c')
+  sandstone.chamferBox([x, y - h / 2 + 0.035, z], [w + 0.05, 0.075, d + 0.05], 0.014, '#ad8456')
+  ornament.box([x, y, z], [w, Math.max(0.1, h - 0.11), d], color)
 }
 
-/** Module 03 (geometry helper): Sloped roof cornice + under-eave brackets + top frieze molding. */
+/** Module 03: Sloped sandstone chhajja roof cornice + paired corbels + ornamental frieze. */
 export function addRoofCornice(
   sandstone: StaticGeometry,
   ornament: StaticGeometry,
   center: Triplet,
   spanX: number,
   spanZ: number,
-  overhang = 0.58,
+  overhang = 0.62,
   tint = '#cfab7c',
 ) {
   const [x, y, z] = center
-  addHorizontalFrieze(sandstone, ornament, [x, y + 0.2, z], [spanX, 0.34, spanZ], tint)
-  // Upper sloped chhajja eaves projecting cleanly outward on all four faces
+  addHorizontalFrieze(sandstone, ornament, [x, y + 0.19, z], [spanX, 0.34, spanZ], tint)
+  // Upper sloped-lip chhajja overhang with stone drip-edge profile
   const eaveW = spanX + overhang * 2
   const eaveD = spanZ + overhang * 2
-  sandstone.chamferBox([x, y + 0.42, z], [eaveW, 0.11, eaveD], 0.025, '#d6b385')
-  // Parapet coping beam above eaves
-  sandstone.chamferBox([x, y + 0.56, z], [spanX + 0.14, 0.18, spanZ + 0.14], 0.02, '#c59d6d')
-  // Corbel brackets under eave lip every ~1.6 m
-  const countX = Math.max(2, Math.round(spanX / 1.6))
+  sandstone.chamferBox([x, y + 0.43, z], [eaveW - 0.08, 0.09, eaveD - 0.08], 0.022, '#cfa776')
+  sandstone.chamferBox([x, y + 0.375, z], [eaveW, 0.075, eaveD], 0.018, '#d9b586')
+  // Parapet coping beam sitting cleanly above eave soffit
+  sandstone.chamferBox([x, y + 0.55, z], [spanX + 0.16, 0.18, spanZ + 0.16], 0.022, '#c39b6b')
+
+  const countX = Math.max(2, Math.round(spanX / 1.4))
   for (let i = 0; i <= countX; i++) {
     const px = x - spanX / 2 + (spanX * i) / countX
-    sandstone.box([px, y + 0.32, z - spanZ / 2 - overhang * 0.42], [0.12, 0.13, overhang * 0.72], '#ac8356')
-    sandstone.box([px, y + 0.32, z + spanZ / 2 + overhang * 0.42], [0.12, 0.13, overhang * 0.72], '#ac8356')
+    sandstone.box([px, y + 0.295, z - spanZ / 2 - overhang * 0.42], [0.11, 0.14, overhang * 0.72], '#a67d50')
+    sandstone.box([px, y + 0.295, z + spanZ / 2 + overhang * 0.42], [0.11, 0.14, overhang * 0.72], '#a67d50')
   }
-  const countZ = Math.max(2, Math.round(spanZ / 1.6))
+  const countZ = Math.max(2, Math.round(spanZ / 1.4))
   for (let i = 0; i <= countZ; i++) {
     const pz = z - spanZ / 2 + (spanZ * i) / countZ
-    sandstone.box([x - spanX / 2 - overhang * 0.42, y + 0.32, pz], [overhang * 0.72, 0.13, 0.12], '#ac8356')
-    sandstone.box([x + spanX / 2 + overhang * 0.42, y + 0.32, pz], [overhang * 0.72, 0.13, 0.12], '#ac8356')
+    sandstone.box([x - spanX / 2 - overhang * 0.42, y + 0.295, pz], [overhang * 0.72, 0.14, 0.11], '#a67d50')
+    sandstone.box([x + spanX / 2 + overhang * 0.42, y + 0.295, pz], [overhang * 0.72, 0.14, 0.11], '#a67d50')
   }
 }
 
-/** Instanced scalloped kangura merlon profile (sheet asset 03 crown parapet silhouette). */
+/** Instanced scalloped ogee lotus-arch kangura merlon profile matching 03-architectural-assets.png. */
 export function buildKanguraGeometry(detailed = true): BufferGeometry {
+  const merlon = new Shape()
+  merlon.moveTo(-0.165, 0)
+  merlon.lineTo(0.165, 0)
+  merlon.lineTo(0.165, 0.19)
+  merlon.quadraticCurveTo(0.15, 0.29, 0.0, 0.38)
+  merlon.quadraticCurveTo(-0.15, 0.29, -0.165, 0.19)
+  merlon.closePath()
+
+  const ext = new ExtrudeGeometry(merlon, {
+    depth: 0.13,
+    bevelEnabled: detailed,
+    bevelThickness: detailed ? 0.015 : 0,
+    bevelSize: detailed ? 0.012 : 0,
+    bevelSegments: 1,
+    curveSegments: detailed ? 2 : 1,
+  })
+  ext.translate(0, 0, -0.065)
+
   const parts: BufferGeometry[] = []
-  stampPiece(parts, new BoxGeometry(0.32, detailed ? 0.22 : 0.30, 0.16), detailed ? 0.11 : 0.15, [0.57, 0.35, 0.15])
+  stampPiece(parts, ext, 0, [0.58, 0.36, 0.16])
   if (detailed) {
-    stampPiece(parts, new BoxGeometry(0.20, 0.14, 0.13), 0.28, [0.65, 0.42, 0.20])
+    stampPiece(parts, new BoxGeometry(0.18, 0.16, 0.16), 0.11, [0.47, 0.29, 0.12])
   }
   const merged = mergeGeometries(parts, false)
   for (const part of parts) part.dispose()
@@ -178,7 +224,9 @@ export function collectKanguraTransforms(
   return out
 }
 
-/** Module 04: Carved sandstone staircase flight with molded cheek-walls. */
+export const riserTones = ['#cfa97a', '#c39b6c', '#d5b284', '#bd9667', '#cbb082'] as const
+
+/** Module 04: Carved weathered sandstone staircase flight with heterogeneous masonry risers. */
 export function addStaircaseModule(
   sandstone: StaticGeometry,
   axis: 'x' | 'z',
@@ -199,11 +247,11 @@ export function addStaircaseModule(
     const midC = (c0 + c1) / 2
     const lenC = Math.abs(c1 - c0)
     const topY = highY + dir * s * 0.18
-    const tone = s % 2 === 0 ? '#cea97b' : '#c39c6e'
+    const tone = riserTones[(s + Math.abs(Math.round(startCoord))) % riserTones.length]
     if (axis === 'z') {
-      sandstone.chamferBox([midPerp, topY / 2, midC], [spanPerp, Math.max(0.08, topY), lenC + 0.02], 0.015, tone)
+      sandstone.chamferBox([midPerp, topY / 2, midC], [spanPerp, Math.max(0.08, topY), lenC + 0.02], 0.018, tone)
     } else {
-      sandstone.chamferBox([midC, topY / 2, midPerp], [lenC + 0.02, Math.max(0.08, topY), spanPerp], 0.015, tone)
+      sandstone.chamferBox([midC, topY / 2, midPerp], [lenC + 0.02, Math.max(0.08, topY), spanPerp], 0.018, tone)
     }
   }
 }
@@ -212,13 +260,13 @@ export function addStaircaseModule(
 export function buildBalusterGeometry(radialSegments = 8): BufferGeometry {
   const profile = [
     new Vector2(0.001, 0),
-    new Vector2(0.085, 0),
-    new Vector2(0.085, 0.06),
+    new Vector2(0.088, 0),
+    new Vector2(0.088, 0.06),
     new Vector2(0.052, 0.12),
-    new Vector2(0.095, 0.25),
+    new Vector2(0.098, 0.25),
     new Vector2(0.048, 0.42),
-    new Vector2(0.072, 0.50),
-    new Vector2(0.082, 0.56),
+    new Vector2(0.075, 0.50),
+    new Vector2(0.086, 0.56),
     new Vector2(0.001, 0.56),
   ]
   const raw = new LatheGeometry(profile, radialSegments)
@@ -252,14 +300,12 @@ export function addBalustradeModule(
 ): Array<{ x: number; y: number; z: number }> {
   const railW = axis === 'x' ? length : 0.26
   const railD = axis === 'z' ? length : 0.26
-  // Lower curb rail & molded handrail
-  sandstone.chamferBox([x, y + 0.09, z], [railW, 0.18, railD], 0.018, '#bc9566')
-  sandstone.chamferBox([x, y + 0.80, z], [railW + 0.04, 0.14, railD + 0.04], 0.018, '#d4af80')
-  // End newel piers
+  sandstone.chamferBox([x, y + 0.09, z], [railW, 0.18, railD], 0.02, '#bc9566')
+  sandstone.chamferBox([x, y + 0.80, z], [railW + 0.05, 0.14, railD + 0.05], 0.02, '#d5af80')
   for (const dir of [-1, 1]) {
     const px = axis === 'x' ? x + dir * (length / 2 - 0.16) : x
     const pz = axis === 'z' ? z + dir * (length / 2 - 0.16) : z
-    sandstone.chamferBox([px, y + 0.45, pz], [0.34, 0.9, 0.34], 0.022, '#c8a070')
+    sandstone.chamferBox([px, y + 0.45, pz], [0.35, 0.9, 0.35], 0.025, '#c79f6f')
   }
   const inner = Math.max(0.4, length - 0.56)
   const count = Math.max(2, Math.floor(inner / 0.36))

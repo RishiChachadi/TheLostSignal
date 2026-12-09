@@ -1,10 +1,12 @@
 import { createElement } from 'react'
 import { isExitUnlocked } from '../../anomalies/anomaly'
 import { boxBounds, inspectables, occluders } from '../../interactions/inspect'
+import { preloadSurfaceLibrary } from '../../rendering/materials/surfaceLibrary'
 import { worldMetadataRegistry } from '../registry'
 import type { WorldDefinition, WorldInspectable, WorldRuntimeState, WorldSceneProps } from '../types'
 import { Receiver } from './Receiver'
 import { ceilings, getFloors, getObstacles, portalMemoryTide } from './layout'
+import { receiverSurfaces } from './receiverMaterials'
 
 const receiverConnection = worldMetadataRegistry.receiver.connections[0]
 const activeInspectables: readonly WorldInspectable[] = inspectables.filter((item) => item.id !== 'exit')
@@ -61,5 +63,8 @@ export const receiverWorld: WorldDefinition = {
   },
   getAmbientMix(pose, { doorOpen }) {
     return doorOpen ? Math.max(0, Math.min(1, (pose.z - 3.6) / 4.8)) : 0
+  },
+  preload(detailed) {
+    return preloadSurfaceLibrary(receiverSurfaces, detailed)
   },
 }

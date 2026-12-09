@@ -64,11 +64,11 @@ const waterFragment = /* glsl */ `
     float waterDepth = depthSample.r;
     float time = uTime * (1.0 - uReducedMotion);
 
-    // Restrained multi-directional micro-waves + outward stone boundary dampening
-    float w1 = sin(vWorld.x * 3.1 + vWorld.z * 2.4 + time * 1.15);
-    float w2 = cos(vWorld.x * 2.2 - vWorld.z * 3.7 + time * 0.85);
-    float w3 = sin(vWorld.x * 6.4 + vWorld.z * 5.2 - time * 1.45) * 0.45;
-    vec2 waveGrad = vec2(w1 * 0.5 + w3 * 0.4, w2 * 0.5 - w3 * 0.35) * 0.018;
+    // Restrained multi-directional surface stillness so architectural reflections remain crisp and readable
+    float w1 = sin(vWorld.x * 2.5 + vWorld.z * 2.1 + time * 0.95);
+    float w2 = cos(vWorld.x * 1.9 - vWorld.z * 2.9 + time * 0.72);
+    float w3 = sin(vWorld.x * 5.1 + vWorld.z * 4.4 - time * 1.15) * 0.35;
+    vec2 waveGrad = vec2(w1 * 0.5 + w3 * 0.35, w2 * 0.5 - w3 * 0.3) * 0.0055;
 
     // Player & paper-boat dynamic concentric ripples
     for (int i = 0; i < 8; i++) {
@@ -77,10 +77,10 @@ const waterFragment = /* glsl */ `
         float age = max(0.0, uTime - rp.z);
         vec2 delta = vWorld.xz - rp.xy;
         float dist = length(delta);
-        float front = age * 1.65;
-        float band = exp(-pow((dist - front) * 2.4, 2.0)) * exp(-age * 0.65) * exp(-dist * 0.22);
+        float front = age * 1.55;
+        float band = exp(-pow((dist - front) * 2.6, 2.0)) * exp(-age * 0.68) * exp(-dist * 0.24);
         vec2 dir = dist > 0.001 ? delta / dist : vec2(0.0);
-        waveGrad += dir * sin((dist - front) * 18.0) * band * rp.w * 0.065;
+        waveGrad += dir * sin((dist - front) * 16.0) * band * rp.w * 0.042;
       }
     }
 
@@ -88,12 +88,12 @@ const waterFragment = /* glsl */ `
     vec3 V = normalize(cameraPosition - vWorld);
     float NoV = max(dot(N, V), 0.001);
 
-    // Schlick Fresnel tuned for shallow still courtyard water
-    float fresnel = clamp(0.04 + 0.92 * pow(1.0 - NoV, 4.2), 0.05, 0.94);
+    // Schlick Fresnel calibrated for tranquil ankle-deep water
+    float fresnel = clamp(0.04 + 0.90 * pow(1.0 - NoV, 4.0), 0.05, 0.92);
 
-    // Projective planar reflection lookup perturbed cleanly by ripple surface normals
+    // Restrained projective planar reflection lookup keeping inverted colonnades clear
     vec2 reflUv = vReflCoord.xy / max(vReflCoord.w, 0.0001);
-    vec2 distortedUv = clamp(reflUv + waveGrad * (0.42 + 0.55 * (1.0 - NoV)), vec2(0.002), vec2(0.998));
+    vec2 distortedUv = clamp(reflUv + waveGrad * (0.18 + 0.24 * (1.0 - NoV)), vec2(0.002), vec2(0.998));
     vec3 reflColor = texture2D(tReflection, distortedUv).rgb;
     reflColor = mix(reflColor, uSkyTint, fresnel * 0.14);
 
@@ -220,6 +220,7 @@ export function WaterBasin({
   const lookDir = useMemo(() => new Vector3(), [])
   const upDir = useMemo(() => new Vector3(), [])
   const lookTarget = useMemo(() => new Vector3(), [])
+  const reflFrameRef = useRef(0)
 
   useFrame((_, delta) => {
     const mesh = meshRef.current
@@ -237,7 +238,10 @@ export function WaterBasin({
       }
     }
 
-    // Compute coherent mirrored virtual camera across Y = WATER_Y (non-recursive single reflection pass)
+    // Low quality updates planar reflection every 2nd rendered frame after initial frame warmup.
+    const frameIndex = reflFrameRef.current++
+    if (quality === 'low' && frameIndex > 1 && frameIndex % 2 === 1) return
+
     if (camera instanceof PerspectiveCamera) {
       reflCamera.fov = camera.fov
       reflCamera.aspect = camera.aspect
@@ -268,15 +272,18 @@ export function WaterBasin({
     const prevShadowAuto = gl.shadowMap.autoUpdate
 
     mesh.visible = false
-    gl.clippingPlanes = [clipPlane]
-    gl.shadowMap.autoUpdate = false
-    gl.setRenderTarget(target)
-    gl.clear()
-    gl.render(scene, reflCamera)
-    gl.setRenderTarget(prevTarget)
-    gl.clippingPlanes = prevClipPlanes
-    gl.shadowMap.autoUpdate = prevShadowAuto
-    mesh.visible = true
+    try {
+      gl.clippingPlanes = [clipPlane]
+      gl.shadowMap.autoUpdate = false
+      gl.setRenderTarget(target)
+      gl.clear()
+      gl.render(scene, reflCamera)
+    } finally {
+      gl.setRenderTarget(prevTarget)
+      gl.clippingPlanes = prevClipPlanes
+      gl.shadowMap.autoUpdate = prevShadowAuto
+      mesh.visible = true
+    }
   })
 
   const width = BASIN_BOUNDS.maxX - BASIN_BOUNDS.minX

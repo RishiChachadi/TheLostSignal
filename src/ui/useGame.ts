@@ -72,9 +72,16 @@ export function useGame() {
   const [activeWorld, setActiveWorld] = useState<WorldDefinition | null>(null)
   const activeWorldRef = useRef<WorldDefinition | null>(activeWorld)
   activeWorldRef.current = activeWorld
-  const [transitionStatus, setTransitionStatus] = useState<{ title: string; subtitle: string } | null>(null)
+  const [transitionStatus, setTransitionStatus] = useState<{
+    title: string
+    subtitle: string
+    tone: 'warm-emergence' | 'cool-descent'
+    slow: boolean
+  } | null>(null)
+  const [veilTone, setVeilTone] = useState<'warm-emergence' | 'cool-descent' | null>(null)
   const [transitionError, setTransitionError] = useState<TransitionErrorState | null>(null)
   const transitionTokenRef = useRef(0)
+  const transitionTimersRef = useRef<number[]>([])
 
   const [lampFluctuateId, setLampFluctuateId] = useState(0)
   const [guidanceAvailable, setGuidanceAvailable] = useState(false)
@@ -152,9 +159,18 @@ export function useGame() {
     window.clearTimeout(photoStatusTimer.current)
   }, [])
 
+  const clearTransitionTimers = useCallback(() => {
+    for (const timer of transitionTimersRef.current) window.clearTimeout(timer)
+    transitionTimersRef.current = []
+  }, [])
+
+  useEffect(() => clearTransitionTimers, [clearTransitionTimers])
+
   const pause = useCallback(() => {
     transitionTokenRef.current += 1
+    clearTransitionTimers()
     setTransitionStatus(null)
+    setVeilTone(null)
     setTransitionError(null)
     pointerPending.current = false
     clearInput(input)
@@ -162,7 +178,7 @@ export function useGame() {
     clearPhotoState()
     dispatch('pause')
     if (canvas.current && document.pointerLockElement === canvas.current) document.exitPointerLock()
-  }, [input, clearFeedback, clearPhotoState, dispatch])
+  }, [input, clearFeedback, clearPhotoState, clearTransitionTimers, dispatch])
 
   const onFailure = useCallback(() => {
     pause()
@@ -362,20 +378,41 @@ export function useGame() {
     if (!targetMeta) return
     const token = ++transitionTokenRef.current
     const fromWorldId = activeWorldRef.current?.metadata.id
+    const tone = connection.atmosphereTone ?? (connection.targetWorldId === 'memory-tide' ? 'warm-emergence' : 'cool-descent')
+    clearTransitionTimers()
     clearInput(input)
     clearFeedback()
     clearPhotoState()
+    setVeilTone(null)
     setTransitionError(null)
-    setTransitionStatus({ title: targetMeta.name, subtitle: connection.transitionMessage })
+    setTransitionStatus({
+      title: targetMeta.name,
+      subtitle: connection.transitionMessage,
+      tone,
+      slow: false,
+    })
     dispatch('transition')
 
-    const fadeMs = reducedMotionQuery.matches ? 0 : 240
+    stationAudio.update(true, tone === 'warm-emergence' ? 0.85 : 0.42, tone !== 'warm-emergence')
+    const slowTimer = window.setTimeout(() => {
+      if (transitionTokenRef.current === token) {
+        setTransitionStatus((prev) => (prev ? { ...prev, slow: true } : prev))
+      }
+    }, 550)
+    transitionTimersRef.current.push(slowTimer)
+
+    const fadeMs = reducedMotionQuery.matches ? 0 : 280
     try {
+      const detailed = settings.quality !== 'low'
       const [nextWorld] = await Promise.all([
-        loadWorldDefinition(connection.targetWorldId),
+        loadWorldDefinition(connection.targetWorldId).then(async (world) => {
+          await world.preload?.(detailed).catch(() => {})
+          return world
+        }),
         fadeMs > 0 ? new Promise<void>((resolve) => window.setTimeout(resolve, fadeMs)) : Promise.resolve(),
       ])
       if (token !== transitionTokenRef.current) return
+      clearTransitionTimers()
 
       const spawnPose = resolveWorldSpawn(nextWorld.metadata, connection.targetSpawnId)
       let storage: Storage | null = null
@@ -402,17 +439,24 @@ export function useGame() {
       setResetVersion((version) => version + 1)
       setTransitionStatus(null)
       dispatch('play')
+      if (!reducedMotionQuery.matches) {
+        setVeilTone(tone)
+        const releaseTimer = window.setTimeout(() => setVeilTone(null), 380)
+        transitionTimersRef.current.push(releaseTimer)
+      }
       canvas.current?.focus({ preventScroll: true })
     } catch {
+      clearTransitionTimers()
       if (token !== transitionTokenRef.current) return
       setTransitionStatus(null)
+      setVeilTone(null)
       if (canvas.current && document.pointerLockElement === canvas.current) document.exitPointerLock()
       setTransitionError({
         connection,
         message: `Could not load ${targetMeta.name}. Your progress in ${activeWorldRef.current?.metadata.name ?? 'The Receiver'} is safe.`,
       })
     }
-  }, [clearFeedback, clearPhotoState, dispatch, input, player, playerMotion])
+  }, [clearFeedback, clearPhotoState, clearTransitionTimers, dispatch, input, player, playerMotion, settings.quality, stationAudio])
 
   const retryFailedTransition = useCallback(() => {
     const err = transitionError
@@ -597,7 +641,7 @@ export function useGame() {
     player, playerMotion, input, pause, activate, reset, resetProgress, onInspect, onReady, onFailure,
     settings, setSettings, canvas, captureRef, ready, failed, hidden, lockError, mode, touch: display.touch,
     photoMode, photoStatus, enterPhotoMode, exitPhotoMode, openPhotography, takePhoto,
-    transitionStatus, transitionError, retryFailedTransition, cancelFailedTransition,
+    transitionStatus, veilTone, transitionError, retryFailedTransition, cancelFailedTransition,
     resetVersion, notice, target, setTarget, debug, setDebug,
     anomalyState, doorOpen, lampFluctuateId, guidanceAvailable,
     stationSound, setStationSound, enableStationFromRadio, discoveredIds, playStationCue,

@@ -10,30 +10,34 @@ import sandstoneRoughness from '../../../assets/materials/sandstone-roughness.we
 import type { SurfaceDefinition } from '../../rendering/materials/surfaceLibrary'
 
 export const courtyardProjection = {
-  sandstone: { metres: [1.8, 1.5], stagger: true },
-  flagstone: { metres: [2.4, 2.4], stagger: true },
+  sandstone: { metres: [2.1, 1.65], stagger: true },
+  flagstone: { metres: [2.5, 2.5], stagger: true },
   ornament: { metres: [2.2, 0.55] },
 } as const
 
 export const courtyardSurfaces = {
   sandstone: {
     maps: { map: sandstoneAlbedo, normalMap: sandstoneNormal, roughnessMap: sandstoneRoughness },
-    roughness: 0.92,
-    normalStrength: 0.52,
+    roughness: 0.90,
+    normalStrength: 0.78,
   },
   flagstone: {
     maps: { map: flagstoneAlbedo, normalMap: flagstoneNormal, roughnessMap: flagstoneRoughness },
-    roughness: 0.86,
-    normalStrength: 0.45,
+    roughness: 0.84,
+    normalStrength: 0.74,
   },
   ornament: {
     maps: { map: ornamentAlbedo, normalMap: ornamentNormal, roughnessMap: ornamentRoughness },
-    roughness: 0.88,
-    normalStrength: 0.85,
+    roughness: 0.86,
+    normalStrength: 1.15,
   },
   distantSandstone: {
     maps: { map: sandstoneAlbedo },
-    roughness: 1,
+    roughness: 0.96,
+    shading: 'diffuse',
+  },
+  concrete: {
+    roughness: 0.92,
     shading: 'diffuse',
   },
   foliage: {
@@ -41,8 +45,8 @@ export const courtyardSurfaces = {
     shading: 'diffuse',
   },
   brass: {
-    roughness: 0.36,
-    metalness: 0.62,
+    roughness: 0.34,
+    metalness: 0.64,
     shading: 'pbr',
   },
   paper: {

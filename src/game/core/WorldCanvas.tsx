@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { Matrix4, PerspectiveCamera, Quaternion, Ray, Vector3 } from 'three'
 import { captureRendererPng, formatPhotoFilename, saveLocalPhotograph } from './photography'
 import {
@@ -66,7 +66,8 @@ function PlayerView({
   const lastTarget = useRef<WorldInspectable | null>(null)
   const nextReport = useRef(0)
   const stride = useRef(0)
-  const { camera, invalidate, size } = useThree()
+  const walkThresholdLock = useRef(false)
+  const { camera, gl, invalidate, size } = useThree()
   const focus = useRef({ eye: new Vector3(), rotation: new Quaternion(), basis: new Matrix4() }).current
   const anomalyRuntime = useRef(createAnomalyRuntime(anomalyState))
   const visibility = useRef(new VisibilityMonitor()).current
@@ -85,9 +86,10 @@ function PlayerView({
   useEffect(() => {
     lastTarget.current = null
     stride.current = 0
+    walkThresholdLock.current = false
   }, [activeWorld])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (operating) return
     const env = activeWorld.metadata.environment
     const previewConfig = activeWorld.metadata.preview
@@ -106,9 +108,12 @@ function PlayerView({
       camera.position.set(player.x, playerMotion.y + activeWorld.metadata.movement.eyeHeight, player.z)
       camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
     }
+    if (gl.shadowMap.enabled && !gl.shadowMap.autoUpdate) {
+      gl.shadowMap.needsUpdate = true
+    }
     invalidate()
   }, [
-    camera, invalidate, player, playerMotion, preview, resetVersion, size.width, size.height,
+    camera, gl, invalidate, player, playerMotion, preview, resetVersion, size.width, size.height,
     operating, activeWorld, previewPos, previewLook,
   ])
 
@@ -190,6 +195,28 @@ function PlayerView({
         if (target.artifact || target.connection) return
       }
     }
+
+    // Continuous walk-through threshold support for unlocked portals without requiring KeyE.
+    let insideAnyWalkZone = false
+    for (const candidate of candidates) {
+      const zone = candidate.connection?.walkZone
+      if (!zone) continue
+      const [[cx, cy, cz], [sx, sy, sz]] = zone
+      const midY = playerMotion.y + 0.9
+      const inside =
+        Math.abs(player.x - cx) <= sx / 2 &&
+        Math.abs(midY - cy) <= sy / 2 &&
+        Math.abs(player.z - cz) <= sz / 2
+      if (inside) {
+        insideAnyWalkZone = true
+        if (!walkThresholdLock.current) {
+          walkThresholdLock.current = true
+          onInspect(candidate)
+          return
+        }
+      }
+    }
+    if (!insideAnyWalkZone) walkThresholdLock.current = false
 
     if (isReceiver) {
       const runtime = anomalyRuntime.current

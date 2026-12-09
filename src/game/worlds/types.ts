@@ -43,6 +43,8 @@ export interface WorldConnectionMeta {
   returnSpawnId: string
   label: string
   transitionMessage: string
+  walkZone?: readonly [VectorTuple, VectorTuple]
+  atmosphereTone?: 'warm-emergence' | 'cool-descent'
 }
 
 export interface WorldEnvironmentConfig {
@@ -109,4 +111,5 @@ export interface WorldDefinition {
   getCollision: (state: WorldRuntimeState) => WorldCollisionData
   getInspectables: (state: WorldRuntimeState) => readonly WorldInspectable[]
   getAmbientMix?: (pose: { x: number; y: number; z: number }, state: WorldRuntimeState) => number
+  preload?: (detailed: boolean) => Promise<void>
 }

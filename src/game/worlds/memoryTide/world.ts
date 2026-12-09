@@ -1,6 +1,7 @@
 import { createElement } from 'react'
 import { Box3, Vector3 } from 'three'
 import { boxBounds } from '../../interactions/inspect'
+import { preloadSurfaceLibrary } from '../../rendering/materials/surfaceLibrary'
 import { worldMetadataRegistry } from '../registry'
 import type { WorldDefinition, WorldInspectable, WorldRuntimeState, WorldSceneProps } from '../types'
 import { MemoryTide } from './MemoryTide'
@@ -8,6 +9,7 @@ import {
   BASIN_BOUNDS, courtyardCeilings, courtyardFloors, courtyardObstacles, departureGateBox,
   gatheringInspectBox, paperBoatBox, perimeterWalls, returnPortalBox, WATER_Y,
 } from './layout'
+import { courtyardSurfaces } from './memoryTideMaterials'
 
 const returnConnection = worldMetadataRegistry['memory-tide'].connections[0]
 
@@ -102,5 +104,8 @@ export const memoryTideWorld: WorldDefinition = {
     if (insideBasin && pose.y < WATER_Y) return 0.72
     const dist = Math.hypot(pose.x, pose.z)
     return Math.max(0.28, Math.min(0.68, 1 - dist / 24))
+  },
+  preload(detailed) {
+    return preloadSurfaceLibrary(courtyardSurfaces, detailed)
   },
 }

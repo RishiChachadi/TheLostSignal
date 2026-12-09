@@ -28,6 +28,16 @@ Milestone 08 implements the incremental multi-world engine around the frozen Wor
 - Persists only stable named spawn IDs (`currentWorldId`, `currentSpawnId`, `unlockedWorlds`, `worldDiscoveries`, `returnSpawns`) — never mid-air coordinates or in-flight transition state.
 - `Reset Position` keeps all multi-world progress and restores the player cleanly to a valid spawn in the active world; confirmed `Reset Progress` clears all four versioned keys and returns cleanly to World 00 `entry`.
 
+## Reusable Atmospheric Threshold Transitions (`M09.1`)
+
+Milestone 09.1 refines world travel into an atmospheric threshold pattern designed for all future worlds while keeping single-world mounting and clean resource disposal:
+
+1. **Continuous Walk-Through & Accessible Fallback**: `WorldConnectionMeta` supports an optional `walkZone` box (`[[cx, cy, cz], [sx, sy, sz]]`) evaluated continuously in `WorldCanvas.tsx` alongside the `KeyE`/touch `Inspect` prompt. Crossing into an unlocked `walkZone` (`receiver -> memory-tide` at `z >= 9.65`, `memory-tide -> receiver` at `z <= -21.70`) triggers `onInspect(candidate)` immediately while setting `walkThresholdLock` until the visitor leaves the zone so spawns never re-trigger bouncing transitions.
+2. **Preload & Veil Crossfade (`useGame.ts`, `App.tsx`, `style.css`)**:
+   - Each connection declares `atmosphereTone` (`'warm-emergence'` or `'cool-descent'`).
+   - During transition, `.transition-veil[data-tone=...]` renders a brief `280 ms` light/mist wash (`0 ms` when `prefers-reduced-motion: reduce`), preloads the lazy JS chunk and `world.preload(detailed)` (`preloadSurfaceLibrary` decodes & caches target textures ahead of scene mount), updates environmental audio crossfade, switches worlds cleanly, and fades out via `.transition-veil.is-releasing` (`380 ms`).
+   - `.transition-card[role="status"]` is deferred behind a `550 ms` timer so fast local loads feel continuous without flashing modal text, while slow loads (`> 550 ms`) and errors (`role="alert"`) surface accessible retry and safe-world recovery UI.
+
 ## Planned World Progression Roadmap (Creative Bible 2.0)
 
 - **World 00 (`receiver`) — The Receiver**: Frozen at M07A.5 (portal integration complete in M08).
