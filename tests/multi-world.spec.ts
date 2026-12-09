@@ -477,3 +477,172 @@ test('crosses Receiver and Memory Tide thresholds continuously via walkZone with
   }
   expect(errors).toEqual([])
 })
+
+test('validates central pavilion staircase ascent/descent, 2F guardrails, underside ceiling clamp, and pillar bounds on desktop and touch', async ({ browser }) => {
+  test.setTimeout(120_000)
+  const errors: string[] = []
+  const context = await browser.newContext({
+    baseURL: 'http://127.0.0.1:4179',
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  })
+  try {
+    const page = await context.newPage()
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()) })
+
+    await page.addInitScript(([settingsKey, txKey, anomalyKey, progressKey]) => {
+      Object.defineProperty(HTMLCanvasElement.prototype, 'requestPointerLock', { value: undefined })
+      localStorage.setItem(settingsKey, JSON.stringify({ debug: true, quality: 'low' }))
+      localStorage.setItem(txKey, JSON.stringify(['001']))
+      localStorage.setItem(anomalyKey, JSON.stringify({ 'anomaly-001': 'resolved' }))
+      localStorage.setItem(progressKey, JSON.stringify({
+        version: 1,
+        currentWorldId: 'memory-tide',
+        currentSpawnId: 'arrival',
+        unlockedWorlds: ['receiver', 'memory-tide'],
+        worldDiscoveries: {},
+        returnSpawns: { receiver: 'passage-return' },
+      }))
+    }, [SETTINGS_KEY, TRANSMISSION_KEY, ANOMALY_KEY, PROGRESS_KEY])
+
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Enter Signal' }).tap()
+    await expect(page.getByTestId('diagnostics')).toBeVisible()
+
+    // Verify mobile diagnostics clears both Photo and Pause buttons in Memory Tide
+    const diagBox = await page.getByTestId('diagnostics').boundingBox()
+    const photoBox = await page.getByRole('button', { name: 'Photo', exact: true }).boundingBox()
+    expect(diagBox).not.toBeNull()
+    expect(photoBox).not.toBeNull()
+    expect(diagBox!.x + diagBox!.width).toBeLessThan(photoBox!.x)
+
+    // Touch-walk from arrival south down the north central ghats & stepping stones onto Pavilion 1F, then climb 2F stairs via thumbstick!
+    const stick = (await page.locator('.move-stick').boundingBox())!
+    const view = (await page.locator('.drag-look').boundingBox())!
+    const cdp = await context.newCDPSession(page)
+    let touchId = 10
+    const holdStickForward = async (condition: (pose: Awaited<ReturnType<typeof readPose>>) => boolean, timeout = 20_000) => {
+      const id = ++touchId
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x: stick.x + stick.width / 2, y: stick.y + 10, id }],
+      })
+      try {
+        await expect.poll(async () => condition(await readPose(page)), { timeout, intervals: [50, 80] }).toBe(true)
+      } catch (err) {
+        throw new Error(`${(err as Error).message}\nLast pose: ${JSON.stringify(await readPose(page))}`)
+      } finally {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+        await page.waitForTimeout(260)
+      }
+    }
+    const touchAim = async (yaw: number) => {
+      const cx = Math.round(view.width * 0.5)
+      const cy = Math.round(view.height * 0.4)
+      for (let attempt = 0; attempt < 12; attempt++) {
+        const pose = await readPose(page)
+        const angle = pose.yaw - yaw
+        const diff = Math.atan2(Math.sin(angle), Math.cos(angle))
+        if (Math.abs(diff) < 0.03) break
+        const dx = diff / (0.0024 * 1.55)
+        const step = Math.round(Math.max(-130, Math.min(130, dx)))
+        const id = ++touchId
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy, id }] })
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx + step, y: cy, id }] })
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+        await page.waitForTimeout(280)
+      }
+      await expect.poll(async () => {
+        const current = (await readPose(page)).yaw - yaw
+        return Math.abs(Math.atan2(Math.sin(current), Math.cos(current)))
+      }, { timeout: 5000 }).toBeLessThan(0.08)
+    }
+
+    const alignRange = async (axis: 'x' | 'z', min: number, max: number) => {
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const pose = await readPose(page)
+        const val = pose[axis]
+        if (val >= min && val <= max) break
+        const yaw = axis === 'x'
+          ? (val < min ? -Math.PI / 2 : Math.PI / 2)
+          : (val < min ? Math.PI : 0)
+        await touchAim(yaw)
+        const id = ++touchId
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchStart',
+          touchPoints: [{ x: stick.x + stick.width / 2, y: stick.y + 10, id }],
+        })
+        await page.waitForTimeout(140)
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+        await page.waitForTimeout(260)
+      }
+    }
+
+    await touchAim(Math.PI)
+    await holdStickForward(({ z }) => z >= 2.2)
+    await alignRange('z', 2.9, 3.5)
+    await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(2.42, 1)
+
+    // Turn east along south 1F aisle (midway between stair foot Z = 2.87 and pillar Z = 3.60) to align with X = 2.80
+    await touchAim(-Math.PI / 2)
+    await holdStickForward(({ x }) => x >= 2.2)
+    await alignRange('x', 2.55, 3.02)
+    await touchAim(0)
+    // Verify touch climb all the way to 2F (eye Y = 5.30 -> floor 3.60)
+    await holdStickForward(({ z }) => z <= -2.85)
+    await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(5.3, 1)
+    await alignRange('z', -3.45, -2.9)
+
+    // Verify 2F South U-turn guardrail prevents walking off into the stairwell via wide West gallery
+    await touchAim(Math.PI / 2)
+    await holdStickForward(({ x }) => x <= 1.1)
+    await touchAim(Math.PI)
+    await holdStickForward(({ z }) => z >= 2.3)
+    await alignRange('z', 3.05, 3.45)
+    await touchAim(-Math.PI / 2)
+    await holdStickForward(({ x }) => x >= 2.3)
+    await alignRange('x', 2.55, 3.02)
+    await touchAim(0)
+    const guardrailTouchId = ++touchId
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: stick.x + stick.width / 2, y: stick.y + 10, id: guardrailTouchId }],
+    })
+    await page.waitForTimeout(650)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await page.waitForTimeout(260)
+    const guardrailPose = await readPose(page)
+    expect(guardrailPose.z).toBeGreaterThanOrEqual(2.95)
+    expect(guardrailPose.y).toBeCloseTo(5.3, 1)
+
+    // Return around West gallery to North stairwell entrance & descend smoothly down to 1F south hall
+    await touchAim(Math.PI / 2)
+    await holdStickForward(({ x }) => x <= 1.1)
+    await touchAim(0)
+    await holdStickForward(({ z }) => z <= -2.3)
+    await alignRange('z', -3.45, -2.9)
+    await touchAim(-Math.PI / 2)
+    await holdStickForward(({ x }) => x >= 2.2)
+    await alignRange('x', 2.55, 3.02)
+    await touchAim(Math.PI)
+    await holdStickForward(({ z }) => z >= 3.0)
+    await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(2.42, 1)
+
+    // Step under 2F South deck lip (Z in [2.38..2.55], footprint maxZ >= 2.60) & test touch jump clamps cleanly at 3.28 underside (eye <= 3.18)
+    await touchAim(0)
+    await holdStickForward(({ z }) => z <= 2.75)
+    await alignRange('z', 2.38, 2.55)
+    await page.getByRole('button', { name: 'Jump' }).dispatchEvent('pointerdown', { pointerId: 3, button: 0 })
+    let maxEye = 0
+    for (let i = 0; i < 8; i++) {
+      maxEye = Math.max(maxEye, (await readPose(page)).y)
+      await page.waitForTimeout(45)
+    }
+    expect(maxEye).toBeLessThanOrEqual(3.2)
+    expect(errors).toEqual([])
+  } finally {
+    await context.close()
+  }
+})

@@ -146,14 +146,33 @@ export function addRoofCornice(
   tint = '#cfab7c',
 ) {
   const [x, y, z] = center
-  addHorizontalFrieze(sandstone, ornament, [x, y + 0.19, z], [spanX, 0.34, spanZ], tint)
-  // Upper sloped-lip chhajja overhang with stone drip-edge profile
   const eaveW = spanX + overhang * 2
   const eaveD = spanZ + overhang * 2
-  sandstone.chamferBox([x, y + 0.43, z], [eaveW - 0.08, 0.09, eaveD - 0.08], 0.022, '#cfa776')
-  sandstone.chamferBox([x, y + 0.375, z], [eaveW, 0.075, eaveD], 0.018, '#d9b586')
-  // Parapet coping beam sitting cleanly above eave soffit
-  sandstone.chamferBox([x, y + 0.55, z], [spanX + 0.16, 0.18, spanZ + 0.16], 0.022, '#c39b6b')
+
+  if (spanX > 2 && spanZ > 2) {
+    // Hollow perimeter cornice ring so upper-storey decks & interior stairwells remain open above.
+    const rim = 0.28
+    const rimHalfX = spanX / 2 - rim / 2
+    const rimHalfZ = spanZ / 2 - rim / 2
+    const sideLenZ = Math.max(0.2, spanZ - rim * 2)
+    for (const sx of [-1, 1]) {
+      addHorizontalFrieze(sandstone, ornament, [x + sx * rimHalfX, y + 0.19, z], [rim, 0.34, sideLenZ], tint)
+      sandstone.chamferBox([x + sx * (spanX / 2 + overhang / 2), y + 0.43, z], [overhang + 0.08, 0.09, sideLenZ], 0.018, '#cfa776')
+      sandstone.chamferBox([x + sx * (spanX / 2 + overhang / 2), y + 0.375, z], [overhang + 0.14, 0.075, sideLenZ], 0.016, '#d9b586')
+      sandstone.chamferBox([x + sx * (spanX / 2 - rim / 2 + 0.06), y + 0.54, z], [rim + 0.08, 0.16, sideLenZ], 0.02, '#c39b6b')
+    }
+    for (const sz of [-1, 1]) {
+      addHorizontalFrieze(sandstone, ornament, [x, y + 0.19, z + sz * rimHalfZ], [spanX, 0.34, rim], tint)
+      sandstone.chamferBox([x, y + 0.43, z + sz * (spanZ / 2 + overhang / 2)], [eaveW - 0.08, 0.09, overhang + 0.08], 0.02, '#cfa776')
+      sandstone.chamferBox([x, y + 0.375, z + sz * (spanZ / 2 + overhang / 2)], [eaveW, 0.075, overhang + 0.14], 0.018, '#d9b586')
+      sandstone.chamferBox([x, y + 0.54, z + sz * (spanZ / 2 - rim / 2 + 0.06)], [spanX + 0.14, 0.16, rim + 0.08], 0.02, '#c39b6b')
+    }
+  } else {
+    addHorizontalFrieze(sandstone, ornament, [x, y + 0.19, z], [spanX, 0.34, spanZ], tint)
+    sandstone.chamferBox([x, y + 0.43, z], [eaveW - 0.08, 0.09, eaveD - 0.08], 0.022, '#cfa776')
+    sandstone.chamferBox([x, y + 0.375, z], [eaveW, 0.075, eaveD], 0.018, '#d9b586')
+    sandstone.chamferBox([x, y + 0.55, z], [spanX + 0.16, 0.18, spanZ + 0.16], 0.022, '#c39b6b')
+  }
 
   const countX = Math.max(2, Math.round(spanX / 1.4))
   for (let i = 0; i <= countX; i++) {

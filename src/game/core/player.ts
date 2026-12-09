@@ -129,7 +129,9 @@ export function stepPlayer(
     let nextY = prevY + 0.5 * (motion.vy + nextVy) * subDt
 
     if (nextVy > 0 || nextY > prevY) {
-      const ceilingY = ceilingClearanceY(player.x, player.z, prevY, config.playerHeight, world.ceilings ?? [])
+      const ceilingY = ceilingClearanceY(
+        player.x, player.z, prevY, config.playerHeight, world.ceilings ?? [], world.floors,
+      )
       if (ceilingY !== null && nextY + config.playerHeight > ceilingY) {
         nextY = Math.max(prevY, ceilingY - config.playerHeight)
         nextVy = Math.min(0, nextVy)

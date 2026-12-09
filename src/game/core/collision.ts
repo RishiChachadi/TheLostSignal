@@ -121,14 +121,23 @@ export function ceilingClearanceY(
   y: number,
   playerHeight: number,
   ceilings: readonly CeilingBounds[],
+  floors: readonly FloorBounds[] = [],
 ): number | null {
   const footprint = footprintAt(x, z)
   let lowest: number | null = null
+  const headThreshold = y + playerHeight - 0.12
   for (const ceiling of ceilings) {
     if (!overlapsXZ(footprint, ceiling)) continue
     // Only stop upward jumps under ceilings whose soffit starts near or above current chest/head height.
-    if (ceiling.bottomY >= y + playerHeight - 0.12 && (lowest === null || ceiling.bottomY < lowest)) {
+    if (ceiling.bottomY >= headThreshold && (lowest === null || ceiling.bottomY < lowest)) {
       lowest = ceiling.bottomY
+    }
+  }
+  for (const slab of floors) {
+    if (typeof slab.minY !== 'number' || !Number.isFinite(slab.minY)) continue
+    if (!overlapsXZ(footprint, slab)) continue
+    if (slab.minY >= headThreshold && (lowest === null || slab.minY < lowest)) {
+      lowest = slab.minY
     }
   }
   return lowest

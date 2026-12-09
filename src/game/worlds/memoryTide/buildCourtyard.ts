@@ -188,11 +188,15 @@ export function buildCourtyard(detailed = true): CourtyardBatch {
   addStaircaseModule(sandstone, 'x', -5.2, -0.45, 0.72, 0, -1.6, 1.6)
   addStaircaseModule(sandstone, 'x', 5.2, 0.45, 0.72, 0, -1.6, 1.6)
 
-  // Pavilion 2F deck slab split cleanly around stairwell opening
+  // Pavilion 2F deck slab + flagstone paving split cleanly around stairwell opening
   sandstone.chamferBox([-1.125, 3.44, 0], [6.55, 0.32, 8.8], 0.032, '#c8a172')
   sandstone.chamferBox([3.925, 3.44, 0], [0.95, 0.32, 8.8], 0.032, '#c59e6f')
   sandstone.chamferBox([2.80, 3.44, -3.62], [1.32, 0.32, 1.56], 0.032, '#c8a172')
   sandstone.chamferBox([2.80, 3.44, 3.50], [1.32, 0.32, 1.80], 0.032, '#c8a172')
+  flagstone.chamferBox([-1.125, 3.582, 0], [6.52, 0.04, 8.76], 0.012, '#d5b283')
+  flagstone.chamferBox([3.925, 3.582, 0], [0.92, 0.04, 8.76], 0.012, '#d2ae7f')
+  flagstone.chamferBox([2.80, 3.582, -3.62], [1.30, 0.04, 1.54], 0.012, '#d5b283')
+  flagstone.chamferBox([2.80, 3.582, 3.50], [1.30, 0.04, 1.78], 0.012, '#d5b283')
   for (let i = 0; i < 16; i++) {
     const zMax = 2.6 - i * 0.34
     const topY = 0.72 + (i + 1) * 0.18
@@ -205,8 +209,8 @@ export function buildCourtyard(detailed = true): CourtyardBatch {
   }
 
   const kanguraTransforms: Array<{ x: number; y: number; z: number; rotY: number }> = []
-  addRoofCornice(sandstone, ornament, [0, 3.30, 0], 8.9, 8.9, 0.70, '#d1ad7e')
-  kanguraTransforms.push(...collectKanguraTransforms(0, 3.96, 0, 8.8, 8.8, 0.44))
+  addRoofCornice(sandstone, ornament, [0, 3.04, 0], 8.9, 8.9, 0.70, '#d1ad7e')
+  kanguraTransforms.push(...collectKanguraTransforms(0, 3.66, 0, 8.95, 8.95, 0.44))
 
   sandstone.chamferBox([0, 6.42, 0], [8.6, 0.34, 8.6], 0.032, '#c7a070')
   addRoofCornice(sandstone, ornament, [0, 6.26, 0], 8.6, 8.6, 0.74, '#d5b386')
@@ -217,10 +221,10 @@ export function buildCourtyard(detailed = true): CourtyardBatch {
   addRoofCornice(sandstone, ornament, [0, 4.90, -14.8], 35.6, 0.75, 0.56, '#ccaa7a')
   kanguraTransforms.push(...collectKanguraTransforms(0, 5.56, -18.4, 37.6, 7.6, 0.48))
 
-  sandstone.chamferBox([-16.3, 4.78, 0], [5.4, 0.58, 28.4], 0.04, '#bc9566')
-  addRoofCornice(sandstone, ornament, [-14.0, 4.54, 0], 0.75, 27.6, 0.56, '#ccaa7a')
-  sandstone.chamferBox([16.3, 4.78, 0], [5.4, 0.58, 28.4], 0.04, '#c0996a')
-  addRoofCornice(sandstone, ornament, [14.0, 4.54, 0], 0.75, 27.6, 0.56, '#ccaa7a')
+  sandstone.chamferBox([-16.3, 4.76, 0], [5.4, 0.58, 28.4], 0.04, '#bc9566')
+  addRoofCornice(sandstone, ornament, [-14.0, 4.52, 0], 0.75, 27.6, 0.56, '#ccaa7a')
+  sandstone.chamferBox([16.3, 4.76, 0], [5.4, 0.58, 28.4], 0.04, '#c0996a')
+  addRoofCornice(sandstone, ornament, [14.0, 4.52, 0], 0.75, 27.6, 0.56, '#ccaa7a')
   sandstone.chamferBox([-17.2, 3.45, 0], [3.6, 0.54, 3.2], 0.032, '#b89062')
 
   sandstone.chamferBox([0, 5.14, 18.4], [12.4, 0.60, 7.9], 0.04, '#c49d6f')
@@ -305,9 +309,9 @@ export function buildCourtyard(detailed = true): CourtyardBatch {
   hardware.add(new CylinderGeometry(0.038, 0.046, 0.028, 9), [16.58, 1.128, -0.82], '#a69682')
   hardware.add(new CylinderGeometry(0.024, 0.030, 0.022, 8), [16.58, 1.152, -0.82], '#bfb09c')
 
-  // 10. Distant Architectural Silhouettes & Grounded Viaduct Bridge
-  for (const [cx, cz] of [[-17.2, -18.5], [17.2, -18.5], [-17.2, 18.5], [17.2, 18.5], [-16.3, 0], [16.3, 0]]) {
-    addChhatriSilhouette(distant, kanguraTransforms, cx, cx === -16.3 || cx === 16.3 ? 5.05 : 5.42, cz, 3.2, 2.5)
+  // 10. Distant Architectural Silhouettes & Grounded Viaduct Bridge (all chhatris sit cleanly on roofs or piers)
+  for (const [cx, cz] of [[-17.2, -18.5], [17.2, -18.5], [-4.2, 18.4], [4.2, 18.4], [-16.3, 0], [16.3, 0]]) {
+    addChhatriSilhouette(distant, kanguraTransforms, cx, cx === -16.3 || cx === 16.3 ? 5.03 : 5.42, cz, 3.2, 2.5)
   }
   distant.box([0, 3.65, 42], [52, 0.95, 3.6], '#c4a17b')
   distant.box([0, 4.35, 42], [52, 0.45, 3.8], '#d1af88')
@@ -316,6 +320,7 @@ export function buildCourtyard(detailed = true): CourtyardBatch {
   }
   addChhatriSilhouette(distant, kanguraTransforms, -14, 4.55, 42, 3.2, 2.5)
   addChhatriSilhouette(distant, kanguraTransforms, 14, 4.55, 42, 3.2, 2.5)
+  distant.chamferBox([-2.5, 2.15, 58], [5.4, 5.3, 5.4], 0.04, '#be9972')
   addChhatriSilhouette(distant, kanguraTransforms, -2.5, 4.8, 58, 4.6, 3.2)
 
   // 11. Restrained Courtyard & Damp Waterline Vegetation (22 tufts + leaves)

@@ -101,10 +101,10 @@ export const courtyardFloors: readonly FloorBounds[] = [
   // 2. East & West Shaded Colonnades (y = 1.08 m) + connector steps to North & South (1.44 <-> 1.08).
   { minX: -19.0, maxX: -13.5, minZ: -13.4, maxZ: 13.4, topY: 1.08, minY: 0 },
   { minX: 13.5, maxX: 19.0, minZ: -13.4, maxZ: 13.4, topY: 1.08, minY: 0 },
-  { minX: -18.5, maxX: -13.5, minZ: -14.2, maxZ: -13.4, topY: 1.26, minY: 0 },
-  { minX: 13.5, maxX: 18.5, minZ: -14.2, maxZ: -13.4, topY: 1.26, minY: 0 },
-  { minX: -18.5, maxX: -13.5, minZ: 13.4, maxZ: 14.2, topY: 1.26, minY: 0 },
-  { minX: 13.5, maxX: 18.5, minZ: 13.4, maxZ: 14.2, topY: 1.26, minY: 0 },
+  { minX: -19.0, maxX: -13.5, minZ: -14.2, maxZ: -13.4, topY: 1.26, minY: 0 },
+  { minX: 13.5, maxX: 19.0, minZ: -14.2, maxZ: -13.4, topY: 1.26, minY: 0 },
+  { minX: -19.0, maxX: -13.5, minZ: 13.4, maxZ: 14.2, topY: 1.26, minY: 0 },
+  { minX: 13.5, maxX: 19.0, minZ: 13.4, maxZ: 14.2, topY: 1.26, minY: 0 },
 
   // East/West basin ghat flights (1.08 -> 0.00 in 0.50 m x 0.18 m steps).
   ...stairFloors('x', -13.5, 0.5, 1.08, 0, -11.5, -4.5),
@@ -223,9 +223,10 @@ export const balustradeSegments: readonly {
   { x: 0, y: 3.6, z: 4.2, length: 8.0, axis: 'x' },
   { x: -4.2, y: 3.6, z: 0, length: 8.0, axis: 'z' },
   { x: 4.2, y: 3.6, z: 0, length: 8.0, axis: 'z' },
-  // Inner guard rails protecting 2F stairwell opening along X = 1.98 and X = 3.62, Z in [-2.6..2.4]
-  { x: 1.98, y: 3.6, z: -0.1, length: 5.0, axis: 'z' },
-  { x: 3.62, y: 3.6, z: -0.1, length: 5.0, axis: 'z' },
+  // Inner U-shaped guard rails protecting 2F stairwell opening along X = 1.98, X = 3.62, and South return Z = 2.55
+  { x: 1.98, y: 3.6, z: -0.08, length: 5.25, axis: 'z' },
+  { x: 3.62, y: 3.6, z: -0.08, length: 5.25, axis: 'z' },
+  { x: 2.8, y: 3.6, z: 2.55, length: 1.98, axis: 'x' },
 ]
 
 // Interactive & storytelling boxes
