@@ -9,6 +9,7 @@ $mime = @{
     '.css' = 'text/css; charset=utf-8'
     '.json' = 'application/json'
     '.webp' = 'image/webp'
+    '.ogg' = 'audio/ogg'
     '.png' = 'image/png'
     '.glb' = 'model/gltf-binary'
     '.md' = 'text/plain; charset=utf-8'

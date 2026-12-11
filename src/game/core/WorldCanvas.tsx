@@ -14,7 +14,7 @@ import type { Quality } from '../state/settings'
 import type { Instrument } from '../../ui/useInstrument'
 import { BASIN_BOUNDS, WATER_Y } from '../worlds/memoryTide/layout'
 import { resolveWorldSpawn } from '../worlds/registry'
-import type { WorldDefinition, WorldId, WorldInspectable, SeatView } from '../worlds/types'
+import type { WorldDefinition, WorldId, WorldInspectable, SeatView, WorldRuntimeState } from '../worlds/types'
 
 export interface Diagnostics {
   worldId: WorldId
@@ -48,10 +48,11 @@ interface ViewProps {
   anomalyState: AnomalyState
   doorOpen: boolean
   worldDiscoveries: readonly string[]
+  restorationPhase?: WorldRuntimeState['restorationPhase']
   poseRef: { x: number; y: number; z: number }
   onAnomalyState: (state: AnomalyState) => void
   onGuidanceAvailable: () => void
-  onAmbientMix: (mix: number, ambientHum: boolean) => void
+  onAmbientMix: (mix: number, ambientHum: boolean, coldInterior?: boolean) => void
   onFootstep: (inWater: boolean) => void
   onTarget: (target: WorldInspectable | null) => void
   onInspect: (target: WorldInspectable) => void
@@ -60,7 +61,7 @@ interface ViewProps {
 
 function PlayerView({
   activeWorld, player, playerMotion, input, preview, playing, operating, seatedView, debug, resetVersion,
-  hasTriggerTransmission, anomalyState, doorOpen, worldDiscoveries, poseRef, onAnomalyState, onGuidanceAvailable,
+  hasTriggerTransmission, anomalyState, doorOpen, worldDiscoveries, restorationPhase, poseRef, onAnomalyState, onGuidanceAvailable,
   onAmbientMix, onFootstep, onTarget, onInspect, onDebug,
 }: ViewProps) {
   const ray = useRef(new Ray()).current
@@ -150,7 +151,7 @@ function PlayerView({
     }
     if (!playing) return
 
-    const runtimeState = { doorOpen, anomalyState, worldDiscoveries }
+    const runtimeState = { doorOpen, anomalyState, worldDiscoveries, restorationPhase }
     const collision = activeWorld.getCollision(runtimeState)
     const fallbackSpawn = resolveWorldSpawn(activeWorld.metadata)
     const [strafe, forward] = movement(input)
@@ -254,7 +255,8 @@ function PlayerView({
     }
 
     const mix = activeWorld.getAmbientMix?.({ x: player.x, y: playerMotion.y, z: player.z }, runtimeState) ?? 0
-    onAmbientMix(mix, isReceiver)
+    const coldInterior = activeWorld.metadata.id === 'cold-storage' && mix < 0.2
+    onAmbientMix(mix, isReceiver || coldInterior, coldInterior)
 
     if (debug && performance.now() >= nextReport.current) {
       nextReport.current = performance.now() + 250
@@ -371,6 +373,7 @@ export function WorldCanvas({
         doorOpen={view.doorOpen}
         lampFluctuateId={lampFluctuateId}
         worldDiscoveries={view.worldDiscoveries}
+        restorationPhase={view.restorationPhase}
         playerPoseRef={poseRef.current}
       />
       <PlayerView activeWorld={activeWorld} poseRef={poseRef.current} {...view} />

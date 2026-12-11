@@ -175,3 +175,7 @@ Upgraded Cold Storage's exterior on `4d9a143` into a 3-layer ridged-FBM alpine r
 ### Milestone 10A.1R
 
 Cold Storage High adds a sculpted eastern cirque and rear range, slope- and elevation-dependent snow, triplanar mineral detail, and height-dependent valley haze. It uses a cached 1024² directional shadow, the existing PBR sets and ACES tone mapping. The World 02 terrain test evidence records geometry and frame-time costs by preset. [Matched evidence and performance](screenshots/milestone-10a.1r/README.md)
+
+### Milestone 10A.2
+
+Cold Storage adds batched, original interior models, one procedural label texture, and a movable reel pair. WebGL 2, existing material caching, and the three quality IDs carry forward. The M10A.1R landscape geometry and collision shell remain in place. Pick High on the HP Omen once available. Native Intel timing, visual review and transition checks are recorded with the build. [Interior production report](screenshots/milestone-10a.2/README.md)

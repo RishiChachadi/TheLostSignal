@@ -1,63 +1,11 @@
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, PlaneGeometry,
+  BoxGeometry, BufferAttribute, type BufferGeometry, Color, CylinderGeometry, PlaneGeometry,
 } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { Collector, paintGeometry } from './facilityGeometry'
+import { buildArchiveInterior } from './archiveModels'
 import {
   coldStorageFloors, coldStorageWallBoxes, exteriorStairFloors, LOWER_Y, UPPER_Y,
 } from './layout'
-
-function paintGeometry(geom: BufferGeometry, hex: string) {
-  const count = geom.attributes.position.count
-  const c = new Color(hex)
-  const cols = new Float32Array(count * 3)
-  for (let i = 0; i < count; i++) {
-    cols[i * 3] = c.r
-    cols[i * 3 + 1] = c.g
-    cols[i * 3 + 2] = c.b
-  }
-  geom.setAttribute('color', new BufferAttribute(cols, 3))
-}
-
-class Collector {
-  readonly list: BufferGeometry[] = []
-
-  push(geom: BufferGeometry, color?: string) {
-    if (color) paintGeometry(geom, color)
-    this.list.push(geom)
-  }
-
-  box(pos: readonly [number, number, number], size: readonly [number, number, number], color?: string) {
-    const g = new BoxGeometry(size[0], size[1], size[2])
-    g.translate(pos[0], pos[1], pos[2])
-    this.push(g, color)
-  }
-
-  cyl(
-    pos: readonly [number, number, number],
-    rt: number,
-    rb: number,
-    h: number,
-    segs: number,
-    rot?: readonly [number, number, number],
-    color?: string,
-  ) {
-    const g = new CylinderGeometry(rt, rb, h, segs)
-    if (rot) {
-      g.rotateX(rot[0])
-      g.rotateY(rot[1])
-      g.rotateZ(rot[2])
-    }
-    g.translate(pos[0], pos[1], pos[2])
-    this.push(g, color)
-  }
-
-  merge(): BufferGeometry | null {
-    if (!this.list.length) return null
-    const merged = mergeGeometries(this.list)
-    for (const geometry of this.list) geometry.dispose()
-    return merged
-  }
-}
 
 export interface FacilityBatches {
   concrete: BufferGeometry | null
@@ -71,6 +19,8 @@ export interface FacilityBatches {
   amberGlow: BufferGeometry | null
   coldGlow: BufferGeometry | null
   frostGlass: BufferGeometry | null
+  labels: BufferGeometry | null
+  contact: BufferGeometry | null
 }
 
 function addIndustrialWindow(
@@ -169,48 +119,6 @@ function addCagedLamp(
       0.006, 0.006, 0.18, 4, undefined, '#3a4047')
   }
   glow.cyl([x, y - 0.14, front], 0.047, 0.047, 0.15, 8)
-}
-
-function addArchiveShelf(
-  steel: Collector,
-  cardboard: Collector,
-  paper: Collector,
-  cx: number,
-  floorY: number,
-  cz: number,
-  alongX: boolean,
-  length = 2.0,
-  frostTrim = false,
-) {
-  const w = alongX ? length : 0.56
-  const d = alongX ? 0.56 : length
-  const h = 2.05
-  const frameCol = frostTrim ? '#64768a' : '#4a5058'
-  const boxCol = frostTrim ? '#8ea2b8' : '#b28f67'
-  const folderCol = frostTrim ? '#95abc2' : '#c7baa2'
-
-  // Corner uprights
-  for (const sx of [-w / 2 + 0.03, w / 2 - 0.03]) {
-    for (const sz of [-d / 2 + 0.03, d / 2 - 0.03]) {
-      steel.box([cx + sx, floorY + h / 2, cz + sz], [0.05, h, 0.05], frameCol)
-    }
-  }
-  // 4 shelf tiers + cardboard boxes + upright binders
-  for (const [idx, sy] of [0.18, 0.76, 1.34, 1.92].entries()) {
-    steel.box([cx, floorY + sy, cz], [w, 0.04, d], frameCol)
-    if (idx < 3) {
-      const boxOffset = (idx % 2 === 0 ? -0.35 : 0.35) * (length * 0.45)
-      const bx = alongX ? cx + boxOffset : cx
-      const bz = alongX ? cz : cz + boxOffset
-      cardboard.box([bx, floorY + sy + 0.17, bz], [0.42, 0.3, 0.38], boxCol)
-      const fx = alongX ? cx - boxOffset * 0.85 : cx
-      const fz = alongX ? cz : cz - boxOffset * 0.85
-      paper.box([fx, floorY + sy + 0.16, fz], [alongX ? 0.48 : 0.32, 0.28, alongX ? 0.32 : 0.48], folderCol)
-    } else {
-      // Top row storage boxes
-      cardboard.box([cx, floorY + sy + 0.16, cz], [alongX ? 0.55 : 0.38, 0.28, alongX ? 0.38 : 0.55], boxCol)
-    }
-  }
 }
 
 function addSnowFillet(
@@ -392,49 +300,9 @@ export function buildColdStorageFacility(detailed: boolean, high = false): Facil
   addPipeRailing(steel, snow, 8.5, LOWER_Y, 14.35, 8.5, LOWER_Y, 17.5, 2)
   addPipeRailing(steel, snow, 8.5, LOWER_Y, 14.35, 20.5, LOWER_Y, 14.35, 5)
 
-  // 7. Interior Archive Props, Restoration Bench, Tape Recorder, Guitar, Desk & Mountain Bench
-  // 02 Restoration Bench (X=-13.7, Z=-2.7)
-  steel.box([-13.7, UPPER_Y + 0.45, -2.7], [1.9, 0.85, 0.8], '#4b525a')
-  timber.box([-13.7, UPPER_Y + 0.9, -2.7], [1.98, 0.06, 0.86], '#886544')
-  brass.cyl([-14.3, UPPER_Y + 1.12, -2.7], 0.03, 0.08, 0.36, 8)
-  amberGlow.cyl([-14.3, UPPER_Y + 1.32, -2.7], 0.09, 0.13, 0.14, 8)
-  paper.box([-13.5, UPPER_Y + 0.95, -2.65], [0.46, 0.04, 0.34], '#ded3be')
-  coldGlow.cyl([-13.0, UPPER_Y + 1.0, -2.7], 0.16, 0.16, 0.08, 10) // Half-thawed tape reel
-
-  // 03 Archive Work Desk, Chair, Lamp, Notebook & Mug (X=-3.6, Z=-2.25)
-  timber.box([-3.6, UPPER_Y + 0.74, -2.25], [2.4, 0.07, 1.05], '#7e5637')
-  timber.box([-4.55, UPPER_Y + 0.36, -2.25], [0.42, 0.72, 0.95], '#6d482d')
-  timber.box([-2.65, UPPER_Y + 0.36, -2.25], [0.42, 0.72, 0.95], '#6d482d')
-  brass.cyl([-4.45, UPPER_Y + 0.98, -2.0], 0.025, 0.08, 0.42, 8)
-  amberGlow.cyl([-4.35, UPPER_Y + 1.18, -1.95], 0.08, 0.12, 0.14, 8)
-  paper.box([-3.55, UPPER_Y + 0.79, -2.18], [0.52, 0.03, 0.36], '#e6dcc8') // Open engineering notebook
-  paper.box([-2.95, UPPER_Y + 0.8, -2.35], [0.42, 0.06, 0.3], '#d8ceb8')  // Stack of circuit sketches
-  paper.cyl([-3.2, UPPER_Y + 0.83, -2.02], 0.048, 0.042, 0.1, 8, undefined, '#c9bfb0') // Mug
-  // Swivel chair
-  timber.box([-3.6, UPPER_Y + 0.48, -3.05], [0.56, 0.09, 0.54], '#63432b')
-  timber.box([-3.6, UPPER_Y + 0.86, -3.28], [0.54, 0.62, 0.1], '#63432b')
-  steel.cyl([-3.6, UPPER_Y + 0.24, -3.05], 0.035, 0.035, 0.44, 6, undefined, '#383d42')
-
-  // Vintage Reel-to-Reel Tape Recorder on West Archive Side Table (X=-10.25, Z=-2.55)
-  steel.box([-10.25, UPPER_Y + 0.42, -2.55], [0.85, 0.84, 0.65], '#474e56')
-  timber.box([-10.25, UPPER_Y + 1.24, -2.55], [0.34, 0.78, 0.56], '#6f4b30')
-  steel.box([-10.06, UPPER_Y + 1.02, -2.55], [0.04, 0.3, 0.48], '#31363c')
-  brass.cyl([-10.04, UPPER_Y + 1.42, -2.7], 0.14, 0.14, 0.03, 12, [0, 0, Math.PI / 2])
-  brass.cyl([-10.04, UPPER_Y + 1.42, -2.4], 0.14, 0.14, 0.03, 12, [0, 0, Math.PI / 2])
-
-  // Acoustic Guitar leaning in NW Archive Corner (X=-9.45, Z=-5.2)
-  const gBody = new CylinderGeometry(0.22, 0.26, 0.11, 12)
-  gBody.rotateX(Math.PI / 2 - 0.18)
-  gBody.translate(-9.45, UPPER_Y + 0.34, -5.2)
-  timber.push(gBody, '#b47844')
-  timber.cyl([-9.45, UPPER_Y + 0.78, -5.32], 0.025, 0.03, 0.58, 6, [-0.18, 0, 0], '#4a2e1a')
-
-  // Archive & Frozen Vault Shelving
-  addArchiveShelf(steel, cardboard, paper, -7.5, UPPER_Y, -6.2, true, 3.6)
-  addArchiveShelf(steel, cardboard, paper, 0.6, UPPER_Y, -6.2, true, 3.6)
-  addArchiveShelf(steel, cardboard, paper, -10.45, UPPER_Y, -4.3, false, 2.2)
-  addArchiveShelf(steel, cardboard, paper, 8.4, UPPER_Y, -5.35, true, 5.2, true)
-  addArchiveShelf(steel, cardboard, paper, 8.4, UPPER_Y, -1.65, true, 5.2, true)
+  const labels = new Collector()
+  const contact = new Collector()
+  buildArchiveInterior({ timber, steel, cardboard, paper, amberGlow, coldGlow, labels, contact }, detailed, high)
 
   // Mountain-View Wooden Bench at Lower Overlook (X=5.9, Z=16.5, facing South valley)
   steel.box([5.0, LOWER_Y + 0.22, 16.5], [0.08, 0.44, 0.54], '#393e44')
@@ -474,5 +342,7 @@ export function buildColdStorageFacility(detailed: boolean, high = false): Facil
     amberGlow: amberGlow.merge(),
     coldGlow: coldGlow.merge(),
     frostGlass: frostGlass.merge(),
+    labels: labels.merge(),
+    contact: contact.merge(),
   }
 }

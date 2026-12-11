@@ -46,7 +46,7 @@ export function createFrostWindowTexture(): CanvasTexture {
   canvas.height = size
   const ctx = canvas.getContext('2d')
   if (ctx) {
-    ctx.fillStyle = '#0f1622'
+    ctx.fillStyle = '#080e19'
     ctx.fillRect(0, 0, size, size)
     let seed = 4189
     const next = () => {
@@ -58,7 +58,8 @@ export function createFrostWindowTexture(): CanvasTexture {
         const edgeX = Math.min(x, size - 1 - x) / (size * 0.5)
         const edgeY = Math.min(y, size - 1 - y) / (size * 0.5)
         const edge = Math.min(edgeX, edgeY)
-        const frost = Math.max(0, Math.min(1, (0.48 - edge) * 2.4 + (next() - 0.5) * 0.35))
+        const feather = 0.11 * Math.sin(x * 0.16 + Math.sin(y * 0.18)) + 0.07 * Math.cos(y * 0.27 - x * 0.13)
+        const frost = Math.max(0, Math.min(1, (0.32 - edge + feather) * 2.7 + (next() - 0.5) * 0.29))
         if (frost > 0.08) {
           const v = Math.round(70 + frost * 175)
           ctx.fillStyle = `rgba(${v}, ${Math.min(255, v + 12)}, 255, ${(0.25 + frost * 0.68).toFixed(2)})`
@@ -90,8 +91,8 @@ export function createColdStorageMaterialSet(frostTex: CanvasTexture, high: bool
       emissiveIntensity: high ? 0.54 : 0.14,
       alphaMap: frostTex,
       transparent: true,
-      opacity: 0.56,
-      roughness: 0.25,
+      opacity: 0.46,
+      roughness: 0.42,
       metalness: 0.08,
     }),
   }

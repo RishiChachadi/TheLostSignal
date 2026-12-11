@@ -1,0 +1,35 @@
+{
+  "high": {
+    "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+    "resolution": [
+      1280,
+      720
+    ],
+    "geometries": 24,
+    "textures": 18,
+    "hud": "X -6.48 · Z -4.36 · Y 4.94\nYaw -2.43 · Pitch -0.12\n20 draw calls · 330,482 triangles · 1280 × 720 · DPR 1.00",
+    "consoleIssues": []
+  },
+  "standard": {
+    "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+    "resolution": [
+      1280,
+      720
+    ],
+    "geometries": 22,
+    "textures": 16,
+    "hud": "X -6.48 · Z -4.36 · Y 4.94\nYaw -2.43 · Pitch -0.12\n22 draw calls · 70,550 triangles · 1280 × 720 · DPR 1.00",
+    "consoleIssues": []
+  },
+  "low": {
+    "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+    "resolution": [
+      1088,
+      612
+    ],
+    "geometries": 22,
+    "textures": 8,
+    "hud": "X -6.48 · Z -4.36 · Y 4.94\nYaw -2.43 · Pitch -0.12\n22 draw calls · 45,402 triangles · 1088 × 612 · DPR 0.85",
+    "consoleIssues": []
+  }
+}

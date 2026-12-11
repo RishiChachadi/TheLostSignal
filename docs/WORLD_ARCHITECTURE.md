@@ -54,3 +54,7 @@ Keep public builds restricted to owner-approved worlds and entries per [Creative
 ## Rendering targets across worlds
 
 High targets 1080p/60 on the NVIDIA-equipped HP Omen. Its budget is selected on that system. Low targets a playable 30 FPS on the Intel development laptop. Runtime scenes stay local and mount one at a time. Use preset-specific mesh density, materials and distance effects where they visibly improve the scene. The shared WebGL canvas requests the high-performance adapter and keeps the existing settings keys. [Production hardware targets](TECHNICAL_PLAN.md#production-hardware-targets)
+
+## Cold Storage restoration lifecycle
+
+The existing inspection ray selects a world target for reel inspection, deck activation or completed playback. The transient restoration phase sits in the game session and drives the local scene without a per-frame React update. Completion writes the original `cold-restoration-bench` discovery ID through the world progress API. A cancelled or interrupted cycle writes no partial state. The HTML Archive resolves discovery IDs to the corresponding public, fictional records.

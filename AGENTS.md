@@ -20,7 +20,7 @@ Keep WebGL 2, one active scene and no rendering while hidden. Choose geometry, m
 
 ## Current boundary
 
-M10A.1R covers exterior production for World 02 Cold Storage and the permanent hardware split. Preserve all three playable worlds, world transitions, layout, controls, save compatibility and HTML fallback. Detailed interior production, additional worlds and deployment require a separate milestone.
+M10A.2 covers the Cold Storage archive interior and restoration. Use M10A.1R as the landscape baseline. Preserve all three playable worlds, world transitions, layout, controls, save compatibility and HTML fallback. Additional worlds, further landscape production and deployment require a separate milestone.
 
 Treat `concept-art/02-hero-view.png` as the primary visual reference, `03-reverse-view.png` as the secondary architectural reference, and `04-floor-plan.png` as the spatial reference for the Receiver. Use the approved hero, reverse exterior and floor plan in `concept-art/cold-storage/` for Cold Storage. Preserve all original concepts and the design bible. Record significant deviations in the decision log.
 

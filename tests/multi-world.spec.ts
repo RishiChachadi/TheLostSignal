@@ -196,13 +196,14 @@ test('connects Receiver to Memory Tide M09 with full route, boat ripples, gather
   await page.keyboard.press('KeyE')
   await expect(page.getByRole('status')).toContainText('Warm stone after afternoon rain.')
 
-  // Walk South along East Colonnade -> South Departure Courtyard -> step up to arch (z >= 20.4) -> inspect unlocked Cold Storage Threshold cue.
+  // Approach the arch within inspection range. Leave room for the 250 ms pose report cadence before the walk-through zone.
   await aim(page, Math.PI)
   await forwardUntil(page, ({ z }) => z >= 18.0)
   await aim(page, Math.PI / 2)
   await forwardUntil(page, ({ x }) => x <= 0.25)
   await aimAt(page, 0, 2.75, 22.15)
-  await forwardUntil(page, ({ z }) => z >= 20.4)
+  await forwardUntil(page, ({ z }) => z >= 19.95)
+  await expect(page.getByTestId('diagnostics')).toHaveAttribute('data-world', 'memory-tide')
   await aimAt(page, 0, 2.75, 22.15)
   await expect(page.locator('.prompt')).toHaveText('EEnter Cold Storage')
 
@@ -691,9 +692,25 @@ test('connects Memory Tide to Cold Storage M10 with restoration, 18-step stair t
   await aimAt(page, -13.7, 4.2, -2.6)
   await forwardUntil(page, ({ x }) => x >= -15.0)
   await aimAt(page, -13.7, 4.2, -2.7)
-  await expect(page.locator('.prompt')).toContainText('Restore Frozen Records')
+  await expect(page.locator('.prompt')).toContainText('Inspect Frozen Reel')
   await page.keyboard.press('KeyE')
-  await expect(page.getByRole('status')).toContainText('frost-rimmed reel')
+  await expect(page.locator('.prompt')).toContainText('Start Restoration Deck')
+  await page.keyboard.press('KeyE')
+  await expect(page.locator('.prompt')).toContainText('Restoration in Progress')
+  const hasRestored = () => page.evaluate((key) => {
+    const save = JSON.parse(localStorage.getItem(key) ?? '{}')
+    return Boolean(save.worldDiscoveries?.['cold-storage']?.includes('cold-restoration-bench'))
+  }, PROGRESS_KEY)
+  expect(await hasRestored()).toBe(false)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Resume' }).click()
+  await expect(page.locator('.prompt')).toContainText('Inspect Frozen Reel')
+  expect(await hasRestored()).toBe(false)
+  await page.keyboard.press('KeyE')
+  await expect(page.locator('.prompt')).toContainText('Start Restoration Deck')
+  await page.keyboard.press('KeyE')
+  await expect(page.locator('.notice')).toContainText('Take 04 is saved', { timeout: 10000 })
+  expect(await hasRestored()).toBe(true)
 
   // Walk onto Terrace -> South Rail boundary check -> East onto 18-step Exterior Staircase -> Lower Overlook
   await aimAt(page, -10.8, 4.8, 0.7)
@@ -734,6 +751,14 @@ test('connects Memory Tide to Cold Storage M10 with restoration, 18-step stair t
   await page.getByRole('button', { name: 'Read the archive' }).click()
   await expect(page.locator('.archive')).toContainText('World 02 · Cold Storage')
   await expect(page.locator('.archive')).toContainText('Restoration bench active')
+  await expect(page.getByRole('heading', { name: 'Recovered reel · take 04' })).toBeVisible()
+  const recoveredAudio = page.locator('audio[aria-label="Play recovered reel Take 04"]')
+  await expect(recoveredAudio).toHaveAttribute('preload', 'none')
+  expect(await recoveredAudio.evaluate(async (element: HTMLAudioElement) => {
+    await element.play()
+    element.pause()
+    return element.duration
+  })).toBeCloseTo(10.85, 1)
   await page.getByRole('button', { name: 'Back' }).click()
   await page.getByRole('button', { name: 'Resume' }).click()
 

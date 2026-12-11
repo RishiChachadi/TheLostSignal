@@ -123,6 +123,9 @@ export const coldStoragePropObstacles: readonly ObstacleBounds[] = [
   { minX: -14.8, maxX: -12.6, minZ: -3.2, maxZ: -2.2, minY: UPPER_Y, maxY: UPPER_Y + 1.4 },
   // Archive Work Desk & Chair (Main Archive Room)
   { minX: -5.2, maxX: -2.0, minZ: -2.85, maxZ: -1.65, minY: UPPER_Y, maxY: UPPER_Y + 1.2 },
+  // Chair and music corner remain inside the existing furniture aisles.
+  { minX: -3.97, maxX: -3.24, minZ: -3.47, maxZ: -2.83, minY: UPPER_Y, maxY: UPPER_Y + 1.15 },
+  { minX: -9.70, maxX: -8.54, minZ: -5.87, maxZ: -4.99, minY: UPPER_Y, maxY: UPPER_Y + 1.05 },
   // Reel-to-reel table & shelving along West/North Archive walls
   { minX: -11.05, maxX: -9.8, minZ: -5.8, maxZ: -1.6, minY: UPPER_Y, maxY: UPPER_Y + 2.2 },
   { minX: -9.8, maxX: -5.2, minZ: -6.75, maxZ: -5.75, minY: UPPER_Y, maxY: UPPER_Y + 2.2 },

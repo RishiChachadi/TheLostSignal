@@ -31,16 +31,12 @@ describe('Cold Storage (M10)', () => {
         if (!geo) continue
         const pos = geo.getAttribute('position')
         expect(pos.count).toBeGreaterThan(0)
-        for (let i = 0; i < pos.count; i++) {
-          expect(Number.isFinite(pos.getX(i))).toBe(true)
-          expect(Number.isFinite(pos.getY(i))).toBe(true)
-          expect(Number.isFinite(pos.getZ(i))).toBe(true)
-        }
+        expect(pos.array.every(Number.isFinite)).toBe(true)
         totalTris += geo.index ? geo.index.count / 3 : pos.count / 3
         geo.dispose()
       }
       expect(totalTris).toBeGreaterThan(1500)
-      expect(totalTris).toBeLessThan(25000)
+      expect(totalTris).toBeLessThan(42000)
     }
   }, 15_000)
 
@@ -98,6 +94,23 @@ describe('Cold Storage (M10)', () => {
     expect(tunnelMotion.y).toBeGreaterThanOrEqual(-0.1)
   })
 
+  it('offers inspection, activation and completion in order without changing the saved ID', () => {
+    const state = { doorOpen: true, anomalyState: 'resolved' as const }
+    for (const [phase, id, action] of [
+      ['idle', 'inspect-frozen-reel', 'prepare'],
+      ['armed', 'activate-restoration', 'start'],
+      ['running', 'restoration-running', undefined],
+    ] as const) {
+      const target = coldStorageWorld.getInspectables({ ...state, restorationPhase: phase }).find((item) => item.id === id)
+      expect(target?.id).toBe(id)
+      expect(target?.restorationAction).toBe(action)
+      expect(target?.discoveryId).toBeUndefined()
+    }
+    const legacy = coldStorageWorld.getInspectables({ ...state, worldDiscoveries: ['cold-restoration-bench'] })
+    expect(legacy.find((item) => item.id === 'restoration-complete')?.restorationAction).toBeUndefined()
+    expect(legacy.some((item) => item.id === 'activate-restoration')).toBe(false)
+  })
+
   it('persists Cold Storage discoveries, gates The Anomaly threshold, and resets cleanly', () => {
     const storage = makeMemoryStorage()
     let progress = readWorldProgress(storage)
@@ -119,7 +132,7 @@ describe('Cold Storage (M10)', () => {
       anomalyState: 'resolved',
       worldDiscoveries: reloaded.worldDiscoveries['cold-storage'],
     })
-    expect(inspectables.find((i) => i.id === 'interact-restoration')?.name).toBe('Restoration Workstation')
+    expect(inspectables.find((i) => i.id === 'restoration-complete')?.name).toBe('Restoration Workstation')
     expect(inspectables.find((i) => i.id === 'portal-anomaly')?.name).toBe('The Anomaly Threshold')
     expect(inspectables.find((i) => i.id === 'interact-observation-bench')?.seat).toBeDefined()
 

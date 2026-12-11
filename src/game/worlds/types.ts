@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import type { Box3 } from 'three'
+import type { RestorationPhase } from './coldStorage/records'
 import type { StationCue } from '../signal/canyonAudio'
 import type { AnomalyState } from '../anomalies/anomaly'
 import type { Inspectable } from '../interactions/inspect'
@@ -61,6 +62,7 @@ export interface WorldRuntimeState {
   doorOpen: boolean
   anomalyState: AnomalyState
   worldDiscoveries?: readonly string[]
+  restorationPhase?: RestorationPhase
 }
 
 export interface WorldCollisionData {
@@ -78,6 +80,7 @@ export interface WorldSceneProps {
   doorOpen: boolean
   lampFluctuateId: number
   worldDiscoveries?: readonly string[]
+  restorationPhase?: RestorationPhase
   playerPoseRef?: { x: number; y: number; z: number }
   onFocusControl?: (control: 'frequency' | 'gain') => void
 }
@@ -89,6 +92,7 @@ export interface SeatView {
 }
 
 export interface WorldInspectable extends Inspectable {
+  restorationAction?: 'prepare' | 'start'
   connection?: WorldConnectionMeta
   discoveryId?: string
   cue?: StationCue

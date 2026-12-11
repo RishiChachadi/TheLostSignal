@@ -144,3 +144,7 @@ Replaced the single distant terrain patch and isolated snow ellipsoids from `4d9
 ### 2026-12-11 (Milestone 10A.1R) — High exterior production and two hardware targets
 
 Adopted the RTX 5060 Laptop GPU as the primary High visual target and retained Intel HD 4400 for Low compatibility. Sculpted the east skyline around the reachable terrace frame while preserving the facility plan, the lower overlook and the existing world connections. Attached fog to the scene, layered High valley haze into the terrain shader, and corrected prop grounding against the rendered triangles. Reused local materials and static shadow infrastructure. [Permanent targets](TECHNICAL_PLAN.md#production-hardware-targets) · [Review captures and benchmark](screenshots/milestone-10a.1r/README.md)
+
+### 2026-12-11 (Milestone 10A.2) — Archive interior and working restoration
+
+Kept the surveyed room plan and moved visual emphasis to the recovery deck, illuminated window desk and music corner. The fixed furniture footprints limit placing all three elements in one view as in the concept. Grouped original, fitted models into the existing material batches with a shared label atlas. Chose one short inspect-and-start sequence with physical feedback and the inherited discovery ID. [Design](COLD_STORAGE_DESIGN.md) · [Evidence](screenshots/milestone-10a.2/README.md)

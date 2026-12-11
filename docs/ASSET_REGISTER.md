@@ -115,3 +115,19 @@ The production output includes Vite's notices for bundled dependencies and the t
 | Mineral texture and frost border | Deterministic generation in `MountainTerrain.tsx` and `coldStorageMaterials.ts` | Mineral RGBA8 approximately 64 KiB at 128² on Low/Standard or 341 KiB including mipmaps at 256² on High. Frost texture approximately 64 KiB |
 | Concrete, paving, wood and enamel | Existing Poly Haven CC0 WebP derivatives, see material inventory above | Existing albedo on Low. Same normal and roughness derivatives on Standard/High |
 | Selected imported candidates | See [exterior asset screening](screenshots/milestone-10a.1r/README.md#asset-and-rendering-decisions) | Zero additional external asset bytes in this milestone |
+
+## Cold Storage M10A.2 archive interior
+
+The models, markings and recordings are original project work. The approved Gemini images remain visual references. All new parts are generated locally from `archiveModels.ts` and `RestorationHardware.tsx`. Worn wood, enamel and concrete reuse the existing CC0 derivatives and finish settings. This pass imports no third-party models, image files or audio recordings.
+
+| Prop or assembly | Low triangles | Standard / High triangles | Authoring and texture use |
+| --- | ---: | ---: | --- |
+| Vintage tape deck with both reels | 1,154 | 1,958 | Bevelled cabinet, spoked reels, VU faces, transport controls, tape guides and metal fasteners. The restoration copy animates the same reel design and adds a small frost overlay and status lamp. |
+| Fitted desk | 564 | 564 | Timber apron, legs, bevelled top and drawers with metal pulls. Restoration and archive versions are sized to their existing footprints. |
+| Articulated lamp | 328 | 344 | Paired arms, hinge pins, spun shade and a separate emitter. |
+| Guitar, amplifier and score | 2,428 | 2,668 | Extruded Bézier soundbox, binding, bridge, six strings and tuners, amp grill and annotated score. |
+| Representative archive rack | 1,870 | 2,350 | Folded steel frame and varied folders and cartons with lid seams, handles and labels. Fill counts vary by bay. |
+| Representative vault rack | 2,744 | 3,224 | Gasketed lidded record containers with frost bands, inventory plates and heavier hardware. |
+| Remaining chair, mugs, notebook, electronics, conduits and fixtures | Included in totals below | Included in totals below | Original ganged and bevelled meshes, hand-drawn board traces, ceramic shell, and room fixtures. |
+
+The archive models and moving reels submit 21,382 / 25,818 / 25,878 triangles before the separate status lamp and frost overlay. These are authored mesh totals. The performance report gives submitted scene counts from the same camera. The new 512² sRGB labels atlas uses about 1.33 MiB of RGBA8 storage with mipmaps and zero compressed asset transfer. The inherited frost mask remains 128². Reels, windows, lamp emitters and labels each use a shared finish within their respective geometry batches. The Web Audio tape, creak and guitar cues are synthesized locally in `canyonAudio.ts`. The playable recovery fragment is a separate 27,034-byte Ogg Opus file, 10.85 seconds of mono audio synthesized by `scripts/cold-storage/make-take-04.py`. It is fetched only on request from the Archive and ships under the project’s terms. [Measured render costs](screenshots/milestone-10a.2/README.md#intel-hd-graphics-4400)

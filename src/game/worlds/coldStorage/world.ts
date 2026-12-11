@@ -1,3 +1,4 @@
+import { restorationDiscovery } from './records'
 import { createElement } from 'react'
 import { boxBounds } from '../../interactions/inspect'
 import { worldMetadataRegistry } from '../registry'
@@ -21,19 +22,34 @@ const returnPortal: WorldInspectable = {
 }
 
 const restorationBefore: WorldInspectable = {
-  id: 'interact-restoration',
-  name: 'Restore Frozen Records',
-  message: 'A frost-rimmed reel and waterlogged notebook rest beside the warm lamp. You turn up the heat and steady the tape.',
+  id: 'inspect-frozen-reel',
+  name: 'Inspect Frozen Reel',
+  message: 'Frost binds the leader to the reel. The deck has a low-heat setting for fragile tape.',
   bounds: boxBounds(restorationBenchBox),
-  discoveryId: 'cold-restoration-bench',
-  cue: 'restoration',
+  restorationAction: 'prepare',
+}
+
+const restorationArmed: WorldInspectable = {
+  ...restorationBefore,
+  id: 'activate-restoration',
+  name: 'Start Restoration Deck',
+  message: 'Warming the tape. The take-up reel starts when the leader loosens.',
+  restorationAction: 'start',
+}
+
+const restorationRunning: WorldInspectable = {
+  ...restorationBefore,
+  id: 'restoration-running',
+  name: 'Restoration in Progress',
+  message: 'The deck is finding the surviving section.',
+  restorationAction: undefined,
 }
 
 const restorationAfter: WorldInspectable = {
-  ...restorationBefore,
+  ...restorationRunning,
+  id: 'restoration-complete',
   name: 'Restoration Workstation',
-  message: 'The thaw lamp glows steadily. Handwritten margins on the restored tape sleeve read: "Kept in case we ever came back."',
-  cue: undefined,
+  message: 'The deck stopped at the damaged splice. The surviving part of take 04 is in the Archive.',
 }
 
 const tapeRecorderTarget: WorldInspectable = {
@@ -42,7 +58,7 @@ const tapeRecorderTarget: WorldInspectable = {
   message: 'A quarter-inch reel-to-reel deck paused mid-phrase—an unfinished guitar chord progression and quiet room hiss.',
   bounds: boxBounds(tapeRecorderBox),
   discoveryId: 'cold-tape-fragment',
-  cue: 'restoration',
+  cue: 'tape-stop',
 }
 
 const guitarTarget: WorldInspectable = {
@@ -51,7 +67,7 @@ const guitarTarget: WorldInspectable = {
   message: 'Six nylon and steel strings gone flat in the cold. A capo still rests on the fourth fret.',
   bounds: boxBounds(acousticGuitarBox),
   discoveryId: 'cold-guitar-fragment',
-  cue: 'memory',
+  cue: 'guitar',
 }
 
 const archiveDeskTarget: WorldInspectable = {
@@ -101,9 +117,9 @@ const anomalyReady: WorldInspectable = {
 
 const occluders = coldStorageWallBoxes.map(boxBounds)
 
-function ColdStorageScene({ quality, worldDiscoveries }: WorldSceneProps) {
-  const restored = Boolean(worldDiscoveries?.includes('cold-restoration-bench'))
-  return createElement(ColdStorage, { quality, restored })
+function ColdStorageScene({ quality, worldDiscoveries, restorationPhase }: WorldSceneProps) {
+  const restored = Boolean(worldDiscoveries?.includes(restorationDiscovery))
+  return createElement(ColdStorage, { quality, restored, restorationPhase })
 }
 
 export const coldStorageWorld: WorldDefinition = {
@@ -117,8 +133,8 @@ export const coldStorageWorld: WorldDefinition = {
       occluders,
     }
   },
-  getInspectables({ worldDiscoveries = [] }: WorldRuntimeState) {
-    const restored = worldDiscoveries.includes('cold-restoration-bench')
+  getInspectables({ worldDiscoveries = [], restorationPhase = 'idle' }: WorldRuntimeState) {
+    const restored = worldDiscoveries.includes(restorationDiscovery)
     const exploredEnough =
       restored &&
       (worldDiscoveries.includes('cold-tape-fragment') ||
@@ -127,7 +143,7 @@ export const coldStorageWorld: WorldDefinition = {
 
     return [
       returnPortal,
-      restored ? restorationAfter : restorationBefore,
+      restored ? restorationAfter : ({ idle: restorationBefore, armed: restorationArmed, running: restorationRunning })[restorationPhase],
       tapeRecorderTarget,
       guitarTarget,
       archiveDeskTarget,
@@ -140,7 +156,7 @@ export const coldStorageWorld: WorldDefinition = {
     // Quieter wind & warmer indoor tone inside Archive Room, Restoration Room, or Frozen Vault
     const insideUpper =
       pose.y > 2.5 &&
-      pose.z <= -0.2 &&
+      pose.z <= (pose.x < -11.2 ? 1.4 : -0.2) &&
       pose.x >= -16.0 &&
       pose.x <= 12.8
     return insideUpper ? 0.12 : 0.72

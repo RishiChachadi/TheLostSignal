@@ -33,7 +33,7 @@ location.reload()
 | --- | --- |
 | Hero terrace | Start at the west end of the upper terrace just past the restoration room. Face east-southeast so the windows, railing and pointed ridge are in view. Hold for 30 s. |
 | Panorama | From the same spot, turn south towards the outpost and conifers. Hold for 30 s. |
-| Traverse | Enter the archive, return to the terrace, walk down the exterior stairs, visit the east threshold and climb back. Repeat for 60 s. |
+| Traverse | Inspect the frozen reel and run restoration, cross the archive to the vault, return to the terrace, then walk down and back up the stairs. Repeat the walking route for 60 s. |
 | Seated observation | Approach the bench below the stairs and select **Sit on Observation Bench**. Hold the default view for 30 s. Stand with E. |
 | Transitions | Return through the arrival tunnel to Memory Tide and back ten times. Time each leg from threshold activation to restored movement, and check the debug geometry and texture counts after each leg settles. Include one Receiver ↔ Memory Tide round trip. |
 | Sustained | Play for five minutes with terrace, stairs, exterior and archive in the loop. Use a 300 s sample. |
@@ -42,4 +42,4 @@ Use distinct labels in each sample. `signalBenchmark.download()` saves the frame
 
 ## Package on the development machine
 
-Run `npm run build` from the verified revision, then run `bash scripts/omen/package.sh /tmp/TheLostSignal-M10A.1R-Windows.zip`. The ZIP includes only the production output, localhost launcher, benchmark helper, build ID and these instructions.
+Run `npm run build` from the verified revision, then run `bash scripts/omen/package.sh /tmp/TheLostSignal-M10A.2-Windows.zip`. The ZIP includes only the production output, localhost launcher, benchmark helper, build ID and these instructions.

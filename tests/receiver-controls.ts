@@ -2,8 +2,8 @@ import { expect, type Page } from '@playwright/test'
 import { SETTINGS_KEY, type Quality } from '../src/game/state/settings'
 
 export async function readPose(page: Page) {
-  const text = await page.getByTestId('diagnostics').textContent()
-  const match = text?.match(/X (-?[\d.]+) · Z (-?[\d.]+) · Y (-?[\d.]+)Yaw (-?[\d.]+) · Pitch (-?[\d.]+)/)
+  const text = await page.getByTestId('diagnostics').innerText()
+  const match = text?.match(/X (-?[\d.]+) · Z (-?[\d.]+) · Y (-?[\d.]+)\s+Yaw (-?[\d.]+) · Pitch (-?[\d.]+)(?:\s|$)/)
   if (!match) throw new Error(`Unrecognised diagnostics: ${text}`)
   const [, x, z, y, yaw, pitch] = match.map(Number)
   return { x, y, z, yaw, pitch }

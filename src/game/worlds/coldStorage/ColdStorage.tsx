@@ -1,5 +1,8 @@
 import { useEffect, useMemo } from 'react'
 import { useSurfaceMaterials } from '../../rendering/materials/surfaceLibrary'
+import { makeArchiveLabels } from './archiveModels'
+import { RestorationHardware } from './RestorationHardware'
+import type { RestorationPhase } from './records'
 import type { Quality } from '../../state/settings'
 import { BlueHourSky } from './BlueHourSky'
 import { buildColdStorageFacility } from './buildFacility'
@@ -12,9 +15,11 @@ import { SnowSystem } from './SnowSystem'
 export function ColdStorage({
   quality,
   restored,
+  restorationPhase = 'idle',
 }: {
   quality: Quality
   restored: boolean
+  restorationPhase?: RestorationPhase
 }) {
   const detailed = quality !== 'low'
   const high = quality === 'high'
@@ -25,6 +30,7 @@ export function ColdStorage({
     const frostTex = createFrostWindowTexture()
     const extras = createColdStorageMaterialSet(frostTex, high)
     return { batches, frostTex, extras }
+
   }, [detailed, high])
 
   useEffect(() => () => {
@@ -32,6 +38,9 @@ export function ColdStorage({
     for (const mat of Object.values(extras)) mat.dispose()
     frostTex.dispose()
   }, [batches, extras, frostTex])
+
+  const labels = useMemo(makeArchiveLabels, [])
+  useEffect(() => () => labels.dispose(), [labels])
 
   const shadowSize = high ? 1024 : 512
 
@@ -60,20 +69,21 @@ export function ColdStorage({
       <directionalLight position={[-38, 24, -22]} color="#7e9ecc" intensity={high ? 0.49 : 0.55} />
 
       {/* Warm archive interior & practical caged lamps contrasting the freezing blue-hour valley */}
-      <pointLight position={[-3.6, 5.4, -2.8]} color="#ffba6b" intensity={high ? 16 : 3.6} distance={12.5} decay={1.55} />
-      <pointLight position={[-9.2, 5.4, -3.4]} color="#ffad54" intensity={high ? 17 : 2.7} distance={10.5} decay={1.55} />
+      <pointLight position={[-3.6, 5.4, -2.8]} color="#ffba6b" intensity={high ? 20 : 14} distance={12.5} decay={1.55} />
+      <pointLight position={[-9.2, 5.4, -3.4]} color="#ffad54" intensity={high ? 21 : 15} distance={10.5} decay={1.55} />
       <pointLight
-        position={[-13.6, 5.3, -1.3]}
+        position={[-13.6, 5.48, -1.67]}
         color="#ffba6b"
-        intensity={restored ? 2.8 : 1.55}
+        intensity={4.4}
         distance={9}
         decay={1.55}
       />
       <pointLight position={[-3.2, 5.15, 0.7]} color="#ffae57" intensity={high ? 6.8 : 1.85} distance={8.5} decay={1.65} />
       <pointLight position={[5.2, 4.75, 4.2]} color="#ffbe70" intensity={1.25} distance={7.5} decay={1.65} />
-      <pointLight position={[8.4, 5.35, -3.5]} color="#90c4f8" intensity={1.65} distance={10} decay={1.6} />
+      <pointLight position={[8.4, 5.35, -3.5]} color="#90c4f8" intensity={restored ? 6.0 : 4.8} distance={10} decay={1.6} />
       <pointLight position={[4.5, 1.35, 13.8]} color="#ffae57" intensity={high ? 4.1 : 1.65} distance={8} decay={1.65} />
 
+      <RestorationHardware detailed={detailed} phase={restorationPhase} restored={restored} />
       <BlueHourSky />
       <MountainTerrain quality={quality} />
       <SnowSystem quality={quality} />
@@ -96,6 +106,12 @@ export function ColdStorage({
       {batches.paper && <mesh geometry={batches.paper} material={extras.paper} />}
       {batches.amberGlow && <mesh geometry={batches.amberGlow} material={extras.amberGlow} />}
       {batches.coldGlow && <mesh geometry={batches.coldGlow} material={extras.coldGlow} />}
+      {batches.labels && <mesh geometry={batches.labels}>
+        <meshLambertMaterial map={labels} />
+      </mesh>}
+      {batches.contact && <mesh geometry={batches.contact}>
+        <meshBasicMaterial vertexColors transparent depthWrite={false} polygonOffset polygonOffsetFactor={-1} />
+      </mesh>}
       {batches.frostGlass && <mesh geometry={batches.frostGlass} material={extras.frostGlass} />}
     </>
   )

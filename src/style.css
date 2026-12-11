@@ -278,6 +278,12 @@ kbd {
 .instrument-actions { margin-top: 6px; justify-content: flex-end; }
 .instrument-actions button { min-height: 36px; padding: 5px 10px; font-size: 0.8rem; }
 .instrument-hint { margin: 6px 0; color: #ddd4bf; }
+.archive-transmission audio {
+  display: block;
+  width: min(100%, 21rem);
+  margin-top: 0.6rem;
+}
+
 .archive-transmission {
   margin: 0.4rem 0 0.7rem; padding: 0.65rem 0.85rem;
   background: var(--phosphor-bg); border: 1px solid var(--phosphor-border); border-left: 3px solid #8fc28c;

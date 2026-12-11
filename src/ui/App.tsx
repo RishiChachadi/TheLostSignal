@@ -1,3 +1,5 @@
+import recoveredTake from '../assets/audio/cold-take-04.ogg?no-inline'
+import { coldStorageRecords, restorationDiscovery } from '../game/worlds/coldStorage/records'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { anomalyArchiveEntry, isExitUnlocked } from '../game/anomalies/anomaly'
 import { WorldCanvas } from '../game/core/WorldCanvas'
@@ -25,6 +27,13 @@ export function App() {
     game.playStationCue(inWater ? 'splash' : inSnow ? 'snow-step' : 'step')
   }, [game.activeWorldMeta.id, game.playStationCue, game.player])
   const instrument = useInstrument(operating, game.enableStationFromRadio)
+  const archiveTake = useRef<HTMLAudioElement>(null)
+  useEffect(() => {
+    const take = archiveTake.current
+    if (game.hidden) take?.pause()
+    return () => take?.pause()
+  }, [phase, game.hidden])
+
   const heading = useRef<HTMLHeadingElement>(null)
   const frequencySlider = useRef<HTMLInputElement>(null)
   const gainSlider = useRef<HTMLInputElement>(null)
@@ -80,7 +89,7 @@ export function App() {
                 playing={playing} operating={operating} seatedView={game.seatedView} instrument={instrument} onFocusControl={handleFocusControl}
                 hasTriggerTransmission={instrument.recovered}
                 anomalyState={game.anomalyState} doorOpen={game.doorOpen} lampFluctuateId={game.lampFluctuateId}
-                worldDiscoveries={activeDiscoveries}
+                worldDiscoveries={activeDiscoveries} restorationPhase={game.restorationPhase}
                 onAnomalyState={game.onAnomalyState} onGuidanceAvailable={game.onGuidanceAvailable}
                 onAmbientMix={game.onAmbientMix} onFootstep={footstep}
                 hidden={game.hidden} debug={game.settings.debug} resetVersion={game.resetVersion}
@@ -288,6 +297,16 @@ export function App() {
                     </>
                   )}
                 </dl>
+                {Object.entries(coldStorageRecords).filter(([id]) => coldStorageDiscoveries.includes(id)).map(([id, record]) => (
+                  <article className="archive-transmission" key={id}>
+                    <h3>{record.title}</h3>
+                    <p>{record.text}</p>
+                    {id === restorationDiscovery && (
+                      <audio ref={archiveTake} src={recoveredTake} controls preload="none" muted={!game.stationSound}
+                        aria-label="Play recovered reel Take 04" />
+                    )}
+                  </article>
+                ))}
                 {transmissions.filter(({ id }) => instrument.recoveredIds.includes(id)).map((item) => (
                   <pre className="archive-transmission" key={item.id}>{item.lines.join('\n')}</pre>
                 ))}

@@ -59,6 +59,7 @@ Playwright serves the production build on loopback. With Google Chrome already i
 
 ## Project references
 
+- [Cold Storage M10A.2 archive interior, restoration, and owner review](docs/screenshots/milestone-10a.2/README.md)
 - [Cold Storage M10A.1R exterior, benchmarks, and owner review](docs/screenshots/milestone-10a.1r/README.md)
 - [Private Windows launch and RTX 5060 playtest](docs/OMEN_PLAYTEST.md)
 - [Design bible](docs/the-lost-signal-design-bible.md)
