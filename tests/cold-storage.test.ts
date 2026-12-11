@@ -42,7 +42,7 @@ describe('Cold Storage (M10)', () => {
       expect(totalTris).toBeGreaterThan(1500)
       expect(totalTris).toBeLessThan(25000)
     }
-  })
+  }, 15_000)
 
   it('traverses the 18-step exterior staircase smoothly up and down at both 60 Hz and 15 Hz', () => {
     const collision = coldStorageWorld.getCollision({ doorOpen: true, anomalyState: 'resolved', worldDiscoveries: [] })

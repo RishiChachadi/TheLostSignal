@@ -2,17 +2,18 @@
 
 Cold Storage's mountain panorama (`src/game/worlds/coldStorage/MountainTerrain.tsx`) renders an expansive alpine canyon and distant ridge skyline on Intel HD Graphics 4400 without external heightmap downloads or multi-pass terrain shaders.
 
-## Deterministic Ridged Multifractal Synthesis
+## Deterministic Ridged Multifractal Synthesis (`M10A.1`)
 
 `sampleAlpineElevation(x, z)` combines:
-1. **Domain-warped 4-octave ridged FBM (`ridgedFbm`)**: Generates sharp geological ridgelines (`1 - |noise|`) rather than smooth sinusoidal hills or repetitive cones.
-2. **Glacial Valley & Cliff Shaping**: Carves a deep canyon trough around `Z ~ 32` (`-22 m`), raises a steep north/west mountainside behind the facility (`Z < -3`, `X < -16`), and builds an opposite cliff shoulder (`Z > 52`) culminating in twin hero alpine peaks (`[42, 152]` and `[-64, 145]`).
+1. **Domain-warped 5-octave ridged FBM (`ridgedFbm`) + spur octaves**: Generates sharp geological ridgelines (`1 - |noise|`), branching spurs, and signature jagged alpine peaks (`[52, 178]`, `[6, 205]`, `[-74, 168]`).
+2. **Three Distinct Depth Layers (`MountainTerrain.tsx`)**:
+   - `nearCliff` (`-58..66, -42..46`): Craggy local cliffside and canyon floor (`54²` Low / `82²` Detailed).
+   - `midMountains` (`-250..290, 38..138`): Opposite cliff shoulder, carved research-outpost shelf (`[48, 76]`), and forested valley slopes (`hazeBlend = 0.14`).
+   - `farPeaks` (`-290..330, 118..290`, front skirt tapered cleanly below `midMountains`): Towering jagged alpine skyline (`hazeBlend = 0.36`).
 3. **Facility Pad Carving**: Smoothly clamps elevation beneath playable Cold Storage slabs (`Y <= 1.4 m` under upper terrace/rooms, `Y <= -1.6 m` under stairs/lower walkway) so piers anchor cleanly into rock without terrain intersecting floors.
 
-## Vertex-Baked Slope & Dusk Shading
+## Vertex-Baked Slope, Rock/Snow Detail & Grounded Groves
 
-To keep draw calls minimal (`2` static `MeshLambertMaterial` terrain meshes + `1` conifer `InstancedMesh` + `1` outpost/pylon batch), `buildTerrainPatch` computes vertex normals and bakes material transitions directly into vertex colors:
-- Steep slopes (`normal.y < 0.72`) expose dark slate rock (`#1e2633`–`#333f52`).
-- Gentler ledges accumulate blue-shadowed (`#8ea4c2`) to silver-white (`#dce6f2`) snow.
-- High south-east flanks (`y > 16 m`) receive a restrained lavender-pink sunset rim kiss (`#c99ba6`).
-- Conifer trees (`Low: 65`, `Standard: 125`, `High: 180` instances) and the distant opposite-cliff research outpost + cable-car pylons reuse single merged/instanced draw calls.
+- `createTerrainDetailTexture()` synthesizes a `128 × 128` deterministic mineral/strata `CanvasTexture` (`terrainMat`) shared across all three terrain layers.
+- Vertex colors separate exposed slate granite (`#364255`–`#54647a`), readable blue-hour shadow snow (`#8ea9cc`–`#e4eef9`), and upper SE-facing lavender-pink alpenglow (`#e3b1b6`).
+- Clustered 3-tier snow-dusted conifers (`110` / `190` / `260` instances across 10 valley groves, slope-filtered and grounded `-0.65 m`) and the grounded opposite-cliff research outpost + dual-cable aerial tramway with 2 suspended gondolas complete the valley silhouette.

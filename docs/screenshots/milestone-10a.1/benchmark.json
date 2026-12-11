@@ -1,0 +1,38 @@
+{
+  "standard": {
+    "calls": 220,
+    "triangles": 56304,
+    "geometries": 21,
+    "textures": 15,
+    "durationMs": 6008,
+    "frames": 348,
+    "medianMs": 16.7,
+    "p95Ms": 16.8,
+    "p99Ms": 33.4,
+    "over25": 13
+  },
+  "high": {
+    "calls": 220,
+    "triangles": 60224,
+    "geometries": 21,
+    "textures": 17,
+    "durationMs": 6016,
+    "frames": 337,
+    "medianMs": 16.7,
+    "p95Ms": 33.3,
+    "p99Ms": 33.4,
+    "over25": 24
+  },
+  "lowSustained5Min": {
+    "calls": 220,
+    "triangles": 31016,
+    "geometries": 21,
+    "textures": 7,
+    "durationMs": 300008,
+    "frames": 18002,
+    "medianMs": 16.7,
+    "p95Ms": 16.7,
+    "p99Ms": 16.8,
+    "over25": 0
+  }
+}

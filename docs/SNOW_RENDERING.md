@@ -4,7 +4,7 @@ Cold Storage combines lightweight static snow accumulation, frosted industrial g
 
 ## 1. Snow Accumulation (`buildFacility.ts`)
 
-- **Terrace & Overlook Drifts**: Sculpted vertex-colored snow mounds (`#9ab0cc` shadow base to `#e4edf7` crest) sit deterministically along terrace corners, window sills, roof parapets, and the lower overlook bench.
+- **Irregular Wind-Drifted Fillets (`addSnowFillet`)**: Subdivided tapered snow strips hug terrace railings, wall bases, and overlook curbs with deterministic wave displacement along the inner edge so snow blends naturally into exposed concrete walking paths.
 - **Stair & Railing Caps**: Exterior staircase tread edges carry snow wedges (`0.07 m` thick) leaving the center walking lane clear, and horizontal/sloped metal pipe railings carry thin aligned snow strips.
 
 ## 2. Frosted Industrial Windows (`coldStorageMaterials.ts`)

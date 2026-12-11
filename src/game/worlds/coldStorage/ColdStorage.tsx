@@ -36,14 +36,14 @@ export function ColdStorage({
 
   return (
     <group>
-      <color attach="background" args={['#1d2b44']} />
-      <fogExp2 attach="fog" args={['#3a4b68', 0.0052]} />
+      <color attach="background" args={['#243554']} />
+      <fogExp2 attach="fog" args={['#465b7e', 0.0044]} />
 
-      <hemisphereLight args={['#6282b2', '#263042', 0.95]} />
+      <hemisphereLight args={['#85aadc', '#42526d', 1.38]} />
       <directionalLight
         position={[26, 32, 44]}
-        color="#acc4e8"
-        intensity={0.95}
+        color="#cce0fa"
+        intensity={1.22}
         castShadow={shadows}
         shadow-mapSize={[512, 512]}
         shadow-camera-near={4}
@@ -54,20 +54,23 @@ export function ColdStorage({
         shadow-camera-bottom={-22}
         shadow-bias={-0.0005}
       />
+      <directionalLight position={[48, 16, 62]} color="#e2b0ae" intensity={0.44} />
+      <directionalLight position={[-38, 24, -22]} color="#7e9ecc" intensity={0.55} />
 
       {/* Warm archive interior & practical caged lamps contrasting the freezing blue-hour valley */}
-      <pointLight position={[-3.6, 5.4, -2.8]} color="#ffba6b" intensity={2.7} distance={11} decay={1.6} />
-      <pointLight position={[-9.2, 5.4, -3.4]} color="#ffad54" intensity={1.9} distance={9} decay={1.6} />
+      <pointLight position={[-3.6, 5.4, -2.8]} color="#ffba6b" intensity={3.6} distance={12.5} decay={1.55} />
+      <pointLight position={[-9.2, 5.4, -3.4]} color="#ffad54" intensity={2.7} distance={10.5} decay={1.55} />
       <pointLight
         position={[-13.6, 5.3, -1.3]}
         color="#ffba6b"
-        intensity={restored ? 2.5 : 1.35}
-        distance={8.5}
-        decay={1.6}
+        intensity={restored ? 2.8 : 1.55}
+        distance={9}
+        decay={1.55}
       />
-      <pointLight position={[-3.2, 5.15, 0.7]} color="#ffae57" intensity={1.45} distance={7.5} decay={1.7} />
-      <pointLight position={[8.4, 5.35, -3.5]} color="#90c4f8" intensity={1.45} distance={10} decay={1.6} />
-      <pointLight position={[4.5, 1.25, 14.2]} color="#ffae57" intensity={1.25} distance={7} decay={1.7} />
+      <pointLight position={[-3.2, 5.15, 0.7]} color="#ffae57" intensity={1.85} distance={8.5} decay={1.65} />
+      <pointLight position={[5.2, 4.75, 4.2]} color="#ffbe70" intensity={1.25} distance={7.5} decay={1.65} />
+      <pointLight position={[8.4, 5.35, -3.5]} color="#90c4f8" intensity={1.65} distance={10} decay={1.6} />
+      <pointLight position={[4.5, 1.35, 13.8]} color="#ffae57" intensity={1.65} distance={8} decay={1.65} />
 
       <BlueHourSky />
       <MountainTerrain quality={quality} />

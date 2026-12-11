@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, SphereGeometry,
+  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry,
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import {
@@ -202,24 +202,61 @@ function addArchiveShelf(
   }
 }
 
-function addSnowDrift(snow: Collector, x: number, y: number, z: number, sx: number, sy: number, sz: number, segs: number) {
-  const g = new SphereGeometry(1, segs, Math.max(4, Math.floor(segs / 2)))
-  g.scale(sx, sy, sz)
-  g.translate(x, y, z)
-  const pos = g.attributes.position
+function addSnowFillet(
+  snow: Collector,
+  x0: number,
+  y: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  inwardX: number,
+  inwardZ: number,
+  width: number,
+  height: number,
+  segs: number,
+) {
+  const dx = x1 - x0
+  const dz = z1 - z0
+  const len = Math.hypot(dx, dz)
+  const yaw = Math.atan2(dx, dz)
+  const g = new BoxGeometry(width, height, len, 3, 2, segs)
+  const pos = g.attributes.position as BufferAttribute
   const cols = new Float32Array(pos.count * 3)
-  const low = new Color('#9ab0cc')
-  const high = new Color('#e4edf7')
+  const low = new Color('#9cb4d2')
+  const high = new Color('#e5eef8')
   const tmp = new Color()
+
   for (let i = 0; i < pos.count; i++) {
-    const py = pos.getY(i)
-    const t = Math.max(0, Math.min(1, (py - (y - sy * 0.2)) / Math.max(0.05, sy * 1.1)))
-    tmp.copy(low).lerp(high, t)
+    let lx = pos.getX(i)
+    let ly = pos.getY(i)
+    const lz = pos.getZ(i)
+    const tAlong = (lz / len) + 0.5
+    const tWidth = (lx / width) + 0.5
+    const wave =
+      Math.sin(tAlong * 11.3 + x0 * 0.7 + z0 * 0.9) * 0.28 +
+      Math.cos(tAlong * 23.1 - z1 * 0.5) * 0.14
+    const endTaper = Math.sin(Math.min(1, Math.max(0, tAlong)) * Math.PI)
+    const edgeFactor = Math.max(0, Math.min(1, endTaper * (0.72 + wave)))
+    // Taper inward side smoothly down to concrete slab height
+    const sideDir = inwardX !== 0 ? Math.sign(inwardX) * Math.sign(Math.cos(yaw)) : Math.sign(inwardZ)
+    const isInward = sideDir >= 0 ? tWidth > 0.5 : tWidth < 0.5
+    if (isInward) {
+      lx *= 0.35 + 0.65 * edgeFactor
+      if (ly > 0) ly *= 0.12
+    } else if (ly > 0) {
+      ly *= 0.65 + 0.45 * edgeFactor
+    }
+    pos.setXYZ(i, lx, ly, lz)
+    const shadeT = Math.max(0, Math.min(1, (ly / Math.max(0.02, height) + 0.5)))
+    tmp.copy(low).lerp(high, shadeT)
     cols[i * 3] = tmp.r
     cols[i * 3 + 1] = tmp.g
     cols[i * 3 + 2] = tmp.b
   }
   g.setAttribute('color', new BufferAttribute(cols, 3))
+  g.rotateY(yaw)
+  g.translate((x0 + x1) / 2 + inwardX * width * 0.45, y + height * 0.32, (z0 + z1) / 2 + inwardZ * width * 0.45)
+  g.computeVertexNormals()
   snow.list.push(g)
 }
 
@@ -383,16 +420,16 @@ export function buildColdStorageFacility(detailed: boolean): FacilityBatches {
   timber.box([5.9, LOWER_Y + 0.78, 16.25], [2.15, 0.28, 0.07], '#7a5c42')
   snow.box([5.9, LOWER_Y + 0.94, 16.25], [1.85, 0.035, 0.08], '#dce6f2')
 
-  // 8. Accumulated Snow Drifts along Terrace Walls, Corners, Roof Eaves & Overlook
-  const driftSegs = detailed ? 8 : 6
-  addSnowDrift(snow, -10.5, UPPER_Y + 0.02, 3.6, 1.4, 0.14, 0.9, driftSegs)
-  addSnowDrift(snow, -6.5, UPPER_Y + 0.02, 3.85, 1.9, 0.11, 0.65, driftSegs)
-  addSnowDrift(snow, 1.8, UPPER_Y + 0.02, 3.85, 1.7, 0.12, 0.65, driftSegs)
-  addSnowDrift(snow, 6.2, UPPER_Y + 0.02, 1.2, 0.9, 0.14, 1.6, driftSegs)
-  addSnowDrift(snow, -9.8, UPPER_Y + 0.03, 0.15, 1.2, 0.1, 0.45, driftSegs)
-  addSnowDrift(snow, 4.2, LOWER_Y + 0.03, 17.0, 1.4, 0.13, 0.85, driftSegs)
-  addSnowDrift(snow, 7.8, LOWER_Y + 0.03, 16.9, 1.1, 0.11, 0.75, driftSegs)
-  addSnowDrift(snow, 20.1, LOWER_Y + 0.03, 11.4, 0.9, 0.16, 0.8, driftSegs)
+  // 8. Irregular Wind-Drifted Snow Fillets along Railings, Walls, Roof Eaves & Overlook Curbs (keeping center paths exposed)
+  const segs = detailed ? 18 : 10
+  addSnowFillet(snow, -11.0, UPPER_Y, 4.15, 4.1, 4.15, 0, -1, 0.72, 0.14, segs)
+  addSnowFillet(snow, -11.0, UPPER_Y, 1.45, -11.0, 4.15, 1, 0, 0.68, 0.14, Math.max(6, Math.floor(segs / 2)))
+  addSnowFillet(snow, 6.65, UPPER_Y, 0.0, 6.65, 4.15, -1, 0, 0.52, 0.12, Math.max(6, Math.floor(segs / 2)))
+  addSnowFillet(snow, -10.8, UPPER_Y, -0.05, -4.2, -0.05, 0, 1, 0.45, 0.09, Math.max(8, Math.floor(segs / 2)))
+  addSnowFillet(snow, -2.2, UPPER_Y, -0.05, 3.9, -0.05, 0, 1, 0.42, 0.09, Math.max(8, Math.floor(segs / 2)))
+  addSnowFillet(snow, 3.35, LOWER_Y, 17.45, 8.45, 17.45, 0, -1, 0.75, 0.14, Math.max(8, Math.floor(segs / 2)))
+  addSnowFillet(snow, 3.35, LOWER_Y, 14.35, 3.35, 17.45, 1, 0, 0.55, 0.12, Math.max(6, Math.floor(segs / 2)))
+  addSnowFillet(snow, 8.6, LOWER_Y, 14.35, 20.3, 14.35, 0, -1, 0.48, 0.11, segs)
   // Roof edge snow caps
   snow.box([-2.2, 6.95, 3.0], [18.4, 0.09, 0.42], '#dce6f2')
   snow.box([-2.2, 6.95, -6.7], [18.4, 0.09, 0.55], '#dce6f2')
