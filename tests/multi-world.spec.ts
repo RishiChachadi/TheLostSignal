@@ -204,9 +204,7 @@ test('connects Receiver to Memory Tide M09 with full route, boat ripples, gather
   await aimAt(page, 0, 2.75, 22.15)
   await forwardUntil(page, ({ z }) => z >= 20.4)
   await aimAt(page, 0, 2.75, 22.15)
-  await expect(page.locator('.prompt')).toHaveText('ECold Storage Threshold')
-  await page.keyboard.press('KeyE')
-  await expect(page.getByRole('status')).toContainText('opens in the next chapter')
+  await expect(page.locator('.prompt')).toHaveText('EEnter Cold Storage')
 
   // Test Photography Mode in open courtyard & unobstructed Space jump afterward.
   await aim(page, 0)
@@ -262,7 +260,7 @@ test('connects Receiver to Memory Tide M09 with full route, boat ripples, gather
   }
   await page.getByRole('button', { name: 'Back' }).click()
   await page.getByRole('button', { name: 'Resume' }).click()
-  expect((await readResourceState(page)).world).toBe('receiver')
+  await expect(page.getByTestId('diagnostics')).toHaveAttribute('data-world', 'receiver')
   expect(errors).toEqual([])
 })
 
@@ -630,10 +628,14 @@ test('validates central pavilion staircase ascent/descent, 2F guardrails, unders
     await holdStickForward(({ z }) => z >= 3.0)
     await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(2.42, 1)
 
-    // Step under 2F South deck lip (Z in [2.38..2.55], footprint maxZ >= 2.60) & test touch jump clamps cleanly at 3.28 underside (eye <= 3.18)
+    // Step under 2F South deck lip (Z >= 2.40, footprint maxZ >= 2.67 > 2.60) & test touch jump clamps cleanly at 3.28 underside (eye <= 3.18)
     await touchAim(0)
-    await holdStickForward(({ z }) => z <= 2.75)
-    await alignRange('z', 2.38, 2.55)
+    await holdStickForward(({ z }) => z <= 2.72)
+    if ((await readPose(page)).z < 2.4) {
+      await touchAim(Math.PI)
+      await holdStickForward(({ z }) => z >= 2.4)
+    }
+    await expect.poll(async () => (await readPose(page)).z).toBeGreaterThanOrEqual(2.38)
     await page.getByRole('button', { name: 'Jump' }).dispatchEvent('pointerdown', { pointerId: 3, button: 0 })
     let maxEye = 0
     for (let i = 0; i < 8; i++) {
@@ -645,4 +647,127 @@ test('validates central pavilion staircase ascent/descent, 2F guardrails, unders
   } finally {
     await context.close()
   }
+})
+
+test('connects Memory Tide to Cold Storage M10 with restoration, 18-step stair traversal, seated overlook, photography, and 10-cycle stability', async ({ page }) => {
+  test.setTimeout(180_000)
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()) })
+
+  await installDragMode(page, 'low')
+  await page.addInitScript(([settingsKey, txKey, anomalyKey, progressKey]) => {
+    localStorage.setItem(settingsKey, JSON.stringify({ debug: true, quality: 'low' }))
+    if (!localStorage.getItem(txKey)) localStorage.setItem(txKey, JSON.stringify(['001']))
+    if (!localStorage.getItem(anomalyKey)) localStorage.setItem(anomalyKey, JSON.stringify({ 'anomaly-001': 'resolved' }))
+    if (!localStorage.getItem(progressKey)) {
+      localStorage.setItem(progressKey, JSON.stringify({
+        version: 1,
+        currentWorldId: 'memory-tide',
+        currentSpawnId: 'departure-return',
+        unlockedWorlds: ['receiver', 'memory-tide'],
+        worldDiscoveries: { 'memory-tide': ['boat-released', 'memory-courtyard-fragment'] },
+        returnSpawns: { receiver: 'passage-return' },
+      }))
+    }
+  }, [SETTINGS_KEY, TRANSMISSION_KEY, ANOMALY_KEY, PROGRESS_KEY])
+
+  await page.goto('/')
+  await enterWithDrag(page)
+  await expect(page.getByTestId('diagnostics')).toHaveAttribute('data-world', 'memory-tide')
+
+  // Walk South through Cold Storage Threshold (z >= 21.45)
+  await aimAt(page, 0, 2.75, 22.15)
+  await page.keyboard.down('KeyW')
+  try {
+    await page.locator('[data-testid="diagnostics"][data-world="cold-storage"]').waitFor({ state: 'visible', timeout: 10_000 })
+  } finally {
+    await page.keyboard.up('KeyW')
+  }
+  await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(4.94, 1)
+
+  // Restoration Workstation interaction in Room 02
+  await aimAt(page, -13.7, 4.2, -2.6)
+  await forwardUntil(page, ({ x }) => x >= -15.0)
+  await aimAt(page, -13.7, 4.2, -2.7)
+  await expect(page.locator('.prompt')).toContainText('Restore Frozen Records')
+  await page.keyboard.press('KeyE')
+  await expect(page.getByRole('status')).toContainText('frost-rimmed reel')
+
+  // Walk onto Terrace -> South Rail boundary check -> East onto 18-step Exterior Staircase -> Lower Overlook
+  await aimAt(page, -10.8, 4.8, 0.7)
+  await forwardUntil(page, ({ x }) => x >= -10.6)
+  await aimAt(page, -6.0, 4.8, 3.6)
+  await forwardUntil(page, ({ x }) => x >= -6.2)
+  await aimAt(page, 5.4, 4.8, 2.4)
+  await forwardUntil(page, ({ x }) => x >= 5.1)
+  await aimAt(page, 5.4, 1.5, 11.2)
+  await forwardUntil(page, ({ z }) => z >= 13.5)
+  await expect.poll(async () => (await readPose(page)).y).toBeCloseTo(1.7, 1)
+
+  // Sit on Observation Bench -> verify seated overlook HUD & Stand up via KeyE
+  await aimAt(page, 5.9, 1.4, 15.2)
+  await forwardUntil(page, ({ z }) => z >= 15.0)
+  await aimAt(page, 5.9, 0.7, 16.5)
+  await expect(page.locator('.prompt')).toContainText('Sit on Observation Bench')
+  await page.keyboard.press('KeyE')
+  await expect(page.getByRole('region', { name: 'Observation bench' })).toBeVisible()
+  await page.keyboard.press('KeyE')
+  await expect(page.getByRole('region', { name: 'Observation bench' })).toHaveCount(0)
+
+  // Take local photograph in Cold Storage
+  await page.keyboard.press('KeyP')
+  await expect(page.getByRole('region', { name: 'Photography mode' })).toBeVisible()
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Capture photo' }).click(),
+  ])
+  expect(download.suggestedFilename()).toMatch(/^the-lost-signal-cold-storage-/)
+  await page.keyboard.press('KeyP')
+
+  // Reload and verify Cold Storage progress & discoveries persist
+  await page.reload()
+  await enterWithDrag(page)
+  await expect(page.getByTestId('diagnostics')).toHaveAttribute('data-world', 'cold-storage')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Read the archive' }).click()
+  await expect(page.locator('.archive')).toContainText('World 02 · Cold Storage')
+  await expect(page.locator('.archive')).toContainText('Restoration bench active')
+  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('button', { name: 'Resume' }).click()
+
+  // 10 repeated Memory Tide <-> Cold Storage transition cycles via walkZone / Inspect
+  const samples: { world: string; geometries: number; textures: number }[] = []
+  const readCounts = async () => page.evaluate(() => {
+    const el = document.querySelector('[data-testid="diagnostics"]')
+    return {
+      world: el?.getAttribute('data-world') ?? '',
+      geometries: Number(el?.getAttribute('data-geometries') ?? 0),
+      textures: Number(el?.getAttribute('data-textures') ?? 0),
+    }
+  })
+
+  // Move to Return to Memory Tide portal at X = -20.1, Z = -1.1 via Reset Position -> arrival
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Reset Position' }).click()
+  await page.getByRole('button', { name: 'Resume' }).click()
+
+  for (let cycle = 0; cycle < 10; cycle++) {
+    await aimAt(page, -20.6, 4.4, -1.1)
+    await page.keyboard.press('KeyE')
+    await page.locator('[data-testid="diagnostics"][data-world="memory-tide"]').waitFor({ state: 'visible', timeout: 10_000 })
+    samples.push(await readCounts())
+
+    await aimAt(page, 0, 2.75, 22.15)
+    await forwardUntil(page, ({ z }) => z >= 20.0)
+    await page.keyboard.press('KeyE')
+    await page.locator('[data-testid="diagnostics"][data-world="cold-storage"]').waitFor({ state: 'visible', timeout: 10_000 })
+    samples.push(await readCounts())
+  }
+
+  const csSamples = samples.filter((s) => s.world === 'cold-storage')
+  const mtSamples = samples.filter((s) => s.world === 'memory-tide')
+  expect(csSamples.at(-1)!.geometries).toBeLessThanOrEqual(csSamples[0].geometries + 2)
+  expect(mtSamples.at(-1)!.geometries).toBeLessThanOrEqual(mtSamples[0].geometries + 2)
+  expect(errors).toEqual([])
 })

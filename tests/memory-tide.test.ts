@@ -113,7 +113,9 @@ describe('Memory Tide (M09)', () => {
       ...baseState,
       worldDiscoveries: ['boat-released', 'memory-courtyard-fragment'],
     })
-    expect(bothFound.find((item) => item.id === 'portal-cold-storage')?.message).toContain('opens in the next chapter')
+    const coldStorageGate = bothFound.find((item) => item.id === 'portal-cold-storage')
+    expect(coldStorageGate?.message).toContain('frozen mountain air')
+    expect(coldStorageGate?.connection?.targetWorldId).toBe('cold-storage')
 
     // Legacy M08 save with `terrace` spawn and `stepwell-plinth` reads cleanly under M09
     const store = new Map<string, string>([

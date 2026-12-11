@@ -1,12 +1,14 @@
-export type StationCue = 'step' | 'splash' | 'paper' | 'shuffle' | 'ocean' | 'memory'
+export type StationCue = 'step' | 'splash' | 'snow-step' | 'paper' | 'shuffle' | 'ocean' | 'memory' | 'restoration'
 
 const cues = {
   step: { duration: 0.18, frequency: 145, level: 0.43, pulses: [0], attack: 0.012 },
   splash: { duration: 0.24, frequency: 420, level: 0.48, pulses: [0, 0.06], attack: 0.015 },
+  'snow-step': { duration: 0.22, frequency: 740, level: 0.34, pulses: [0], attack: 0.026 },
   paper: { duration: 0.28, frequency: 820, level: 0.33, pulses: [0, 0.11], attack: 0.026 },
   shuffle: { duration: 0.44, frequency: 1180, level: 0.46, pulses: [0, 0.08, 0.14, 0.21, 0.32], attack: 0.014 },
   ocean: { duration: 2.7, frequency: 280, level: 0.55, pulses: [0], attack: 0.85 },
   memory: { duration: 2.8, frequency: 520, level: 0.35, pulses: [0], attack: 0.55 },
+  restoration: { duration: 3.1, frequency: 392, level: 0.34, pulses: [0], attack: 0.65 },
 } satisfies Record<StationCue, { duration: number; frequency: number; level: number; pulses: number[]; attack: number }>
 
 /** One bounded graph for the station, passage and physical artifacts. */
@@ -102,20 +104,20 @@ export function createStationAudio(context: AudioContext) {
     },
     play(cue: StationCue) {
       if (closed || context.state !== 'running') return
-      const movementCue = cue === 'step' || cue === 'splash'
-      if (cue !== 'memory' && (inspecting ? movementCue : !movementCue)) return
+      const movementCue = cue === 'step' || cue === 'splash' || cue === 'snow-step'
+      if (cue !== 'memory' && cue !== 'restoration' && (inspecting ? movementCue : !movementCue)) return
       stopCue(true)
-      if (cue === 'memory') {
+      if (cue === 'memory' || cue === 'restoration') {
         // Gentle warm psychedelic/plucked pentatonic chord texture (original synthesis, bounded release)
         const t = context.currentTime
         const env = context.createGain()
         const filter = context.createBiquadFilter()
         filter.type = 'lowpass'
-        filter.frequency.value = 1150
+        filter.frequency.value = cue === 'restoration' ? 920 : 1150
         env.gain.setValueAtTime(0.0001, t)
         env.gain.linearRampToValueAtTime(0.24, t + 0.35)
         env.gain.exponentialRampToValueAtTime(0.0001, t + 2.9)
-        const freqs = [220, 329.63, 440]
+        const freqs = cue === 'restoration' ? [196, 293.66, 392] : [220, 329.63, 440]
         const oscs = freqs.map((freq) => {
           const osc = context.createOscillator()
           osc.type = 'triangle'

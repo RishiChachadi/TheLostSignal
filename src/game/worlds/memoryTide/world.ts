@@ -12,6 +12,7 @@ import {
 import { courtyardSurfaces } from './memoryTideMaterials'
 
 const returnConnection = worldMetadataRegistry['memory-tide'].connections[0]
+const coldStorageConnection = worldMetadataRegistry['memory-tide'].connections[1]
 
 const basePortal: WorldInspectable = {
   id: 'portal-receiver',
@@ -55,9 +56,10 @@ const departureLocked: WorldInspectable = {
 
 const departureReady: WorldInspectable = {
   id: 'portal-cold-storage',
-  name: 'Cold Storage Threshold',
-  message: 'Colder air waits beyond Memory Tide. The path to Cold Storage opens in the next chapter.',
+  name: coldStorageConnection.label,
+  message: coldStorageConnection.transitionMessage,
   bounds: boxBounds(departureGateBox),
+  connection: coldStorageConnection,
 }
 
 const pavilionOverlook: WorldInspectable = {

@@ -14,7 +14,7 @@ import type { Quality } from '../state/settings'
 import type { Instrument } from '../../ui/useInstrument'
 import { BASIN_BOUNDS, WATER_Y } from '../worlds/memoryTide/layout'
 import { resolveWorldSpawn } from '../worlds/registry'
-import type { WorldDefinition, WorldId, WorldInspectable } from '../worlds/types'
+import type { WorldDefinition, WorldId, WorldInspectable, SeatView } from '../worlds/types'
 
 export interface Diagnostics {
   worldId: WorldId
@@ -41,6 +41,7 @@ interface ViewProps {
   preview: boolean
   playing: boolean
   operating: boolean
+  seatedView: SeatView | null
   debug: boolean
   resetVersion: number
   hasTriggerTransmission: boolean
@@ -58,7 +59,7 @@ interface ViewProps {
 }
 
 function PlayerView({
-  activeWorld, player, playerMotion, input, preview, playing, operating, debug, resetVersion,
+  activeWorld, player, playerMotion, input, preview, playing, operating, seatedView, debug, resetVersion,
   hasTriggerTransmission, anomalyState, doorOpen, worldDiscoveries, poseRef, onAnomalyState, onGuidanceAvailable,
   onAmbientMix, onFootstep, onTarget, onInspect, onDebug,
 }: ViewProps) {
@@ -138,6 +139,15 @@ function PlayerView({
       }
       return
     }
+    if (seatedView) {
+      focus.eye.set(...seatedView.position)
+      previewLook.set(...seatedView.target)
+      focus.rotation.setFromRotationMatrix(focus.basis.lookAt(focus.eye, previewLook, camera.up))
+      const blend = reducedMotion.matches ? 1 : 1 - Math.exp(-Math.min(delta, 0.08) * 6)
+      camera.position.lerp(focus.eye, blend)
+      camera.quaternion.slerp(focus.rotation, blend)
+      return
+    }
     if (!playing) return
 
     const runtimeState = { doorOpen, anomalyState, worldDiscoveries }
@@ -161,7 +171,7 @@ function PlayerView({
     poseRef.z = player.z
 
     const inBasinWater =
-      !isReceiver &&
+      activeWorld.metadata.id === 'memory-tide' &&
       playerMotion.y < WATER_Y - 0.02 &&
       player.x >= BASIN_BOUNDS.minX && player.x <= BASIN_BOUNDS.maxX &&
       player.z >= BASIN_BOUNDS.minZ && player.z <= BASIN_BOUNDS.maxZ

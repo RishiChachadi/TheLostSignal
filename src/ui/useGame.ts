@@ -19,7 +19,9 @@ import { defaults, loadSettings, renderScale, saveSettings } from '../game/state
 import {
   getWorldMetadata, loadWorldDefinition, resolveWorldSpawn, worldMetadataRegistry,
 } from '../game/worlds/registry'
-import type { WorldConnectionMeta, WorldDefinition, WorldId, WorldInspectable } from '../game/worlds/types'
+import type {
+  SeatView, WorldConnectionMeta, WorldDefinition, WorldId, WorldInspectable,
+} from '../game/worlds/types'
 
 function readDisplay() {
   return {
@@ -103,6 +105,8 @@ export function useGame() {
   const captureRef = useRef<(() => Promise<boolean>) | null>(null)
   const [photoMode, setPhotoMode] = useState(false)
   const photoModeRef = useRef(false)
+  const [seatedView, setSeatedView] = useState<SeatView | null>(null)
+  const seatedViewRef = useRef<SeatView | null>(null)
   const [photoStatus, setPhotoStatus] = useState<string | null>(null)
   const photoStatusTimer = useRef<number | undefined>(undefined)
 
@@ -149,6 +153,8 @@ export function useGame() {
   const clearFeedback = useCallback(() => {
     setTarget(null)
     setNotice(null)
+    seatedViewRef.current = null
+    setSeatedView(null)
     window.clearTimeout(noticeTimer.current)
   }, [])
 
@@ -301,12 +307,26 @@ export function useGame() {
     const keyDown = (event: KeyboardEvent) => {
       const current = sessionRef.current.phase
       if (event.code === 'Escape') {
+        if (seatedViewRef.current) {
+          event.preventDefault()
+          seatedViewRef.current = null
+          setSeatedView(null)
+          clearInput(input)
+          return
+        }
         if (current === 'playing' || current === 'instrument' || current === 'artifact' || current === 'transitioning') {
           pause()
         }
         if (current === 'settings' || current === 'archive') dispatch('back')
       }
       if (current !== 'playing') return
+      if (seatedViewRef.current && event.code === 'KeyE' && !event.repeat && !photoModeRef.current) {
+        event.preventDefault()
+        seatedViewRef.current = null
+        setSeatedView(null)
+        clearInput(input)
+        return
+      }
       if (event.code === 'KeyP' && !event.repeat) {
         event.preventDefault()
         if (photoModeRef.current) exitPhotoMode()
@@ -523,9 +543,36 @@ export function useGame() {
     if (anomalyStateRef.current === 'transformed') handleAnomalyState('discovered')
   }, [handleAnomalyState])
 
+  const exitSeatedView = useCallback(() => {
+    seatedViewRef.current = null
+    setSeatedView(null)
+    clearInput(input)
+    canvas.current?.focus({ preventScroll: true })
+  }, [input])
+
   const onInspect = useCallback((item: WorldInspectable, recoveredIds: readonly string[] = []) => {
     if (item.connection && sessionRef.current.phase === 'playing') {
       void beginWorldTransition(item.connection)
+      return
+    }
+    if (item.seat && sessionRef.current.phase === 'playing') {
+      const worldId = activeWorldRef.current?.metadata.id ?? 'cold-storage'
+      if (item.discoveryId) {
+        let storage: Storage | null = null
+        try { storage = window.localStorage } catch { /* Optional */ }
+        const alreadyFound = worldProgressRef.current.worldDiscoveries[worldId]?.includes(item.discoveryId)
+        const next = discoverWorldEntry(storage, worldProgressRef.current, worldId, item.discoveryId)
+        worldProgressRef.current = next
+        setWorldProgress(next)
+        if (!alreadyFound && item.cue) stationAudio.play(item.cue)
+      }
+      clearInput(input)
+      setTarget(null)
+      setNotice(item)
+      window.clearTimeout(noticeTimer.current)
+      noticeTimer.current = window.setTimeout(() => setNotice(null), 4600)
+      seatedViewRef.current = item.seat
+      setSeatedView(item.seat)
       return
     }
     if (item.discoveryId && sessionRef.current.phase === 'playing') {
@@ -641,6 +688,7 @@ export function useGame() {
     player, playerMotion, input, pause, activate, reset, resetProgress, onInspect, onReady, onFailure,
     settings, setSettings, canvas, captureRef, ready, failed, hidden, lockError, mode, touch: display.touch,
     photoMode, photoStatus, enterPhotoMode, exitPhotoMode, openPhotography, takePhoto,
+    seatedView, exitSeatedView,
     transitionStatus, veilTone, transitionError, retryFailedTransition, cancelFailedTransition,
     resetVersion, notice, target, setTarget, debug, setDebug,
     anomalyState, doorOpen, lampFluctuateId, guidanceAvailable,

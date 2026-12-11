@@ -109,6 +109,16 @@ const memoryTideMetadata: WorldMetadata = {
       walkZone: [[0, 2.75, -22.25], [2.4, 2.6, 1.1]],
       atmosphereTone: 'cool-descent',
     },
+    {
+      id: 'memory-tide-to-cold-storage',
+      targetWorldId: 'cold-storage',
+      targetSpawnId: 'arrival',
+      returnSpawnId: 'departure-return',
+      label: 'Enter Cold Storage',
+      transitionMessage: 'Ascending into thin, frozen mountain air…',
+      walkZone: [[0, 2.75, 21.95], [2.4, 2.6, 1.0]],
+      atmosphereTone: 'cool-descent',
+    },
   ],
   movement: DEFAULT_MOVEMENT_CONFIG,
   environment: {
@@ -127,15 +137,77 @@ const memoryTideMetadata: WorldMetadata = {
   load: async () => (await import('./memoryTide/world')).memoryTideWorld,
 }
 
+const coldStorageMetadata: WorldMetadata = {
+  id: 'cold-storage',
+  code: 'WORLD 02',
+  name: 'Cold Storage',
+  subtitle: 'Mountainside concrete archive and snow-bound overlook',
+  defaultSpawnId: 'arrival',
+  spawns: {
+    arrival: {
+      id: 'arrival',
+      x: -18.4,
+      y: 3.24,
+      z: -1.1,
+      yaw: -Math.PI / 2,
+      pitch: 0,
+    },
+    terrace: {
+      id: 'terrace',
+      x: -5.5,
+      y: 3.24,
+      z: 2.0,
+      yaw: -Math.PI / 2,
+      pitch: 0.02,
+    },
+    'departure-return': {
+      id: 'departure-return',
+      x: 21.8,
+      y: 0,
+      z: 12.7,
+      yaw: Math.PI / 2,
+      pitch: 0,
+    },
+  },
+  connections: [
+    {
+      id: 'cold-storage-to-memory-tide',
+      targetWorldId: 'memory-tide',
+      targetSpawnId: 'departure-return',
+      returnSpawnId: 'arrival',
+      label: 'Return to Memory Tide',
+      transitionMessage: 'Descending through frosted stone toward warm water…',
+      walkZone: [[-20.1, 4.3, -1.1], [1.1, 2.4, 2.2]],
+      atmosphereTone: 'warm-emergence',
+    },
+  ],
+  movement: DEFAULT_MOVEMENT_CONFIG,
+  environment: {
+    skyColor: '#1d2b44',
+    fogColor: '#3a4b68',
+    fogDensity: 0.0052,
+    near: 0.07,
+    far: 380,
+    fov: 58,
+  },
+  preview: {
+    position: [-10.0, 4.9, 2.2],
+    target: [5.5, 3.8, 12.0],
+    fov: 58,
+  },
+  load: async () => (await import('./coldStorage/world')).coldStorageWorld,
+}
+
 export const worldMetadataRegistry: Readonly<Record<WorldId, WorldMetadata>> = {
   receiver: receiverMetadata,
   'memory-tide': memoryTideMetadata,
+  'cold-storage': coldStorageMetadata,
 }
 
-export const worldList: readonly WorldMetadata[] = [receiverMetadata, memoryTideMetadata]
+export const worldList: readonly WorldMetadata[] = [receiverMetadata, memoryTideMetadata, coldStorageMetadata]
 
 export function isWorldId(id: string): id is WorldId {
-  return id === 'receiver' || id === 'memory-tide'
+  return id === 'receiver' || id === 'memory-tide' || id === 'cold-storage'
 }
 
 export function getWorldMetadata(id: string): WorldMetadata | null {

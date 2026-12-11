@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest'
+import { createPlayerMotion, resetPlayer, resetPlayerMotion, stepPlayer, type Player } from '../src/game/core/player'
+import { clearWorldProgress, discoverWorldEntry, readWorldProgress, recordWorldTransition, unlockWorld } from '../src/game/state/progress'
+import { buildColdStorageFacility } from '../src/game/worlds/coldStorage/buildFacility'
+import { coldStorageWorld } from '../src/game/worlds/coldStorage/world'
+import { DEFAULT_MOVEMENT_CONFIG, validateWorldRegistry, worldMetadataRegistry } from '../src/game/worlds/registry'
+
+function makeMemoryStorage() {
+  const map = new Map<string, string>()
+  return {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => { map.set(key, value) },
+    removeItem: (key: string) => { map.delete(key) },
+  }
+}
+
+describe('Cold Storage (M10)', () => {
+  it('registers World 02 cleanly with valid bidirectional connections to Memory Tide', () => {
+    expect(validateWorldRegistry(worldMetadataRegistry)).toEqual([])
+    const meta = worldMetadataRegistry['cold-storage']
+    expect(meta.code).toBe('WORLD 02')
+    expect(meta.connections[0].targetWorldId).toBe('memory-tide')
+    expect(worldMetadataRegistry['memory-tide'].connections[1].targetWorldId).toBe('cold-storage')
+  })
+
+  it('builds finite, bounded Cold Storage facility batches for both low and detailed presets', () => {
+    for (const detailed of [false, true]) {
+      const batches = buildColdStorageFacility(detailed)
+      let totalTris = 0
+      for (const geo of Object.values(batches)) {
+        if (!geo) continue
+        const pos = geo.getAttribute('position')
+        expect(pos.count).toBeGreaterThan(0)
+        for (let i = 0; i < pos.count; i++) {
+          expect(Number.isFinite(pos.getX(i))).toBe(true)
+          expect(Number.isFinite(pos.getY(i))).toBe(true)
+          expect(Number.isFinite(pos.getZ(i))).toBe(true)
+        }
+        totalTris += geo.index ? geo.index.count / 3 : pos.count / 3
+        geo.dispose()
+      }
+      expect(totalTris).toBeGreaterThan(1500)
+      expect(totalTris).toBeLessThan(25000)
+    }
+  })
+
+  it('traverses the 18-step exterior staircase smoothly up and down at both 60 Hz and 15 Hz', () => {
+    const collision = coldStorageWorld.getCollision({ doorOpen: true, anomalyState: 'resolved', worldDiscoveries: [] })
+    const fallback = coldStorageWorld.metadata.spawns.terrace
+    for (const dt of [1 / 60, 1 / 15]) {
+      const player: Player = { x: 5.4, y: 3.24, z: 3.5, yaw: Math.PI, pitch: 0 }
+      const motion = createPlayerMotion({ ...fallback, x: 5.4, y: 3.24, z: 3.5, yaw: Math.PI, pitch: 0 })
+      const steps = Math.round(4.5 / dt)
+      for (let i = 0; i < steps; i++) {
+        stepPlayer(player, motion, 0, 1, false, dt, collision, DEFAULT_MOVEMENT_CONFIG, fallback)
+      }
+      expect(player.z).toBeGreaterThan(11.1)
+      expect(motion.y).toBeCloseTo(0, 2)
+      expect(motion.grounded).toBe(true)
+
+      // Walk back up the stairs to EL +3.24 m without jumping
+      player.yaw = 0
+      for (let i = 0; i < steps; i++) {
+        stepPlayer(player, motion, 0, 1, false, dt, collision, DEFAULT_MOVEMENT_CONFIG, fallback)
+      }
+      expect(player.z).toBeLessThan(4.0)
+      expect(motion.y).toBeCloseTo(3.24, 2)
+      expect(motion.grounded).toBe(true)
+    }
+  })
+
+  it('enforces railings, cliff boundaries, ceiling clearances, and departure tunnel limits even when jumping', () => {
+    const collision = coldStorageWorld.getCollision({ doorOpen: true, anomalyState: 'resolved', worldDiscoveries: [] })
+    const fallback = coldStorageWorld.metadata.spawns.terrace
+
+    // 1. South terrace railing blocks walking or jumping off the cliff at Z = 4.2
+    const player: Player = { x: -2.0, y: 3.24, z: 3.4, yaw: Math.PI, pitch: 0 }
+    const motion = createPlayerMotion({ ...fallback, x: -2.0, y: 3.24, z: 3.4, yaw: Math.PI, pitch: 0 })
+    for (let i = 0; i < 90; i++) {
+      stepPlayer(player, motion, 0, 1, i % 25 === 0, 1 / 60, collision, DEFAULT_MOVEMENT_CONFIG, fallback)
+    }
+    expect(player.z).toBeLessThan(3.95)
+    expect(motion.y).toBeGreaterThanOrEqual(3.24)
+
+    // 2. Departure tunnel ceiling (bottomY = 2.95) clamps upward jump headroom (max foot Y <= 1.15)
+    const tunnelPlayer: Player = { x: 22.5, y: 0, z: 12.7, yaw: -Math.PI / 2, pitch: 0 }
+    const tunnelMotion = createPlayerMotion({ ...fallback, x: 22.5, y: 0, z: 12.7, yaw: -Math.PI / 2, pitch: 0 })
+    let maxY = 0
+    for (let i = 0; i < 40; i++) {
+      stepPlayer(tunnelPlayer, tunnelMotion, 0, 0, i === 0, 1 / 60, collision, DEFAULT_MOVEMENT_CONFIG, fallback)
+      maxY = Math.max(maxY, tunnelMotion.y)
+    }
+    expect(maxY).toBeLessThanOrEqual(1.16)
+
+    // 3. Out-of-bounds drop recovers cleanly back to safePose
+    tunnelMotion.y = -6.0
+    stepPlayer(tunnelPlayer, tunnelMotion, 0, 0, false, 1 / 60, collision, DEFAULT_MOVEMENT_CONFIG, fallback)
+    expect(tunnelMotion.y).toBeGreaterThanOrEqual(-0.1)
+  })
+
+  it('persists Cold Storage discoveries, gates The Anomaly threshold, and resets cleanly', () => {
+    const storage = makeMemoryStorage()
+    let progress = readWorldProgress(storage)
+    progress = unlockWorld(storage, progress, 'memory-tide')
+    progress = recordWorldTransition(storage, progress, 'cold-storage', 'arrival', 'memory-tide', 'departure-return')
+    progress = discoverWorldEntry(storage, progress, 'cold-storage', 'cold-restoration-bench')
+    progress = discoverWorldEntry(storage, progress, 'cold-storage', 'cold-mountain-overlook')
+
+    const reloaded = readWorldProgress(storage)
+    expect(reloaded.currentWorldId).toBe('cold-storage')
+    expect(reloaded.unlockedWorlds).toContain('cold-storage')
+    expect(reloaded.worldDiscoveries['cold-storage']).toEqual([
+      'cold-restoration-bench',
+      'cold-mountain-overlook',
+    ])
+
+    const inspectables = coldStorageWorld.getInspectables({
+      doorOpen: true,
+      anomalyState: 'resolved',
+      worldDiscoveries: reloaded.worldDiscoveries['cold-storage'],
+    })
+    expect(inspectables.find((i) => i.id === 'interact-restoration')?.name).toBe('Restoration Workstation')
+    expect(inspectables.find((i) => i.id === 'portal-anomaly')?.name).toBe('The Anomaly Threshold')
+    expect(inspectables.find((i) => i.id === 'interact-observation-bench')?.seat).toBeDefined()
+
+    clearWorldProgress(storage)
+    const afterReset = readWorldProgress(storage)
+    expect(afterReset.currentWorldId).toBe('receiver')
+    expect(afterReset.worldDiscoveries).toEqual({})
+
+    const p: Player = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }
+    const m = createPlayerMotion()
+    resetPlayer(p, coldStorageWorld.metadata.spawns.arrival)
+    resetPlayerMotion(m, coldStorageWorld.metadata.spawns.arrival)
+    expect(p.x).toBeCloseTo(-18.4, 2)
+    expect(m.y).toBeCloseTo(3.24, 2)
+  })
+})

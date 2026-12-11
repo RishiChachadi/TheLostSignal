@@ -21,8 +21,18 @@ const validMemoryTideDiscoveries = new Set([
   'stepwell-plinth',
 ])
 
+const validColdStorageDiscoveries = new Set([
+  'cold-restoration-bench',
+  'cold-tape-fragment',
+  'cold-guitar-fragment',
+  'cold-blueprint-fragment',
+  'cold-vault-records',
+  'cold-mountain-overlook',
+])
+
 const validWorldDiscoveries: Partial<Record<WorldId, ReadonlySet<string>>> = {
   'memory-tide': validMemoryTideDiscoveries,
+  'cold-storage': validColdStorageDiscoveries,
 }
 
 export function defaultWorldProgress(): WorldProgress {

@@ -1,12 +1,13 @@
 import type { ComponentType } from 'react'
 import type { Box3 } from 'three'
+import type { StationCue } from '../signal/canyonAudio'
 import type { AnomalyState } from '../anomalies/anomaly'
 import type { Inspectable } from '../interactions/inspect'
 import type { Quality } from '../state/settings'
 import type { Instrument } from '../../ui/useInstrument'
 import type { CeilingBounds, FloorBounds, ObstacleBounds } from '../core/collision'
 
-export type WorldId = 'receiver' | 'memory-tide'
+export type WorldId = 'receiver' | 'memory-tide' | 'cold-storage'
 
 export type VectorTuple = readonly [number, number, number]
 
@@ -81,10 +82,17 @@ export interface WorldSceneProps {
   onFocusControl?: (control: 'frequency' | 'gain') => void
 }
 
+export interface SeatView {
+  position: VectorTuple
+  target: VectorTuple
+  label: string
+}
+
 export interface WorldInspectable extends Inspectable {
   connection?: WorldConnectionMeta
   discoveryId?: string
-  cue?: 'memory'
+  cue?: StationCue
+  seat?: SeatView
 }
 
 export interface WorldMetadata {

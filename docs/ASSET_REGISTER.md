@@ -89,6 +89,17 @@ All World 01 assets are procedural and bundled locally with zero external downlo
 | Modular sandstone kit (`01`–`09`), contact shadows, thresholds & alcove props | [kit.ts](../src/game/worlds/memoryTide/kit.ts) · [buildCourtyard.ts](../src/game/worlds/memoryTide/buildCourtyard.ts) | Low `41.7k` tris / Medium & High `113.4k` tris across `14–16` draw calls | Sculpted *kumbha*-base & *madal*-bracket pillars (`44`), vase balusters (`LatheGeometry`), scalloped *kangura* parapet merlons, recessed concrete/frost thresholds, baked contact-shadow pads, `22` sedge tufts, teapot/unmatched *kulhads*/pebble cairn/notebook/lantern | Original project asset |
 | Origami Paper Boat | [PaperBoat.tsx](../src/game/worlds/memoryTide/PaperBoat.tsx) | Folded hull & triangular sail silhouette | Interactive launchable courtyard prop & wake ripple emitter | Original project asset |
 
+## M10 Cold Storage assets & terrain/snow modules
+
+World 02 reuses existing local CC0 concrete, paving, timber, and enamel WebP sets (`cast-*`, `paving-*`, `timber-*`, `enamel-*`) with zero extra texture downloads, pairing them with deterministic CPU-synthesized meshes and a `128 × 128` frost window alpha mask:
+
+| Asset / Kit | Origin | Resolution / Geometry | Payload / Use | Provenance |
+| --- | --- | --- | --- | --- |
+| Ridged Alpine Terrain & Valley Forest | [MountainTerrain.tsx](../src/game/worlds/coldStorage/MountainTerrain.tsx) | `2` vertex-colored terrain patches + `1` conifer `InstancedMesh` (`65`/`125`/`180`) + distant outpost/cable-car batch | Exposed slate rock, snow ledges, dusk rim shading, valley mist, distant research station | Original project asset |
+| Facility Architecture & Props | [buildFacility.ts](../src/game/worlds/coldStorage/buildFacility.ts) | Low `18,648` tris / Standard `32,712` tris / High `33,812` tris total scene | Concrete piers/walls, timber soffit, 6-pane frosted windows, pipe railings, 18-step cliff stair, restoration bench, reel-to-reel tape deck, acoustic guitar, work desk, frozen vault shelves, wooden overlook bench, snow drifts | Original project asset |
+| Frost Window Mask & Snow Particles | [coldStorageMaterials.ts](../src/game/worlds/coldStorage/coldStorageMaterials.ts) · [SnowSystem.tsx](../src/game/worlds/coldStorage/SnowSystem.tsx) | `128²` procedural `CanvasTexture` + `160`/`300`/`450` `THREE.Points` | Perimeter ice-crystal window frost and interior-masked falling snow | Original project asset |
+| Blue-Hour Twilight Sky | [BlueHourSky.tsx](../src/game/worlds/coldStorage/BlueHourSky.tsx) | Single `BackSide` `SphereGeometry` shader | Twilight zenith, lavender-pink horizon dusk, cirrus wisps, zenith stars | Original project asset |
+
 ## Receiver preview distribution
 
 Runtime visuals and sounds come from the local procedural and CC0 sources in this register. The build contains no concept reference images, entertainment artwork or recordings, or downloaded fonts. Keep the concept files in the source workspace while their original licensing is undocumented.

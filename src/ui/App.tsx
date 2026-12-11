@@ -20,7 +20,10 @@ export function App() {
   const inspecting = phase === 'artifact'
   const transitioning = phase === 'transitioning'
   const artifact = game.session.artifact
-  const footstep = useCallback((inWater: boolean) => game.playStationCue(inWater ? 'splash' : 'step'), [game.playStationCue])
+  const footstep = useCallback((inWater: boolean) => {
+    const inSnow = game.activeWorldMeta.id === 'cold-storage' && game.player.z > -0.2
+    game.playStationCue(inWater ? 'splash' : inSnow ? 'snow-step' : 'step')
+  }, [game.activeWorldMeta.id, game.playStationCue, game.player])
   const instrument = useInstrument(operating, game.enableStationFromRadio)
   const heading = useRef<HTMLHeadingElement>(null)
   const frequencySlider = useRef<HTMLInputElement>(null)
@@ -57,6 +60,9 @@ export function App() {
 
   const memoryTideUnlocked = game.worldProgress.unlockedWorlds.includes('memory-tide')
   const memoryTideDiscoveries = game.worldProgress.worldDiscoveries['memory-tide'] ?? []
+  const coldStorageUnlocked = game.worldProgress.unlockedWorlds.includes('cold-storage')
+  const coldStorageDiscoveries = game.worldProgress.worldDiscoveries['cold-storage'] ?? []
+  const activeDiscoveries = game.worldProgress.worldDiscoveries[game.activeWorldMeta.id] ?? []
   const worldLabel = `${game.activeWorldMeta.code} / ${game.activeWorldMeta.name.toUpperCase()}`
 
   return (
@@ -71,10 +77,10 @@ export function App() {
                 player={game.player} playerMotion={game.playerMotion} input={game.input}
                 dpr={game.dpr} quality={game.settings.quality}
                 preview={phase === 'entry' || (phase === 'archive' && game.session.archiveReturn === 'entry')}
-                playing={playing} operating={operating} instrument={instrument} onFocusControl={handleFocusControl}
+                playing={playing} operating={operating} seatedView={game.seatedView} instrument={instrument} onFocusControl={handleFocusControl}
                 hasTriggerTransmission={instrument.recovered}
                 anomalyState={game.anomalyState} doorOpen={game.doorOpen} lampFluctuateId={game.lampFluctuateId}
-                worldDiscoveries={memoryTideDiscoveries}
+                worldDiscoveries={activeDiscoveries}
                 onAnomalyState={game.onAnomalyState} onGuidanceAvailable={game.onGuidanceAvailable}
                 onAmbientMix={game.onAmbientMix} onFootstep={footstep}
                 hidden={game.hidden} debug={game.settings.debug} resetVersion={game.resetVersion}
@@ -104,7 +110,7 @@ export function App() {
       {playing && !game.failed && (
         <>
           {(game.mode === 'drag' || game.photoMode) && <DragLook player={game.player} sensitivity={game.settings.sensitivity} />}
-          {!game.photoMode && (
+          {!game.photoMode && !game.seatedView && (
             <>
               <div className="reticle" data-active={Boolean(game.target)} aria-hidden="true" />
               <div className="prompt" aria-live="polite">
@@ -121,7 +127,18 @@ export function App() {
               )}
             </>
           )}
-          {game.touch && (
+          {!game.photoMode && game.seatedView && (
+            <section className="photo-bar seat-bar" aria-label="Observation bench">
+              <div className="photo-meta">
+                <p className="signal">OVERLOOK · COLD STORAGE</p>
+                <p className="photo-status" role="status">{game.seatedView.label}</p>
+              </div>
+              <div className="photo-actions">
+                <button type="button" onClick={game.exitSeatedView}>Stand up</button>
+              </div>
+            </section>
+          )}
+          {game.touch && !game.seatedView && (
             <>
               <MoveStick input={game.input} />
               {!game.photoMode && (
@@ -249,7 +266,7 @@ export function App() {
                       <dt>World 01 · Memory Tide</dt>
                       <dd>
                         {memoryTideDiscoveries.includes('boat-released') && memoryTideDiscoveries.includes('memory-courtyard-fragment')
-                          ? 'Paper boat launched across the basin. Memory fragment logged in the east colonnade; colder air waits beyond the southern gate.'
+                          ? 'Paper boat launched across the basin. Memory fragment logged in the east colonnade; mountain ascent unlocked beyond the southern gate.'
                           : memoryTideDiscoveries.includes('boat-released')
                             ? 'Paper boat released onto the shallow basin. The sunlit east colonnade remains quiet across the water.'
                             : memoryTideDiscoveries.includes('memory-courtyard-fragment')
@@ -257,6 +274,16 @@ export function App() {
                               : memoryTideDiscoveries.includes('stepwell-plinth')
                                 ? 'Stepwell courtyard reached. Sandstone plinth logged beside still water.'
                                 : 'Flooded threshold open beyond the south bulkhead.'}
+                      </dd>
+                    </>
+                  )}
+                  {(coldStorageUnlocked || coldStorageDiscoveries.length > 0) && (
+                    <>
+                      <dt>World 02 · Cold Storage</dt>
+                      <dd>
+                        {coldStorageDiscoveries.includes('cold-restoration-bench')
+                          ? `Restoration bench active (${coldStorageDiscoveries.length} alpine archive note${coldStorageDiscoveries.length === 1 ? '' : 's'} logged).`
+                          : 'Mountainside archive reached above the twilight valley.'}
                       </dd>
                     </>
                   )}

@@ -12,7 +12,8 @@ Milestone 08 implements the incremental multi-world engine around the frozen Wor
   - `progress.ts`: Versioned multi-world save & M07A.5 migration (`lost-signal:world-progress:v1`).
 - **World Implementations**:
   - **World 00 (`src/game/worlds/receiver/world.ts`)**: Frozen Receiver geometry, shaders, DSP, local radio audio, personal artifacts, staircase anomaly, full-height jump-safe obstacles, and `portal-memory-tide` threshold unlocked once the south bulkhead opens.
-  - **World 01 (`src/game/worlds/memoryTide/world.ts`)**: Completed 40 × 48 m Indian stepwell courtyard (*Memory Tide*) combining a 9-module carved sandstone kit, seamless local PBR stone sets, `WATER_Y = 0.12 m` planar-reflective water (`WaterBasin.tsx`), walkable 1F/2F central pavilion (`3.60 m`), north return portal (`portal-receiver`), interactive `PaperBoat.tsx` (`boat-released`), East gathering alcove (`memory-courtyard-fragment`), `Cold Storage Threshold` exit preview, optional `0.40 m` side plinths, and dusk gradient dome (`SkyDome.tsx`).
+  - **World 01 (`src/game/worlds/memoryTide/world.ts`)**: Completed 40 × 48 m Indian stepwell courtyard (*Memory Tide*) combining a 9-module carved sandstone kit, seamless local PBR stone sets, `WATER_Y = 0.12 m` planar-reflective water (`WaterBasin.tsx`), walkable 1F/2F central pavilion (`3.60 m`), north return portal (`portal-receiver`), interactive `PaperBoat.tsx` (`boat-released`), East gathering alcove (`memory-courtyard-fragment`), `Enter Cold Storage` threshold, optional `0.40 m` side plinths, and dusk gradient dome (`SkyDome.tsx`).
+  - **World 02 (`src/game/worlds/coldStorage/world.ts`)**: Completed alpine mountainside archive (*Cold Storage*) with deterministic ridged-FBM mountain terrain (`MountainTerrain.tsx`), blue-hour twilight sky (`BlueHourSky.tsx`), interior-masked falling snow & terrace drifts (`SnowSystem.tsx`), frost-bordered 6-pane windows (`coldStorageMaterials.ts`), 18-step `0.18 m` exterior cliff staircase, restoration workstation, frozen records vault, seated mountain-view overlook (`seat?: SeatView`), bidirectional Memory Tide portal, and `The Anomaly Threshold` preview.
 
 ## Lifecycle & Transition Sequence
 
@@ -42,7 +43,7 @@ Milestone 09.1 refines world travel into an atmospheric threshold pattern design
 
 - **World 00 (`receiver`) — The Receiver**: Frozen at M07A.5 (portal integration complete in M08).
 - **World 01 (`memory-tide`) — Memory Tide**: Production art, water rendering, narrative flow, and Intel hardware verification complete in M09 ([Memory Tide design](MEMORY_TIDE_DESIGN.md), [Water rendering](WATER_RENDERING.md)).
-- **World 02 — Cold Storage** (planned M10).
+- **World 02 (`cold-storage`) — Cold Storage**: Production terrain, snow rendering, warm/cold facility architecture, restoration interaction, seated overlook, and Intel HD Graphics 4400 verification complete in M10 ([Cold Storage design](COLD_STORAGE_DESIGN.md), [Terrain pipeline](TERRAIN_PIPELINE.md), [Snow rendering](SNOW_RENDERING.md)).
 - **World 03 — The Anomaly** (planned M11; variable directional gravity).
 - **World 04 — The Singularity & The Void** (planned M12–M13).
 - **World 05 — The Unwritten Frontier** (planned M13).
