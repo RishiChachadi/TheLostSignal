@@ -414,11 +414,11 @@ test('visits the receiver, cabinet and exit through first-person traversal', asy
   await aimAt(page, 3.25, 1.7, 8.0)
   await forwardUntil(page, ({ z }) => z >= 7.8)
   await page.keyboard.down('KeyW')
-  await page.waitForTimeout(250)
+  await page.waitForTimeout(150)
   await page.keyboard.up('KeyW')
   const endPose = await readPose(page)
   expect(endPose.z).toBeGreaterThan(8.0)
-  expect(endPose.z).toBeLessThanOrEqual(9.95)
+  expect(endPose.z).toBeLessThan(9.6)
   const postTransform = captureDirectory ? await frameSample(page) : undefined
 
   await page.keyboard.press('Escape')

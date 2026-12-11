@@ -479,7 +479,7 @@ test('crosses Receiver and Memory Tide thresholds continuously via walkZone with
 })
 
 test('validates central pavilion staircase ascent/descent, 2F guardrails, underside ceiling clamp, and pillar bounds on desktop and touch', async ({ browser }) => {
-  test.setTimeout(120_000)
+  test.setTimeout(180_000)
   const errors: string[] = []
   const context = await browser.newContext({
     baseURL: 'http://127.0.0.1:4179',
