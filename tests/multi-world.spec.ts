@@ -655,9 +655,10 @@ test('connects Memory Tide to Cold Storage M10 with restoration, 18-step stair t
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()) })
 
-  await installDragMode(page, 'low')
-  await page.addInitScript(([settingsKey, txKey, anomalyKey, progressKey]) => {
-    localStorage.setItem(settingsKey, JSON.stringify({ debug: true, quality: 'low' }))
+  const quality = process.env.COLD_STORAGE_TEST_HIGH === '1' ? 'high' : 'low'
+  await installDragMode(page, quality)
+  await page.addInitScript(([settingsKey, txKey, anomalyKey, progressKey, q]) => {
+    localStorage.setItem(settingsKey, JSON.stringify({ debug: true, quality: q }))
     if (!localStorage.getItem(txKey)) localStorage.setItem(txKey, JSON.stringify(['001']))
     if (!localStorage.getItem(anomalyKey)) localStorage.setItem(anomalyKey, JSON.stringify({ 'anomaly-001': 'resolved' }))
     if (!localStorage.getItem(progressKey)) {
@@ -670,7 +671,7 @@ test('connects Memory Tide to Cold Storage M10 with restoration, 18-step stair t
         returnSpawns: { receiver: 'passage-return' },
       }))
     }
-  }, [SETTINGS_KEY, TRANSMISSION_KEY, ANOMALY_KEY, PROGRESS_KEY])
+  }, [SETTINGS_KEY, TRANSMISSION_KEY, ANOMALY_KEY, PROGRESS_KEY, quality])
 
   await page.goto('/')
   await enterWithDrag(page)
@@ -737,7 +738,7 @@ test('connects Memory Tide to Cold Storage M10 with restoration, 18-step stair t
   await page.getByRole('button', { name: 'Resume' }).click()
 
   // 10 repeated Memory Tide <-> Cold Storage transition cycles via walkZone / Inspect
-  const samples: { world: string; geometries: number; textures: number }[] = []
+  const samples: { world: string; geometries: number; textures: number; transitionMs: number }[] = []
   const readCounts = async () => page.evaluate(() => {
     const el = document.querySelector('[data-testid="diagnostics"]')
     return {
@@ -754,20 +755,33 @@ test('connects Memory Tide to Cold Storage M10 with restoration, 18-step stair t
 
   for (let cycle = 0; cycle < 10; cycle++) {
     await aimAt(page, -20.6, 4.4, -1.1)
+    const toMemoryTide = Date.now()
     await page.keyboard.press('KeyE')
     await page.locator('[data-testid="diagnostics"][data-world="memory-tide"]').waitFor({ state: 'visible', timeout: 10_000 })
-    samples.push(await readCounts())
+    const memoryTideMs = Date.now() - toMemoryTide
+    await page.waitForTimeout(420)
+    samples.push({ ...await readCounts(), transitionMs: memoryTideMs })
 
     await aimAt(page, 0, 2.75, 22.15)
     await forwardUntil(page, ({ z }) => z >= 20.0)
+    const toColdStorage = Date.now()
     await page.keyboard.press('KeyE')
     await page.locator('[data-testid="diagnostics"][data-world="cold-storage"]').waitFor({ state: 'visible', timeout: 10_000 })
-    samples.push(await readCounts())
+    const coldStorageMs = Date.now() - toColdStorage
+    await page.waitForTimeout(420)
+    samples.push({ ...await readCounts(), transitionMs: coldStorageMs })
   }
 
   const csSamples = samples.filter((s) => s.world === 'cold-storage')
   const mtSamples = samples.filter((s) => s.world === 'memory-tide')
   expect(csSamples.at(-1)!.geometries).toBeLessThanOrEqual(csSamples[0].geometries + 2)
   expect(mtSamples.at(-1)!.geometries).toBeLessThanOrEqual(mtSamples[0].geometries + 2)
+  expect(csSamples.at(-1)!.textures).toBeLessThanOrEqual(csSamples[1].textures + 1)
+  expect(mtSamples.at(-1)!.textures).toBeLessThanOrEqual(mtSamples[1].textures + 1)
   expect(errors).toEqual([])
+  if (process.env.COLD_STORAGE_TEST_EVIDENCE) {
+    await mkdir(process.env.COLD_STORAGE_TEST_EVIDENCE, { recursive: true })
+    await writeFile(`${process.env.COLD_STORAGE_TEST_EVIDENCE}/transition-cycles-${quality}.json`,
+      JSON.stringify({ quality, samples, errors }, null, 2) + '\n')
+  }
 })

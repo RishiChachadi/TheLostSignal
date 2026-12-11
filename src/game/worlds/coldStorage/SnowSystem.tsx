@@ -27,9 +27,9 @@ void main() {
   p.x += sin(t * 0.55 + aSeed * 19.0) * 0.45;
   p.z += cos(t * 0.42 + aSeed * 13.0) * 0.35;
 
-  vAlpha = insideInterior(p) ? 0.0 : (0.35 + 0.45 * aSeed);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  gl_PointSize = clamp(aSize * (220.0 / max(1.0, -mv.z)), 1.5, 6.0);
+  vAlpha = insideInterior(p) ? 0.0 : (0.22 + 0.44 * aSeed) * smoothstep(0.4, 2.8, -mv.z);
+  gl_PointSize = clamp(aSize * (220.0 / max(1.0, -mv.z)), 1.1, 5.5);
   gl_Position = projectionMatrix * mv;
 }
 `
@@ -41,13 +41,13 @@ void main() {
   vec2 c = gl_PointCoord - vec2(0.5);
   float r = length(c);
   if (r > 0.5) discard;
-  float soft = smoothstep(0.5, 0.08, r);
+  float soft = (1.0 - smoothstep(0.08, 0.5, r));
   gl_FragColor = vec4(0.88, 0.92, 0.98, soft * vAlpha);
 }
 `
 
 export function SnowSystem({ quality }: { quality: Quality }) {
-  const count = quality === 'low' ? 160 : quality === 'standard' ? 300 : 450
+  const count = quality === 'low' ? 160 : quality === 'standard' ? 260 : 355
 
   const { geometry, material } = useMemo(() => {
     const positions = new Float32Array(count * 3)

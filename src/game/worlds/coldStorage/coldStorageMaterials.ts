@@ -76,7 +76,7 @@ export function createFrostWindowTexture(): CanvasTexture {
   return tex
 }
 
-export function createColdStorageMaterialSet(frostTex: CanvasTexture) {
+export function createColdStorageMaterialSet(frostTex: CanvasTexture, high: boolean) {
   return {
     snow: new MeshLambertMaterial({ vertexColors: true }),
     brass: new MeshStandardMaterial({ color: '#c49a52', roughness: 0.38, metalness: 0.55 }),
@@ -85,9 +85,9 @@ export function createColdStorageMaterialSet(frostTex: CanvasTexture) {
     amberGlow: new MeshStandardMaterial({ color: '#ffd89a', emissive: '#ff9d3b', emissiveIntensity: 1.8, roughness: 0.4 }),
     coldGlow: new MeshStandardMaterial({ color: '#b8dcff', emissive: '#5fa4e6', emissiveIntensity: 0.85, roughness: 0.4 }),
     frostGlass: new MeshStandardMaterial({
-      color: '#b4cce4',
+      color: high ? '#d1c4b4' : '#b4cce4',
       emissive: '#ffaa54',
-      emissiveIntensity: 0.14,
+      emissiveIntensity: high ? 0.54 : 0.14,
       alphaMap: frostTex,
       transparent: true,
       opacity: 0.56,

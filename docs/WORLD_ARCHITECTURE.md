@@ -4,7 +4,7 @@ Milestone 08 implements the incremental multi-world engine around the frozen Wor
 
 ## Implemented Ownership (`M08`)
 
-- **Registry & Contracts (`src/game/worlds/types.ts`, `src/game/worlds/registry.ts`)**: Synchronous `worldMetadataRegistry` holds stable IDs (`'receiver'`, `'memory-tide'`), display codes/names, named spawns, validated bidirectional `connections`, `MovementConfig` (including per-world `gravity`), environment presets, and lazy `load()` factories so reading settings/Archive never imports 3D scene chunks.
+- **Registry & Contracts (`src/game/worlds/types.ts`, `src/game/worlds/registry.ts`)**: Synchronous `worldMetadataRegistry` holds stable IDs (`'receiver'`, `'memory-tide'`, `'cold-storage'`), display codes/names, named spawns, validated bidirectional `connections`, `MovementConfig` (including per-world `gravity`), environment presets, and lazy `load()` factories so reading settings/Archive never imports 3D scene chunks.
 - **Shared Engine Shell**:
   - `WorldCanvas.tsx`: Owns the single WebGL 2 `<Canvas>`, frame loop, dynamic camera parameters, `CaptureBridge` (`photography.ts`, world-scoped filenames), `Diagnostics` (`worldId`, draw calls, triangles, `gl.info.memory.geometries` / `textures`), and mounts strictly one `activeWorld.Scene` at a time.
   - `player.ts`, `collision.ts`, `input.ts`: Frame-rate-independent 3D walking, jumping, floor-slab/obstacle/ceiling collision, configurable gravity magnitude, and out-of-bounds recovery ([Movement system](MOVEMENT_SYSTEM.md)).
@@ -50,3 +50,7 @@ Milestone 09.1 refines world travel into an atmospheric threshold pattern design
 - **World 06 — Outside the Delivery Zone** (planned M14; optional approved world).
 
 Keep public builds restricted to owner-approved worlds and entries per [Creative Bible 2.0](the-lost-signal-design-bible.md).
+
+## Rendering targets across worlds
+
+High targets 1080p/60 on the NVIDIA-equipped HP Omen. Its budget is selected on that system. Low targets a playable 30 FPS on the Intel development laptop. Runtime scenes stay local and mount one at a time. Use preset-specific mesh density, materials and distance effects where they visibly improve the scene. The shared WebGL canvas requests the high-performance adapter and keeps the existing settings keys. [Production hardware targets](TECHNICAL_PLAN.md#production-hardware-targets)

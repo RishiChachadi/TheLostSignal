@@ -105,3 +105,13 @@ World 02 reuses existing local CC0 concrete, paving, timber, and enamel WebP set
 Runtime visuals and sounds come from the local procedural and CC0 sources in this register. The build contains no concept reference images, entertainment artwork or recordings, or downloaded fonts. Keep the concept files in the source workspace while their original licensing is undocumented.
 
 The production output includes Vite's notices for bundled dependencies and the tagged React Three Fiber MIT notice. Fiber's installed package declares MIT and omits the standalone terms, so the build carries the grant as a local text file. Keep both notice files with any private copy of the build. [React Three Fiber 9.8.2 license](https://github.com/pmndrs/react-three-fiber/blob/v9.8.2/LICENSE)
+
+## Cold Storage M10A.1R exterior
+
+| Asset | Provenance | Runtime resource |
+| --- | --- | --- |
+| Cold Storage concepts | Owner-approved Gemini hero, interior, reverse exterior, plan and kit | Reference only |
+| Sculpted alpine height fields, conifer whorls, outpost, tram, snow fillets, structural foundations and caged lamps | Original project geometry, derived from the M10A.1 procedural scene | Local geometry generated per preset. High adds one branch mesh instanced throughout the valley |
+| Mineral texture and frost border | Deterministic generation in `MountainTerrain.tsx` and `coldStorageMaterials.ts` | Mineral RGBA8 approximately 64 KiB at 128² on Low/Standard or 341 KiB including mipmaps at 256² on High. Frost texture approximately 64 KiB |
+| Concrete, paving, wood and enamel | Existing Poly Haven CC0 WebP derivatives, see material inventory above | Existing albedo on Low. Same normal and roughness derivatives on Standard/High |
+| Selected imported candidates | See [exterior asset screening](screenshots/milestone-10a.1r/README.md#asset-and-rendering-decisions) | Zero additional external asset bytes in this milestone |

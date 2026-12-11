@@ -49,8 +49,8 @@ Target a core main journey of approximately **22–30 minutes** (excluding optio
 
 ## 6. Engineering Baseline and Budgets
 
-- **Hardware target**: Ubuntu laptop with Intel Core i5-4210U, 8 GB RAM, integrated Intel HD Graphics 4400 (WebGL 2 baseline, capped DPR `0.85 / 1.00 / 1.40`).
-- **Rendering architecture**: One mounted heavy scene at a time; React + TypeScript shell and session state separated from `useFrame` per-frame physics/camera loops; local procedural assets and CC0 WebP textures only; zero mandatory external APIs or runtime accounts.
+- **Hardware targets**: High targets cinematic 1920 × 1080 at 60 FPS on the HP Omen RTX 5060 Laptop GPU (8 GB VRAM, Ryzen 7 reported 8000 HX series, 16 GB RAM, 1 TB SSD). Low targets at least 30 FPS on the Intel HD Graphics 4400 development system (i5-4210U, approximately 8 GB RAM, Ubuntu). Confirm both with the respective GPU active. See the [technical plan](TECHNICAL_PLAN.md#production-hardware-targets).
+- **Rendering architecture**: One mounted heavy scene at a time; React + TypeScript shell and session state separated from `useFrame` per-frame physics/camera loops; original and permissively licensed local assets; zero mandatory external APIs or runtime accounts.
 - **Publication filter**: Private/unapproved local drafts (e.g., local development previews) remain isolated via build-time guards and verified absent from production outputs.
 
 ## 7. Roadmap (Milestones 08–16)

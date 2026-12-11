@@ -40,5 +40,6 @@ export function saveSettings(storage: Pick<Storage, 'setItem'>, settings: Settin
 }
 
 export function renderScale(quality: Quality, nativeDpr: number, width: number, height: number) {
-  return Math.min(qualityCaps[quality], nativeDpr, Math.sqrt(1_850_000 / Math.max(1, width * height)))
+  const pixelBudget = quality === 'high' ? 4_147_200 : 1_850_000
+  return Math.min(qualityCaps[quality], nativeDpr, Math.sqrt(pixelBudget / Math.max(1, width * height)))
 }

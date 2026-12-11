@@ -49,7 +49,8 @@ describe('Graphics settings', () => {
   it('keeps low quality below native DPR and caps large drawing buffers', () => {
     expect(renderScale('low', 2, 1280, 720)).toBe(0.85)
     expect(renderScale('high', 1, 1280, 720)).toBe(1)
+    expect(renderScale('high', 1, 1920, 1080)).toBe(1)
     const factor = renderScale('high', 3, 3840, 2160)
-    expect(factor * factor * 3840 * 2160).toBeLessThanOrEqual(1_850_001)
+    expect(factor * factor * 3840 * 2160).toBeLessThanOrEqual(4_147_201)
   })
 })

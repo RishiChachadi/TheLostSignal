@@ -1,0 +1,126 @@
+{
+  "quality": "high",
+  "samples": [
+    {
+      "world": "memory-tide",
+      "geometries": 17,
+      "textures": 14,
+      "transitionMs": 933
+    },
+    {
+      "world": "cold-storage",
+      "geometries": 18,
+      "textures": 17,
+      "transitionMs": 1388
+    },
+    {
+      "world": "memory-tide",
+      "geometries": 17,
+      "textures": 14,
+      "transitionMs": 916
+    },
+    {
+      "world": "cold-storage",
+      "geometries": 18,
+      "textures": 17,
+      "transitionMs": 1313
+    },
+    {
+      "world": "memory-tide",
+      "geometries": 17,
+      "textures": 14,
+      "transitionMs": 846
+    },
+    {
+      "world": "cold-storage",
+      "geometries": 18,
+      "textures": 17,
+      "transitionMs": 1175
+    },
+    {
+      "world": "memory-tide",
+      "geometries": 17,
+      "textures": 14,
+      "transitionMs": 844
+    },
+    {
+      "world": "cold-storage",
+      "geometries": 18,
+      "textures": 17,
+      "transitionMs": 1319
+    },
+    {
+      "world": "memory-tide",
+      "geometries": 17,
+      "textures": 14,
+      "transitionMs": 929
+    },
+    {
+      "world": "cold-storage",
+      "geometries": 18,
+      "textures": 17,
+      "transitionMs": 1182
+    },
+    {
+      "world": "memory-tide",
+      "geometries": 17,
+      "textures": 14,
+      "transitionMs": 833
+    },
+    {
+      "world": "cold-storage",
+      "geometries": 18,
+      "textures": 17,
+      "transitionMs": 1228
+    },
+    {
+      "world": "memory-tide",
+      "geometries": 17,
+      "textures": 14,
+      "transitionMs": 817
+    },
+    {
+      "world": "cold-storage",
+      "geometries": 18,
+      "textures": 17,
+      "transitionMs": 1203
+    },
+    {
+      "world": "memory-tide",
+      "geometries": 17,
+      "textures": 14,
+      "transitionMs": 919
+    },
+    {
+      "world": "cold-storage",
+      "geometries": 18,
+      "textures": 17,
+      "transitionMs": 1267
+    },
+    {
+      "world": "memory-tide",
+      "geometries": 17,
+      "textures": 14,
+      "transitionMs": 859
+    },
+    {
+      "world": "cold-storage",
+      "geometries": 18,
+      "textures": 17,
+      "transitionMs": 1489
+    },
+    {
+      "world": "memory-tide",
+      "geometries": 17,
+      "textures": 14,
+      "transitionMs": 856
+    },
+    {
+      "world": "cold-storage",
+      "geometries": 18,
+      "textures": 17,
+      "transitionMs": 1160
+    }
+  ],
+  "errors": []
+}

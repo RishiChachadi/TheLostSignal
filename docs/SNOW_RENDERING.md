@@ -23,3 +23,7 @@ Cold Storage combines lightweight static snow accumulation, frosted industrial g
 ## 4. Blue-Hour Twilight Sky (`BlueHourSky.tsx`)
 
 - Single `BackSide` `SphereGeometry` shader blending twilight zenith (`#14213b`), slate blue (`#2e456b`), and lavender/dusty-pink horizon dusk (`#78668a` -> `#c28f91`) with subtle stationary-capable cirrus wisps and zenith stars.
+
+## M10A.1R refinements
+
+Snow fillets use upward-facing, continuously tapered strips with variable width and rounded cross sections. High adds drifts and thin frost variation across the terrace. Stair surfaces and collision heights remain independent. Falling snow remains one points draw, now with a near-camera fade and 160 / 260 / 355 flakes. Reduced motion holds the particles still. The sky's high-altitude stars are smaller and sparser to distinguish them from falling snow.

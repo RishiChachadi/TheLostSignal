@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry,
+  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, PlaneGeometry,
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import {
@@ -52,7 +52,10 @@ class Collector {
   }
 
   merge(): BufferGeometry | null {
-    return this.list.length ? mergeGeometries(this.list) : null
+    if (!this.list.length) return null
+    const merged = mergeGeometries(this.list)
+    for (const geometry of this.list) geometry.dispose()
+    return merged
   }
 }
 
@@ -156,8 +159,16 @@ function addCagedLamp(
   wallOffsetZ = 0,
 ) {
   steel.box([x, y, z], [0.14, 0.22, 0.14], '#33383e')
-  steel.cyl([x, y - 0.14, z + wallOffsetZ], 0.075, 0.065, 0.18, 8, undefined, '#3a4047')
-  glow.cyl([x, y - 0.14, z + wallOffsetZ], 0.048, 0.042, 0.13, 8)
+  const front = z + wallOffsetZ
+  for (const edge of [-0.23, -0.05]) {
+    steel.cyl([x, y + edge, front], 0.074, 0.074, 0.025, 8, undefined, '#3a4047')
+  }
+  for (let rib = 0; rib < 5; rib++) {
+    const angle = rib * Math.PI * 0.4
+    steel.cyl([x + 0.062 * Math.cos(angle), y - 0.14, front + 0.062 * Math.sin(angle)],
+      0.006, 0.006, 0.18, 4, undefined, '#3a4047')
+  }
+  glow.cyl([x, y - 0.14, front], 0.047, 0.047, 0.15, 8)
 }
 
 function addArchiveShelf(
@@ -215,52 +226,37 @@ function addSnowFillet(
   height: number,
   segs: number,
 ) {
+  const g = new PlaneGeometry(1, 1, 6, segs)
+  const pos = g.attributes.position as BufferAttribute
+  const uv = g.attributes.uv
+  const colors = new Float32Array(pos.count * 3)
+  const low = new Color('#a9b9cd')
+  const high = new Color('#e3ecf4')
+  const tint = new Color()
   const dx = x1 - x0
   const dz = z1 - z0
-  const len = Math.hypot(dx, dz)
-  const yaw = Math.atan2(dx, dz)
-  const g = new BoxGeometry(width, height, len, 3, 2, segs)
-  const pos = g.attributes.position as BufferAttribute
-  const cols = new Float32Array(pos.count * 3)
-  const low = new Color('#9cb4d2')
-  const high = new Color('#e5eef8')
-  const tmp = new Color()
+  const inwardOnRight = dx * inwardZ - dz * inwardX < 0
 
   for (let i = 0; i < pos.count; i++) {
-    let lx = pos.getX(i)
-    let ly = pos.getY(i)
-    const lz = pos.getZ(i)
-    const tAlong = (lz / len) + 0.5
-    const tWidth = (lx / width) + 0.5
-    const wave =
-      Math.sin(tAlong * 11.3 + x0 * 0.7 + z0 * 0.9) * 0.28 +
-      Math.cos(tAlong * 23.1 - z1 * 0.5) * 0.14
-    const endTaper = Math.sin(Math.min(1, Math.max(0, tAlong)) * Math.PI)
-    const edgeFactor = Math.max(0, Math.min(1, endTaper * (0.72 + wave)))
-    // Taper inward side smoothly down to concrete slab height
-    const sideDir = inwardX !== 0 ? Math.sign(inwardX) * Math.sign(Math.cos(yaw)) : Math.sign(inwardZ)
-    const isInward = sideDir >= 0 ? tWidth > 0.5 : tWidth < 0.5
-    if (isInward) {
-      lx *= 0.35 + 0.65 * edgeFactor
-      if (ly > 0) ly *= 0.12
-    } else if (ly > 0) {
-      ly *= 0.65 + 0.45 * edgeFactor
-    }
-    pos.setXYZ(i, lx, ly, lz)
-    const shadeT = Math.max(0, Math.min(1, (ly / Math.max(0.02, height) + 0.5)))
-    tmp.copy(low).lerp(high, shadeT)
-    cols[i * 3] = tmp.r
-    cols[i * 3 + 1] = tmp.g
-    cols[i * 3 + 2] = tmp.b
+    // Preserve upward winding around all four sides of the facility.
+    const across = inwardOnRight ? uv.getX(i) : 1 - uv.getX(i)
+    const t = 1 - uv.getY(i)
+    const taper = Math.sin(t * Math.PI) ** 0.52
+    const ripple = 0.75 + 0.20 * Math.sin(t * 16.8 + x0) + 0.12 * Math.sin(t * 39.1 - z1)
+    const spread = width * (0.13 + 0.87 * taper) * ripple
+    const drift = Math.sin(across * Math.PI) * (1 - across) ** 0.65 * taper * ripple
+    const offset = spread * across
+    const top = height * 1.55 * drift
+    pos.setXYZ(i, x0 + dx * t + inwardX * offset, y + 0.004 + top, z0 + dz * t + inwardZ * offset)
+    tint.copy(low).lerp(high, Math.min(1, 0.60 + drift * 0.95))
+    colors.set([tint.r, tint.g, tint.b], i * 3)
   }
-  g.setAttribute('color', new BufferAttribute(cols, 3))
-  g.rotateY(yaw)
-  g.translate((x0 + x1) / 2 + inwardX * width * 0.45, y + height * 0.32, (z0 + z1) / 2 + inwardZ * width * 0.45)
+  g.setAttribute('color', new BufferAttribute(colors, 3))
   g.computeVertexNormals()
-  snow.list.push(g)
+  snow.push(g)
 }
 
-export function buildColdStorageFacility(detailed: boolean): FacilityBatches {
+export function buildColdStorageFacility(detailed: boolean, high = false): FacilityBatches {
   const concrete = new Collector()
   const paving = new Collector()
   const timber = new Collector()
@@ -278,30 +274,57 @@ export function buildColdStorageFacility(detailed: boolean): FacilityBatches {
     const w = f.maxX - f.minX
     const d = f.maxZ - f.minZ
     const topY = f.topY ?? 0
-    const minY = f.minY ?? topY - 0.45
+    const stair = exteriorStairFloors.includes(f)
+    const minY = stair ? topY - 0.17 : f.minY ?? topY - 0.45
     const h = topY - minY
     const cx = (f.minX + f.maxX) / 2
     const cz = (f.minZ + f.maxZ) / 2
-    paving.box([cx, minY + h / 2, cz], [w, h, d], '#969da6')
+    const terrace = high && topY === UPPER_Y && f.maxZ === 4.2
+    if (terrace) {
+      const slab = new BoxGeometry(w, h, d, 54, 1, 16)
+      slab.translate(cx, minY + h / 2, cz)
+      paintGeometry(slab, '#969da6')
+      const tint = new Color()
+      const frost = new Color('#d7dfeb')
+      const color = slab.attributes.color
+      const p = slab.attributes.position
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i)
+        const z = p.getZ(i)
+        const streak = Math.sin(x * 1.85 + z * 1.1) * Math.sin(x * 5.4 - z * 3.3)
+        const thinSnow = Math.max(0, Math.sin(x * 0.72 + z * 1.28) * 0.40 + streak * 0.24 + (z - 2.2) * 0.20)
+        tint.setRGB(color.getX(i), color.getY(i), color.getZ(i)).lerp(frost, thinSnow * 0.58)
+        color.setXYZ(i, tint.r, tint.g, tint.b)
+      }
+      paving.push(slab)
+    } else {
+      paving.box([cx, minY + h / 2, cz], [w, h, d], '#969da6')
+    }
   }
   // Solid stair stringer spine & rock footing under the 18-step exterior stair (Z: 4.20 -> 11.04)
   for (const s of exteriorStairFloors) {
     const d = s.maxZ - s.minZ
     const cz = (s.minZ + s.maxZ) / 2
     const topY = s.topY ?? 0
-    concrete.box([5.4, (topY - 4.5) / 2, cz], [2.4, topY + 4.5, d], '#6c737d')
+    concrete.box([5.4, (topY - 0.18 - 24) / 2, cz], [2.38, topY - 0.18 + 24, d], '#6c737d')
     // Snow accumulation along stair sides
     snow.box([4.36, topY + 0.035, cz], [0.28, 0.07, d * 0.86], '#dce6f2')
     snow.box([6.44, topY + 0.035, cz], [0.28, 0.07, d * 0.86], '#dce6f2')
   }
 
-  // Concrete piers anchoring cantilevered terrace (EL 3.24 -> -6.0) and lower overlook (EL 0 -> -6.0)
+  // Embed cores below the lowest surveyed ground and keep the concrete cap attached to the slab.
   for (const px of [-10.2, -5.8, -1.4, 3.0, 6.2]) {
-    concrete.box([px, -1.5, 3.85], [0.65, 9.0, 0.65], '#6b727c')
+    concrete.box([px, -6.5, 3.85], [0.65, 19, 0.65], '#6b727c')
+    concrete.box([px, 2.37, 3.85], [0.88, 0.70, 0.88], '#747980')
   }
   for (const [px, pz] of [[3.8, 17.0], [8.0, 17.0], [13.5, 13.8], [18.5, 13.8]]) {
-    concrete.box([px, -3.2, pz], [0.65, 6.4, 0.65], '#6b727c')
+    concrete.box([px, -14, pz], [0.65, 28, 0.65], '#6b727c')
   }
+
+  // Bedrock-facing retaining blocks beneath both tunnel thresholds and the archive's north wall.
+  concrete.box([-18.5, -5.7, -1.1], [4.9, 16.7, 2.65], '#626972')
+  concrete.box([-3.5, -4.3, -6.25], [15.1, 14.2, 1.05], '#646c76')
+  concrete.box([23, -11.1, 12.7], [4.9, 21.4, 2.7], '#626972')
 
   // 2. Concrete walls
   for (const [[x, y, z], [w, h, d]] of coldStorageWallBoxes) {
@@ -430,6 +453,11 @@ export function buildColdStorageFacility(detailed: boolean): FacilityBatches {
   addSnowFillet(snow, 3.35, LOWER_Y, 17.45, 8.45, 17.45, 0, -1, 0.75, 0.14, Math.max(8, Math.floor(segs / 2)))
   addSnowFillet(snow, 3.35, LOWER_Y, 14.35, 3.35, 17.45, 1, 0, 0.55, 0.12, Math.max(6, Math.floor(segs / 2)))
   addSnowFillet(snow, 8.6, LOWER_Y, 14.35, 20.3, 14.35, 0, -1, 0.48, 0.11, segs)
+  if (high) {
+    addSnowFillet(snow, -9.7, UPPER_Y, 3.95, -5.7, 3.95, 0, -1, 1.28, 0.13, 26)
+    addSnowFillet(snow, -0.9, UPPER_Y, 3.92, 3.9, 3.92, 0, -1, 1.10, 0.10, 25)
+    addSnowFillet(snow, 8.8, LOWER_Y, 14.25, 13.4, 14.25, 0, -1, 1.07, 0.14, 19)
+  }
   // Roof edge snow caps
   snow.box([-2.2, 6.95, 3.0], [18.4, 0.09, 0.42], '#dce6f2')
   snow.box([-2.2, 6.95, -6.7], [18.4, 0.09, 0.55], '#dce6f2')

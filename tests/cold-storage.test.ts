@@ -23,9 +23,9 @@ describe('Cold Storage (M10)', () => {
     expect(worldMetadataRegistry['memory-tide'].connections[1].targetWorldId).toBe('cold-storage')
   })
 
-  it('builds finite, bounded Cold Storage facility batches for both low and detailed presets', () => {
-    for (const detailed of [false, true]) {
-      const batches = buildColdStorageFacility(detailed)
+  it('builds finite, bounded Cold Storage facility batches for all three presets', () => {
+    for (const quality of ['low', 'standard', 'high']) {
+      const batches = buildColdStorageFacility(quality !== 'low', quality === 'high')
       let totalTris = 0
       for (const geo of Object.values(batches)) {
         if (!geo) continue

@@ -1,0 +1,500 @@
+{
+  "standard": {
+    "loadingMs": {
+      "navigation": 257,
+      "enterToFirstDiagnostics": 2873
+    },
+    "results": [
+      {
+        "label": "Matched hero terrace",
+        "quality": "standard",
+        "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+        "viewport": [
+          1280,
+          720
+        ],
+        "devicePixelRatio": 1,
+        "startScene": {
+          "world": "cold-storage",
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "drawingBuffer": [
+            1280,
+            720
+          ],
+          "calls": 21,
+          "triangles": 47192,
+          "geometries": 21,
+          "textures": 15,
+          "gpuAllocationEstimate": {
+            "bufferBytes": 1749072,
+            "textureBytes": 20098740,
+            "renderbufferBytes": 0
+          }
+        },
+        "endScene": {
+          "world": "cold-storage",
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "drawingBuffer": [
+            1280,
+            720
+          ],
+          "calls": 21,
+          "triangles": 47192,
+          "geometries": 21,
+          "textures": 15,
+          "gpuAllocationEstimate": {
+            "bufferBytes": 1749072,
+            "textureBytes": 20098740,
+            "renderbufferBytes": 0
+          }
+        },
+        "interrupted": false,
+        "elapsedMs": 10016,
+        "frames": 437,
+        "medianMs": 16.7,
+        "p95Ms": 33.4,
+        "p99Ms": 33.4,
+        "over33_34ms": 74
+      }
+    ],
+    "resources": [
+      {
+        "file": "/assets/index-dSc9dvjh.js",
+        "encodedBytes": 145406,
+        "transferBytes": 145706,
+        "durationMs": 144
+      },
+      {
+        "file": "/assets/three-core-BePW3ivm.js",
+        "encodedBytes": 102015,
+        "transferBytes": 102315,
+        "durationMs": 110
+      },
+      {
+        "file": "/assets/three-webgl-Ds0QDaQy.js",
+        "encodedBytes": 87345,
+        "transferBytes": 87645,
+        "durationMs": 107
+      },
+      {
+        "file": "/assets/index-2RLEXEAJ.css",
+        "encodedBytes": 4302,
+        "transferBytes": 4602,
+        "durationMs": 43
+      },
+      {
+        "file": "/assets/world-DQTR1tAi.js",
+        "encodedBytes": 15035,
+        "transferBytes": 15335,
+        "durationMs": 11
+      },
+      {
+        "file": "/assets/BufferGeometryUtils-DSlMyt1n.js",
+        "encodedBytes": 2561,
+        "transferBytes": 2861,
+        "durationMs": 10
+      },
+      {
+        "file": "/assets/enamel-roughness-D8qulixb.js",
+        "encodedBytes": 885,
+        "transferBytes": 1185,
+        "durationMs": 10
+      },
+      {
+        "file": "/signal.png",
+        "encodedBytes": 281,
+        "transferBytes": 581,
+        "durationMs": 5
+      },
+      {
+        "file": "/assets/cast-albedo-EDun-W94.webp",
+        "encodedBytes": 302314,
+        "transferBytes": 302614,
+        "durationMs": 23
+      },
+      {
+        "file": "/assets/cast-normal-CACTGT6w.webp",
+        "encodedBytes": 631232,
+        "transferBytes": 631532,
+        "durationMs": 47
+      },
+      {
+        "file": "/assets/cast-roughness-CogDpZ7j.webp",
+        "encodedBytes": 28966,
+        "transferBytes": 29266,
+        "durationMs": 33
+      },
+      {
+        "file": "/assets/paving-albedo-BZNmhGAc.webp",
+        "encodedBytes": 96462,
+        "transferBytes": 96762,
+        "durationMs": 38
+      },
+      {
+        "file": "/assets/paving-normal-6x0b_08v.webp",
+        "encodedBytes": 215484,
+        "transferBytes": 215784,
+        "durationMs": 45
+      },
+      {
+        "file": "/assets/paving-roughness-Bx6XIihW.webp",
+        "encodedBytes": 34522,
+        "transferBytes": 34822,
+        "durationMs": 44
+      },
+      {
+        "file": "/assets/timber-albedo-BiwfJg-J.webp",
+        "encodedBytes": 46026,
+        "transferBytes": 46326,
+        "durationMs": 45
+      },
+      {
+        "file": "/assets/timber-normal-NhJYrZsk.webp",
+        "encodedBytes": 174582,
+        "transferBytes": 174882,
+        "durationMs": 49
+      },
+      {
+        "file": "/assets/timber-roughness-bOt5dEAU.webp",
+        "encodedBytes": 26366,
+        "transferBytes": 26666,
+        "durationMs": 48
+      },
+      {
+        "file": "/assets/enamel-albedo-CyuTc8jH.webp",
+        "encodedBytes": 15334,
+        "transferBytes": 15634,
+        "durationMs": 52
+      },
+      {
+        "file": "/assets/enamel-normal-B4GSYiat.webp",
+        "encodedBytes": 41848,
+        "transferBytes": 42148,
+        "durationMs": 53
+      },
+      {
+        "file": "/assets/enamel-roughness-8J1HMZVP.webp",
+        "encodedBytes": 20004,
+        "transferBytes": 20304,
+        "durationMs": 53
+      }
+    ],
+    "consoleIssues": []
+  },
+  "high": {
+    "loadingMs": {
+      "navigation": 241,
+      "enterToFirstDiagnostics": 2735
+    },
+    "results": [
+      {
+        "label": "Matched hero terrace",
+        "quality": "high",
+        "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+        "viewport": [
+          1280,
+          720
+        ],
+        "devicePixelRatio": 1,
+        "startScene": {
+          "world": "cold-storage",
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "drawingBuffer": [
+            1280,
+            720
+          ],
+          "calls": 19,
+          "triangles": 307064,
+          "geometries": 19,
+          "textures": 17,
+          "gpuAllocationEstimate": {
+            "bufferBytes": 6060604,
+            "textureBytes": 28749492,
+            "renderbufferBytes": 0
+          }
+        },
+        "endScene": {
+          "world": "cold-storage",
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "drawingBuffer": [
+            1280,
+            720
+          ],
+          "calls": 19,
+          "triangles": 307064,
+          "geometries": 19,
+          "textures": 17,
+          "gpuAllocationEstimate": {
+            "bufferBytes": 6060604,
+            "textureBytes": 28749492,
+            "renderbufferBytes": 0
+          }
+        },
+        "interrupted": false,
+        "elapsedMs": 10016,
+        "frames": 395,
+        "medianMs": 33.2,
+        "p95Ms": 33.4,
+        "p99Ms": 33.4,
+        "over33_34ms": 80
+      }
+    ],
+    "resources": [
+      {
+        "file": "/assets/index-dSc9dvjh.js",
+        "encodedBytes": 145406,
+        "transferBytes": 145706,
+        "durationMs": 130
+      },
+      {
+        "file": "/assets/three-core-BePW3ivm.js",
+        "encodedBytes": 102015,
+        "transferBytes": 102315,
+        "durationMs": 115
+      },
+      {
+        "file": "/assets/three-webgl-Ds0QDaQy.js",
+        "encodedBytes": 87345,
+        "transferBytes": 87645,
+        "durationMs": 103
+      },
+      {
+        "file": "/assets/index-2RLEXEAJ.css",
+        "encodedBytes": 4302,
+        "transferBytes": 4602,
+        "durationMs": 39
+      },
+      {
+        "file": "/assets/world-DQTR1tAi.js",
+        "encodedBytes": 15035,
+        "transferBytes": 15335,
+        "durationMs": 18
+      },
+      {
+        "file": "/assets/BufferGeometryUtils-DSlMyt1n.js",
+        "encodedBytes": 2561,
+        "transferBytes": 2861,
+        "durationMs": 15
+      },
+      {
+        "file": "/assets/enamel-roughness-D8qulixb.js",
+        "encodedBytes": 885,
+        "transferBytes": 1185,
+        "durationMs": 25
+      },
+      {
+        "file": "/signal.png",
+        "encodedBytes": 281,
+        "transferBytes": 581,
+        "durationMs": 23
+      },
+      {
+        "file": "/assets/cast-albedo-EDun-W94.webp",
+        "encodedBytes": 302314,
+        "transferBytes": 302614,
+        "durationMs": 31
+      },
+      {
+        "file": "/assets/cast-normal-CACTGT6w.webp",
+        "encodedBytes": 631232,
+        "transferBytes": 631532,
+        "durationMs": 48
+      },
+      {
+        "file": "/assets/cast-roughness-CogDpZ7j.webp",
+        "encodedBytes": 28966,
+        "transferBytes": 29266,
+        "durationMs": 20
+      },
+      {
+        "file": "/assets/paving-albedo-BZNmhGAc.webp",
+        "encodedBytes": 96462,
+        "transferBytes": 96762,
+        "durationMs": 24
+      },
+      {
+        "file": "/assets/paving-normal-6x0b_08v.webp",
+        "encodedBytes": 215484,
+        "transferBytes": 215784,
+        "durationMs": 31
+      },
+      {
+        "file": "/assets/paving-roughness-Bx6XIihW.webp",
+        "encodedBytes": 34522,
+        "transferBytes": 34822,
+        "durationMs": 22
+      },
+      {
+        "file": "/assets/timber-albedo-BiwfJg-J.webp",
+        "encodedBytes": 46026,
+        "transferBytes": 46326,
+        "durationMs": 34
+      },
+      {
+        "file": "/assets/timber-normal-NhJYrZsk.webp",
+        "encodedBytes": 174582,
+        "transferBytes": 174882,
+        "durationMs": 46
+      },
+      {
+        "file": "/assets/timber-roughness-bOt5dEAU.webp",
+        "encodedBytes": 26366,
+        "transferBytes": 26666,
+        "durationMs": 41
+      },
+      {
+        "file": "/assets/enamel-albedo-CyuTc8jH.webp",
+        "encodedBytes": 15334,
+        "transferBytes": 15634,
+        "durationMs": 46
+      },
+      {
+        "file": "/assets/enamel-normal-B4GSYiat.webp",
+        "encodedBytes": 41848,
+        "transferBytes": 42148,
+        "durationMs": 46
+      },
+      {
+        "file": "/assets/enamel-roughness-8J1HMZVP.webp",
+        "encodedBytes": 20004,
+        "transferBytes": 20304,
+        "durationMs": 47
+      }
+    ],
+    "consoleIssues": []
+  },
+  "low": {
+    "loadingMs": {
+      "navigation": 223,
+      "enterToFirstDiagnostics": 817
+    },
+    "results": [
+      {
+        "label": "Terrace and stairs, repeated walkthrough",
+        "quality": "low",
+        "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+        "viewport": [
+          1280,
+          720
+        ],
+        "devicePixelRatio": 1,
+        "startScene": {
+          "world": "cold-storage",
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "drawingBuffer": [
+            1088,
+            612
+          ],
+          "calls": 21,
+          "triangles": 25936,
+          "geometries": 21,
+          "textures": 7,
+          "gpuAllocationEstimate": {
+            "bufferBytes": 1161680,
+            "textureBytes": 14156820,
+            "renderbufferBytes": 0
+          }
+        },
+        "endScene": {
+          "world": "cold-storage",
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "drawingBuffer": [
+            1088,
+            612
+          ],
+          "calls": 21,
+          "triangles": 25936,
+          "geometries": 21,
+          "textures": 7,
+          "gpuAllocationEstimate": {
+            "bufferBytes": 1161680,
+            "textureBytes": 14156820,
+            "renderbufferBytes": 0
+          }
+        },
+        "interrupted": false,
+        "elapsedMs": 300005,
+        "frames": 17980,
+        "medianMs": 16.7,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "over33_34ms": 9
+      }
+    ],
+    "resources": [
+      {
+        "file": "/assets/index-dSc9dvjh.js",
+        "encodedBytes": 145406,
+        "transferBytes": 145706,
+        "durationMs": 106
+      },
+      {
+        "file": "/assets/three-core-BePW3ivm.js",
+        "encodedBytes": 102015,
+        "transferBytes": 102315,
+        "durationMs": 81
+      },
+      {
+        "file": "/assets/three-webgl-Ds0QDaQy.js",
+        "encodedBytes": 87345,
+        "transferBytes": 87645,
+        "durationMs": 80
+      },
+      {
+        "file": "/assets/index-2RLEXEAJ.css",
+        "encodedBytes": 4302,
+        "transferBytes": 4602,
+        "durationMs": 31
+      },
+      {
+        "file": "/assets/world-DQTR1tAi.js",
+        "encodedBytes": 15035,
+        "transferBytes": 15335,
+        "durationMs": 20
+      },
+      {
+        "file": "/assets/BufferGeometryUtils-DSlMyt1n.js",
+        "encodedBytes": 2561,
+        "transferBytes": 2861,
+        "durationMs": 18
+      },
+      {
+        "file": "/assets/enamel-roughness-D8qulixb.js",
+        "encodedBytes": 885,
+        "transferBytes": 1185,
+        "durationMs": 9
+      },
+      {
+        "file": "/signal.png",
+        "encodedBytes": 281,
+        "transferBytes": 581,
+        "durationMs": 16
+      },
+      {
+        "file": "/assets/cast-albedo-EDun-W94.webp",
+        "encodedBytes": 302314,
+        "transferBytes": 302614,
+        "durationMs": 13
+      },
+      {
+        "file": "/assets/paving-albedo-BZNmhGAc.webp",
+        "encodedBytes": 96462,
+        "transferBytes": 96762,
+        "durationMs": 12
+      },
+      {
+        "file": "/assets/timber-albedo-BiwfJg-J.webp",
+        "encodedBytes": 46026,
+        "transferBytes": 46326,
+        "durationMs": 11
+      },
+      {
+        "file": "/assets/enamel-albedo-CyuTc8jH.webp",
+        "encodedBytes": 15334,
+        "transferBytes": 15634,
+        "durationMs": 12
+      }
+    ],
+    "consoleIssues": []
+  }
+}

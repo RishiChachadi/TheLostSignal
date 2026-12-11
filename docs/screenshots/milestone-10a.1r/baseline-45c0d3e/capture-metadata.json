@@ -1,0 +1,13 @@
+{
+  "high": {
+    "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+    "resolution": [
+      1280,
+      720
+    ],
+    "geometries": 21,
+    "textures": 17,
+    "hud": "X -10.24 · Z 2.22 · Y 4.94\nYaw -2.00 · Pitch -0.04\n21 draw calls · 60,384 triangles · 1280 × 720 · DPR 1.00",
+    "consoleIssues": []
+  }
+}

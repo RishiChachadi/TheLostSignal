@@ -2,7 +2,7 @@ import { ACESFilmicToneMapping, PCFShadowMap, SRGBColorSpace } from 'three'
 
 export const receiverRenderConfig = {
   antialias: true,
-  powerPreference: 'low-power' as const,
+  powerPreference: 'high-performance' as const,
   alpha: false,
   stencil: false,
   outputColorSpace: SRGBColorSpace,

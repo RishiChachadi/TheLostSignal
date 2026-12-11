@@ -2,7 +2,7 @@
 
 ## Runtime
 
-Vite serves a React interface around one React Three Fiber canvas. The renderer uses Three.js WebGL 2 in low-power mode. Native pointer lock and touch controls write to the same input record. The frame loop reads input, updates the player, and casts an inspection ray from the eye. React handles the entry, play, pause, settings, and archive flows. There is no separate store dependency.
+Vite serves a React interface around one React Three Fiber canvas. The renderer uses Three.js WebGL 2 and requests the high-performance adapter. Native pointer lock and touch controls write to the same input record. The frame loop reads input, updates the player, and casts an inspection ray from the eye. React handles the entry, play, pause, settings, and archive flows. There is no separate store dependency.
 
 The floor is a union of rectangles. A 0.27 m half-width player footprint must remain on the union and clear of axis-aligned obstacles. The solver moves along each axis in substeps for wall sliding and resistance to tunneling. The player remains at a fixed floor elevation with an eye height of 1.70 m. A separate ray against inspection bounds and occluders uses the nearest visible hit within 2 m. Render meshes add detail independently of these simplified shapes.
 
@@ -35,15 +35,24 @@ Coordinates are in metres. Origin is the center of the main slab on its surface.
 
 ## Graphics settings
 
-Low caps DPR at 0.85 and uses diffuse, albedo-only architectural materials, baked occlusion and distance fog. Medium caps DPR at 1 and uses shared PBR normal and roughness maps on the room's near surfaces, plus two distant haze cards. High caps DPR at 1.4 and adds denser contact occlusion and a 512 × 512 PCF desk-lamp shadow map cached for the static room. Each profile respects native DPR and a drawing-buffer budget of roughly 1.85 million pixels. The persisted identifier `standard` still selects the middle tier. The debug overlay reports camera pose, draw calls, triangles, actual drawing-buffer dimensions and renderer DPR. Low uses no post-processing. The browser negotiates native MSAA samples for the WebGL context.
+Low caps DPR at 0.85 and uses diffuse, albedo-only architectural materials, baked occlusion and distance fog. Medium caps DPR at 1 and uses shared PBR normal and roughness maps on the room's near surfaces, plus two distant haze cards. High caps DPR at 1.4 and adds denser contact occlusion and a 512 × 512 PCF desk-lamp shadow map cached for the static room. Each profile respects native DPR. Low and Standard use a 1.85 million pixel drawing-buffer ceiling. High uses a 4.15 million pixel ceiling, which permits full 1080p at DPR 1 and up to 1.4× at 1080p on a HiDPI display. The persisted identifier `standard` still selects the middle tier. The debug overlay reports camera pose, draw calls, triangles, actual drawing-buffer dimensions and renderer DPR. Low uses no post-processing. The browser negotiates native MSAA samples for the WebGL context.
+
+## Production hardware targets
+
+| Role | System | Objective |
+| --- | --- | --- |
+| Primary visual production | HP Omen, GeForce RTX 5060 Laptop GPU with 8 GB dedicated VRAM, Ryzen 7 reported as 8000 HX series, 16 GB RAM, 1 TB SSD | High at 1920 × 1080 and 60 FPS |
+| Development and minimum compatibility | Ubuntu, Core i5-4210U, integrated Intel HD Graphics 4400, approximately 8 GB RAM | Low at 30 FPS or higher |
+
+The Omen CPU SKU and GPU power limit remain unconfirmed. Use visual evidence and measurements from the primary hardware to decide High budgets for subsequent worlds. Standard is the intermediate tier. Results for Standard and High on Intel record compatibility. This revision preserves the existing graphics setting IDs and save schema. The browser's GPU preference is a hint, so confirm the actual WebGL renderer on each machine. [Private Windows package and benchmark procedure](OMEN_PLAYTEST.md)
 
 ## Hardware benchmark checklist
 
 1. Use a production build via `npm run build` and `npm run preview`.
-2. Record OS, Chromium version, the WebGL renderer from browser GPU information, power mode, viewport, and DPR. Confirm the integrated graphics renderer is active for a hardware benchmark.
-3. At Low quality, enter, walk the corridor and archive route, inspect the three objects, then face the exterior for at least 20 seconds. Record draw calls and triangles with the debug overlay. Capture a browser performance trace with debug disabled and record median and 95th-percentile frame time.
+2. Record OS, Chromium version, the WebGL renderer from browser GPU information, power mode, viewport, and DPR. Confirm the actual WebGL renderer matches the hardware under test.
+3. At Low quality, enter, walk the corridor and archive route, inspect the three objects, then face the exterior for at least 20 seconds. Record draw calls and triangles with the debug overlay. Capture a browser performance trace with debug disabled and record median, p95 and p99 frame time.
 4. Repeat at Medium and resize the window. Check that Escape, tab changes, reset, and graphics recovery leave the game usable.
-5. Report the viewport, graphics profile, renderer, and actual measurements together. Keep software-rendered observations distinct from the target integrated-GPU benchmark.
+5. Report the viewport, graphics profile, renderer, and actual measurements together. Identify software rendering separately from either hardware benchmark.
 
 ## Milestone 01 verification
 
@@ -162,3 +171,7 @@ World 02 (*Cold Storage*) builds on `f0ec217` as a `31.97 kB` (`12.40 kB` gzip) 
 ### Milestone 10A.1 (`Alpine Landscape & Atmospheric Production`)
 
 Upgraded Cold Storage's exterior on `4d9a143` into a 3-layer ridged-FBM alpine range (`nearCliff`, `midMountains`, tapered `farPeaks`) with a `128²` mineral/strata detail map, readable shaded snow & lavender-pink alpenglow ridges, 10 clustered 3-tier snow-dusted spruce groves (`110`/`190`/`260` instances), a carved-shelf research outpost with dual-cable tramway & 2 gondolas, irregular wind-drifted snow fillets (`addSnowFillet`), and warm-emissive frosted archive windows under balanced blue-hour fill lighting. Sustained **5-minute Low walkthrough (`300,008 ms`, `18,002` frames)** on native Intel HD Graphics 4400 held **`16.7 ms` median / `16.7 ms` p95 / `16.8 ms` p99 (`0` frames `>25 ms`)**, alongside `Standard` `16.8 ms` p95 and `High` `33.3 ms` p95. [M10A.1 evidence & 5-minute Intel benchmark](screenshots/milestone-10a.1/README.md)
+
+### Milestone 10A.1R
+
+Cold Storage High adds a sculpted eastern cirque and rear range, slope- and elevation-dependent snow, triplanar mineral detail, and height-dependent valley haze. It uses a cached 1024² directional shadow, the existing PBR sets and ACES tone mapping. The World 02 terrain test evidence records geometry and frame-time costs by preset. [Matched evidence and performance](screenshots/milestone-10a.1r/README.md)

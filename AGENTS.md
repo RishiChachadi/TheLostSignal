@@ -6,7 +6,9 @@ Keep the balance at approximately 40% cosmic brutalism, 25% analog futurism, 25%
 
 ## Hardware and rendering
 
-The target is an Ubuntu laptop with an Intel Core i5-4210U, approximately 8 GB of RAM, and integrated graphics. Keep WebGL 2 as the baseline. Mesh batching, simple materials, distance fog, and capped DPR are preferred. Use one active scene, and suspend rendering while the document is hidden. Check changes on the target graphics hardware before reporting a GPU frame rate.
+Build for beauty and scale down for compatibility across all worlds. High targets cinematic 1920 × 1080 at 60 FPS on the owner's HP Omen with an NVIDIA GeForce RTX 5060 Laptop GPU (8 GB VRAM), AMD Ryzen 7 (reported 8000 HX series), 16 GB RAM and 1 TB SSD. The exact CPU SKU and GPU power limit are unconfirmed. Low targets at least 30 FPS on the Ubuntu development laptop with an Intel Core i5-4210U, Intel HD Graphics 4400 and approximately 8 GB RAM. Measure High on the Omen before making High quality tradeoffs based on frame time. Treat High on Intel as a compatibility observation.
+
+Keep WebGL 2, one active scene and no rendering while hidden. Choose geometry, materials, batching, fog and DPR per preset and verify results on the corresponding graphics hardware. Preserve existing preset IDs and saved progress.
 
 ## Architecture
 
@@ -14,13 +16,13 @@ The target is an Ubuntu laptop with an Intel Core i5-4210U, approximately 8 GB o
 - Keep source of truth for the floor, wall envelopes, furniture bounds, and spawn in `src/game/worlds/receiver/layout.ts`. One unit is one metre. X increases east, Y up, and Z south.
 - Keep movement and collision separate from render geometry. Use the inspection ray and dedicated target bounds for interaction.
 - Keep high-frequency player and input updates out of React state. Use the session reducer for UI transitions and versioned local storage for user settings.
-- Favor procedural, original assets. Record provenance for every runtime asset. Keep the experience local and independent of accounts, network services, or API keys.
+- Use original assets or permissively licensed assets with explicit redistribution rights. Record provenance, derivatives and runtime costs for every asset. Keep the experience local and independent of accounts, network services, or API keys.
 
 ## Current boundary
 
-Milestone 04 covers the physical receiver, simulated signal processing, procedural radio audio, and locally recovered transmission records in World 00. Preserve the playable layout, graphics profiles, controls, and HTML fallback. Further transmissions, world changes, and deployment require a separate milestone.
+M10A.1R covers exterior production for World 02 Cold Storage and the permanent hardware split. Preserve all three playable worlds, world transitions, layout, controls, save compatibility and HTML fallback. Detailed interior production, additional worlds and deployment require a separate milestone.
 
-Treat `concept-art/02-hero-view.png` as the primary visual reference, `03-reverse-view.png` as the secondary architectural reference, and `04-floor-plan.png` as the spatial reference. Preserve all original concepts and the design bible. Record significant deviations in the decision log.
+Treat `concept-art/02-hero-view.png` as the primary visual reference, `03-reverse-view.png` as the secondary architectural reference, and `04-floor-plan.png` as the spatial reference for the Receiver. Use the approved hero, reverse exterior and floor plan in `concept-art/cold-storage/` for Cold Storage. Preserve all original concepts and the design bible. Record significant deviations in the decision log.
 
 ## Testing
 

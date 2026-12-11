@@ -29,3 +29,7 @@ All coordinates follow `1 unit = 1 m` (`X` East, `Y` Up, `Z` South):
 
 - **Audio**: Gentle exterior mountain wind (`getAmbientMix` `0.72` outdoors vs `0.12` inside upper rooms), crisp snow footsteps (`'snow-step'` cue when `z > -0.2`), and warm guitar/tape chords (`'restoration'`, `'memory'`, `'paper'`, `'shuffle'`). Audio is optional for all progression.
 - **Progression**: Inspecting `Restore Frozen Records` plus any archive record or the overlook updates `The Anomaly Threshold` ahead of World 03 (*The Anomaly*).
+
+## M10A.1R exterior review
+
+The arrival terrace offers a view of archive glazing, the stair and the eastern cirque from `(-10.24, 4.94, 2.22)` at eye height. The bench keeps its original inhabited viewpoint with the outpost below the distant skyline. Turning towards the facility from the exterior stairs frames the soffit, archive lights, reinforced piers and railing. The floor plan remains the spatial authority. [Native captures and comparison](screenshots/milestone-10a.1r/README.md)

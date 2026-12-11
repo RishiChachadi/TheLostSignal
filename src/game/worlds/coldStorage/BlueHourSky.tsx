@@ -32,7 +32,8 @@ float noise(vec2 p) {
 }
 
 void main() {
-  float h = clamp(vDir.y, -0.25, 1.0);
+  vec3 dir = normalize(vDir);
+  float h = clamp(dir.y, -0.25, 1.0);
   vec3 nadir = vec3(0.11, 0.16, 0.27);
   vec3 horizonWarm = vec3(0.76, 0.56, 0.57);
   vec3 horizonLav = vec3(0.47, 0.40, 0.54);
@@ -44,28 +45,29 @@ void main() {
   col = mix(col, zenith, smoothstep(0.28, 0.85, h));
 
   // Soft lavender-pink alpine dusk glow toward the south-east mountain ridge
-  float sunAzimuth = max(0.0, dot(normalize(vec2(vDir.x, vDir.z)), normalize(vec2(0.55, 0.83))));
+  float sunAzimuth = max(0.0, dot(normalize(dir.xz), normalize(vec2(0.55, 0.83))));
   float horizonBand = exp(-pow((h - 0.045) * 9.0, 2.0));
   col = mix(col, horizonWarm, horizonBand * (0.35 + 0.55 * pow(sunAzimuth, 2.2)));
 
   // Restrained dusk cloud bands (2-octave FBM, stationary under reduced motion)
   if (h > 0.01) {
     float drift = uReducedMotion > 0.5 ? 0.0 : uTime * 0.004;
-    vec2 uv = vDir.xz / (h + 0.22) * 1.45 + vec2(drift, -drift * 0.4);
+    vec2 uv = dir.xz / (h + 0.22) * 1.45 + vec2(drift, -drift * 0.4);
     float c1 = noise(uv * 2.2);
     float c2 = noise(uv * 4.9 + 3.1);
-    float cloud = smoothstep(0.48, 0.82, c1 * 0.65 + c2 * 0.35) * smoothstep(0.02, 0.24, h) * smoothstep(0.92, 0.35, h);
+    float cloud = smoothstep(0.48, 0.82, c1 * 0.65 + c2 * 0.35) * smoothstep(0.02, 0.24, h) * (1.0 - smoothstep(0.35, 0.92, h));
     vec3 cloudTint = mix(vec3(0.32, 0.38, 0.54), vec3(0.75, 0.60, 0.64), pow(sunAzimuth, 1.5) * 0.75);
     col = mix(col, cloudTint, cloud * 0.42);
   }
 
-  // Subtle high-altitude stars near twilight zenith
-  if (h > 0.24) {
-    vec2 starGrid = floor(vDir.xz / (h + 0.3) * 140.0);
-    float s = hash21(starGrid);
-    if (s > 0.992) {
-      col += vec3(0.75, 0.82, 0.95) * smoothstep(0.24, 0.65, h) * 0.45;
-    }
+  // Twilight still washes out almost all the stars.
+  if (h > 0.40) {
+    vec2 starUV = dir.xz / (h + 0.35) * 170.0;
+    vec2 starCell = floor(starUV);
+    float seed = hash21(starCell);
+    vec2 offset = vec2(seed, hash21(starCell + 2.75)) * 0.6 + 0.2;
+    float star = 1.0 - smoothstep(0.015, 0.16, length(fract(starUV) - offset));
+    col += vec3(0.38, 0.45, 0.54) * star * step(0.992, seed) * smoothstep(0.40, 0.85, h);
   }
 
   gl_FragColor = vec4(col, 1.0);
