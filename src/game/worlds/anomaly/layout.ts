@@ -1,3 +1,4 @@
+import { lampPosts, commercial, marketCollision, marketLights } from './market'
 import type { CollisionWorld } from '../../core/collision'
 import { DEFAULT_MOVEMENT_CONFIG } from '../registry'
 
@@ -8,8 +9,8 @@ export const street = {
   name: 'The Anomaly',
   movement: DEFAULT_MOVEMENT_CONFIG,
   defaultSpawnId: hero.id,
-  spawns: { residential: hero },
-  environment: { fov: 56, near: 0.035, far: 110, skyColor: '#2b4259', fogColor: '#475763', fogDensity: 0.017 },
+  spawns: { residential: hero, commercial },
+  environment: { fov: 56, near: 0.035, far: 148, skyColor: '#2b4259', fogColor: '#475763', fogDensity: 0.017 },
   connections: [],
 }
 export const lots = [
@@ -27,13 +28,7 @@ export const lots = [
   [-1, 9, 1, 3, 4.6, 3.68],
   [1, 9, 1, 0, 4.8, 3.4],
 ] as const
-export const poles = [
-  [-1, -9],
-  [1, -17.22],
-  [-1, -27.1],
-  [1, -37.8],
-  [-1, -43.41],
-] as const
+export const poles = [[-1, -9], [1, -17.22], [-1, -27.1], [1, -37.8], [-1, -43.41], ...lampPosts] as const
 export const bikes = [
   [-1, -6.45],
   [1, -32.97],
@@ -62,7 +57,7 @@ export const lights = [
     .map(([s, , , k, z, x]) => [s * (x - 0.48), 2.28, z, 1, 0.63, 0.32, k === 1 ? 1.48 : 0.63]),
   [0, 2.97, 5.62, 0.63, 0.82, 1, 3.14],
   ...alleys.map(([s, z]) => [s * 7.28, 2.73, z, 1, 0.69, 0.39, 2.5]),
-  [-2.3, 2.72, -47.1, 1, 0.68, 0.36, 10],
+  ...marketLights,
   [3.17, 2.04, -6.1, 1, 0.59, 0.26, 1.43],
   ...poles.map(([s, z]) => [s * 1.92, 4.62, z, 0.76, 0.91, 1, 7]),
   [2.42, 1.22, machineZ, 0.59, 0.8, 1, 1.25],
@@ -72,6 +67,7 @@ export function footprint(x: number, z: number, w: number, d: number) {
 }
 export const collision: CollisionWorld = {
   floors: [
+    ...marketCollision.floors,
     footprint(0, -19, 4.6, 50),
     ...[-1, 1].map((s) => ({ ...footprint(s * 3.14, -19, 1.682, 50), topY: 0.08 })),
     ...lots
@@ -79,13 +75,16 @@ export const collision: CollisionWorld = {
       .map(([s, , , , z, x]) => ({ ...footprint(s * (x - 0.29), z, 1.28, 2.49), topY: 0.24 })),
     ...alleys.map(([s, z]) => ({ ...footprint(s * 5.5, z, 4.5, 2), topY: 0.08 })),
   ],
-  ceilings: lots
-    .filter((l) => l[3] !== 3)
-    .map(([s, , , , z, x]) => ({ ...footprint(s * (x - 0.5), z, 1.54, 3.12), bottomY: 2.45 })),
+  ceilings: [
+    ...(marketCollision.ceilings ?? []),
+    ...lots
+      .filter((l) => l[3] !== 3)
+      .map(([s, , , , z, x]) => ({ ...footprint(s * (x - 0.5), z, 1.54, 3.12), bottomY: 2.45 })),
+  ],
   obstacles: [
     footprint(-2.56, 5.63, 0.31, 0.31),
     footprint(0, 6.16, 8, 0.32),
-    footprint(0, -44.08, 8, 0.16),
+    ...marketCollision.obstacles,
     ...alleys.map(([s, z]) => footprint(s * 7.79, z, 0.12, 2)),
     ...lots.map(([s, a, b, , , x]) => footprint(s * (x + 2 - 0.22), (a + b) / 2, 4, a - b)),
     ...poles.map(([s, z]) => footprint(s * 2.56, z, 0.33, 0.33)),

@@ -150,3 +150,22 @@ Source JPG MD5 values in colour, normal and roughness order are `fa19772d4817754
 ### Model screening
 
 The existing local GLB inventory contains the Receiver headphones. Reviewed catalogues for [Kenney roads](https://kenney.nl/assets/city-kit-roads), [commercial architecture](https://kenney.nl/assets/city-kit-commercial) and the [Poly by Google bicycle listing](https://poly.pizza/l/hAmINsI6or/credits) at catalogue level. The first two kits favour stylized streets. The bicycle listing credits a CC BY 3.0 model but does not establish the basket, step-through frame and fitted rack required here. No model from those listings was imported or redistributed. Authoring the fitted components together permits shared lighting, guard clearance and one set of batches. No change to the shared GLB loader.
+
+## M11.2 · The Other Lives
+
+All new runtime work is original project source. No models, audio files, album images, remote fonts or new material maps enter the distribution. The owner-approved [commercial reference](../concept-art/anomaly/02-other-lives.png) guides composition only. The other three Anomaly concepts remain offline references. Existing M11.1 asphalt and building material credits still apply.
+
+| Asset group | Authoring and derivatives | Runtime budget |
+| --- | --- | --- |
+| Street extension | Original crossing, foundations, 15 shop lots, domestic floors, stock, noren, lantern, crates, umbrellas, arcade, alley, station shutter and wiring. Adapted in-project bicycle, plants, cabinet, poles and surface kit. | One additional group of five finish batches. See combined indexed totals below. |
+| Record shop and kitchen | Original fictional seated figures, headphones, turntable, geometric sleeves, furniture and tableware. Profile silhouettes with a moving forearm and serving dish. | Two merged bodies and two moving meshes. |
+| Coastal view and reading room | Original shader skies and waves, chair, lamp, book, curtains and trim. | Two merged bodies, two shaded quads. Four glass quads across the set. No extra render targets. |
+| Street rain and wet road | Existing project shaders extended to the new block. | 1,700 / 3,950 / 7,500 line segments at 24 position bytes each. One 32 × 126 m road with the same reflection sizes. |
+| Signs | Six original layouts using generic terms, system font rasterized at runtime. | Six 512 px wide RGBA canvases with aspect-dependent height and mipmaps, one quad per sign. |
+| Domestic sound | Original Web Audio synthesis using the M11.1 noise source. | Two filtered loops and occasional pairs of short decaying sounds in the existing opt-in context. No music or speech samples. |
+
+Japanese vocabulary was checked against examples of [中古レコード](https://tohtorecords.com/), [食堂, 定食 and うどん](https://www.tus.ac.jp/tuslife/campuslife/cafeteria/), [食品 and 日用品](https://j-net21.smrj.go.jp/startup/guide/retail/02.html) and [駅入口](https://www.japic.org/information/assets_c/2022/03/20220331_10.pdf#page=6). These references supply no artwork.
+
+Across the four rooms, merged vertex and index arrays total 36,808 triangles and 2,089,308 bytes on Low, 66,984 triangles and 3,204,220 bytes on Standard or High. These totals exclude glass, background quads, driver overhead and temporary construction arrays. [Live renderer counts](screenshots/milestone-11.2/README.md) account for visibility and reflection passes.
+
+The two street kits together contain 310,252 triangles in 18,412,952 bytes on Low or 515,300 in 27,223,352 bytes on Standard and High. These indexed batches include the residential block, props, utility lines and commercial architecture. Separate rooms, labels, halos, road, rain and sky are excluded.

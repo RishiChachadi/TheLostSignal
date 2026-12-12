@@ -36,12 +36,23 @@ export function ambience() {
   play(412, 0.87, 0.138)
   play(100, 1, 0.028, 0, true)
   const awning = play(4700, 4, 0.05)
+  const kitchen = play(283, 2, 0.001)
+  const kettle = play(2833, 4, 0.001)
+  let nextClink = 0
   let nextCity = ctx.currentTime + 5,
     nextDrop = 0,
     steps = 0
   return {
-    tick(distance: number, shelter: boolean) {
+    tick(distance: number, shelter: boolean, x: number, z: number) {
       const t = ctx.currentTime
+      const meal = Math.max(0, 1 - Math.hypot(x + 3.54, z + 58.3) / 6)
+      kitchen.gain.setTargetAtTime(0.235 * meal, t, 0.29)
+      kettle.gain.setTargetAtTime(0.043 * meal, t, 0.22)
+      if (meal > 0.12 && t > nextClink) {
+        play(1400 + Math.random() * 290, 23, 0.31 * meal, 0.137)
+        play(831, 11, 0.18 * meal, 0.263)
+        nextClink = t + 1.78 + Math.random() * 3.81
+      }
       steps += distance
       if (steps > 0.79) {
         steps = 0

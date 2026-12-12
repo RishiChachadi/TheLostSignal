@@ -17,7 +17,7 @@ function walk(z: number, xDir: number, zDir: number, count = 60, jump = true) {
 }
 it('keeps the residential preview out of saves and allows the whole level route', () => {
   expect(worldMetadataRegistry).not.toHaveProperty(street.id)
-  expect(walk(hero.z, 0, -1, 320, false).z).toBeCloseTo(-43.73, 1)
+  expect(walk(hero.z, 0, -1, 680, false).z).toBeCloseTo(-100.73, 1)
   expect(walk(-43, 0, 1, 330).z).toBeCloseTo(5.73, 1)
 })
 it('crosses the kerbs and stops against both service gates', () => {
@@ -52,3 +52,14 @@ it('builds finite indexed batches at all three presets', () => {
     console.log(q, { triangles, bytes })
   }
 }, 30000)
+it('bounds the crossing, shop windows, covered path and hidden alley during walking and jumping', () => {
+  for (const jump of [false, true]) {
+    for (const side of [-1, 1]) expect(walk(-46.5, side, 0, 85, jump).x * side).toBeCloseTo(7.73, 1)
+    expect(walk(-68.3, -1, 0, 86, jump).x).toBeCloseTo(-7.99, 1)
+    expect(walk(-53.1, -1, 0, 55, jump).x).toBeCloseTo(-3.17, 1)
+    expect(walk(-58.2, 1, 0, 55, jump).x).toBeCloseTo(3.17, 1)
+    expect(walk(-71.2, 1, 0, 55, jump).x).toBeCloseTo(3.17, 1)
+    expect(walk(-70.32, 1, 0, 55, jump).x).toBeCloseTo(2.155, 1)
+    expect(walk(-96, 0, -1, 65, jump).z).toBeCloseTo(-100.73, 1)
+  }
+})

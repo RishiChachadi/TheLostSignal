@@ -51,7 +51,7 @@ void main(){
  float basin=noise(p*vec2(1.65,2.2))*.66+noise(p*6.)*.21+noise(p*17.)*.13;
  float wet=smoothstep(.57,.656,basin+.16*grain);
  float line=1.-smoothstep(.044,.061+fwidth(p.x),abs(abs(p.x)-1.94));
- line*=smoothstep(-44.,-43.91,p.y)*smoothstep(.023,.159,grain+grit*.42+.044*(noise(p*38.)-.5));
+ line*=(smoothstep(-44.,-43.91,p.y)+1.-smoothstep(-49.1,-49.,p.y))*smoothstep(.023,.159,grain+grit*.42+.044*(noise(p*38.)-.5));
  vec3 paint=mix(vec3(.87,.92,1.),vec3(5.7,5.55,5.),line);
  vec3 base=paint*(.33+grain*5.4+grit*1.55)*(1.-.41*wet);
  vec2 n=vec2(grit-.1,grain-.1);
@@ -92,7 +92,7 @@ void main(){
  float fresnel=.029+.22*pow(1.-view.y,3.);
  vec3 col=base*illumination+shine+sky*(fresnel+.37*wet)*(.15+grain*2.+grit*3.);
  float stone=hash(floor(p*312.));
- col*=1.+(stone-.5)*.72*(1.-wet*.64)*(1.-smoothstep(6.,17.,dist));
+ col*=1.+(stone-.5)*.42*(1.-wet*.64)*(1.-smoothstep(6.,17.,dist));
  col=mix(col,vec3(.051,.065,.073),1.-exp(-.00043*dist*dist));
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
@@ -102,7 +102,7 @@ export function WetStreet({ quality, reduced }: { quality: Quality; reduced: boo
     high = quality === 'high'
   const { road } = useSurfaceMaterials(low ? simple : detailed, !low)
   const mesh = useMemo(() => {
-    const g = new T.PlaneGeometry(32, 68)
+    const g = new T.PlaneGeometry(32, 126)
     const shader = {
       uniforms: { color: { value: null }, textureMatrix: { value: new T.Matrix4() }, tDiffuse: { value: null } },
       vertexShader,
@@ -131,7 +131,7 @@ export function WetStreet({ quality, reduced }: { quality: Quality; reduced: boo
       power: { value: lights.map(([, , , r, g, b, p]) => new T.Vector3(r * p, g * p, b * p)) },
     })
     obj.rotation.x = -Math.PI / 2
-    obj.position.z = -21
+    obj.position.z = -47
     return obj
   }, [road, high, low])
   useEffect(

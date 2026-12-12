@@ -185,3 +185,13 @@ Cold Storage adds batched, original interior models, one procedural label textur
 Run `node scripts/anomaly/review.mjs` for the playable camera captures, preset switching, controls, sound shutdown, scene remounts and reduced-motion check. Run `node scripts/anomaly/benchmark.mjs` separately while the machine is idle. Each script starts and closes a Vite server on loopback port 5181 and launches installed Chrome requesting native ANGLE OpenGL. The benchmark opens a fresh page per preset and holds forward for 20 seconds. Verify the renderer string, destination Z, frame distribution and image requests in [the evidence](screenshots/milestone-11.1/README.md). These are development measurements because production excludes World 03. Retain the production smoke route for the three released worlds. Measure the 1080p High target on the Omen when available.
 
 [Urban assets](URBAN_ASSET_PIPELINE.md) · [Wet road](WET_SURFACE_RENDERING.md) · [Rain and audio](RAIN_RENDERING.md)
+
+### M11.2 · Commercial route
+
+Start the dev server and open `/?preview=anomaly`. Use C for the crossing, R for the original hero, E to inspect and Escape to review entries. Follow [the visibility and resource contract](ALTERNATE_REALITY_RENDERING.md).
+
+Run the following separately on an idle machine with Chrome and native WebGL 2. Each script owns loopback port 5181. Preserve the submitted evidence before rerunning because captures use stable filenames.
+
+- `node scripts/anomaly/other-lives.mjs` captures High and Low views, inspects the four panes through the player camera, checks pointer lock, sound shutdown, four unload cycles, persistence and reduced motion. It fails on warnings, errors or nonlocal requests.
+- `node scripts/anomaly/market-benchmark.mjs` samples renderer counters with the window group hidden and visible at the same pose. It then aligns north and walks at normal speed for 65 s on Low and 25 s on each other preset. At Z below −100.6 only Z is returned to the starting line. Keep the tab visible. Inspect renderer, buffer dimensions, laps and percentiles in [the results](screenshots/milestone-11.2/intel.json).
+- Run the existing production smoke tests against a fresh build. Confirm no commercial strings in the bundles. The three released worlds retain their registry, progress schema and routes. The RTX 5060 Laptop GPU still needs a native High measurement.

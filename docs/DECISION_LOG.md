@@ -158,3 +158,11 @@ Surveyed the actual floor outline at 9006ce5. Moved the stair rails onto the tre
 The new milestone authorizes an isolated World 03 slice. Kept the M10A.2.1 departure and save boundary in place. The owner-supplied hero is a PNG. Used all four references for continuity and restricted construction to the residential lane and a shopping corner visible beyond the chain. The first four lots established scale and reflected light before extending to twelve. The road stays straight for this survey. [First and final comparisons](screenshots/milestone-11.1/README.md)
 
 Chose baked local vertex lighting, projected contact patches and an unlit rendering pass for static architecture. A cached directional shadow could supply a moon shadow but would miss the multiple door and pole sources. Per-source shadow maps and screen-space occlusion would add passes to the mirrored view. Retained detailed planar reflections on both detailed presets and analytic highlights on Low. Deferred Omen judgments and all supernatural mechanics.
+
+### M11.2 · The Other Lives
+
+The approved residential route continues 57 m north from its former chain to a closed station shutter. Preserve the original spawn. The C shortcut is local to the preview. The meal and sea occupy opposite upper floors, with a longer sightline to the dining table than in the concept. The reading room sits down the west alley to keep the strongest contradiction optional.
+
+The [two-angle experiment](ALTERNATE_REALITY_RENDERING.md) supported ordinary depth-tested rooms. This avoids a separate texture and camera per pane. The tradeoff is finite depth and a need for enclosed, unused space behind each opening.
+
+The normal progress loader filters unregistered worlds. Store stable discovery IDs under `worldDiscoveries.anomaly` in `lost-signal:anomaly-preview:v1` and display only inspected entries on the preview menu. Production saves remain untouched. At world registration, explicitly decide how to import the preview entries. No automatic migration or gate is active.

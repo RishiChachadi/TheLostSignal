@@ -1,0 +1,102 @@
+import { boxBounds, findInspectable } from '../../interactions/inspect'
+import type { Ray } from 'three'
+import type { WorldInspectable } from '../types'
+import { shops } from './market'
+
+export const panes = [
+  {
+    kind: 'records',
+    x: -3.6,
+    z: -53.1,
+    base: 0,
+    sill: 0.48,
+    h: 2.04,
+    w: 2.94,
+    name: 'Side B',
+    message: 'One hand waits above the needle. The street is silent.',
+  },
+  {
+    kind: 'family',
+    x: -3.6,
+    z: -58.2,
+    base: 3,
+    sill: 0.456,
+    h: 1.994,
+    w: 3.18,
+    name: 'A place at the table',
+    message: 'Morning light. Someone slides a dish across the table.',
+  },
+  {
+    kind: 'sea',
+    x: 3.6,
+    z: -56.6,
+    base: 3,
+    sill: 0.72,
+    h: 1.66,
+    w: 2.85,
+    name: 'Salt air',
+    message: 'The tide turns on the second floor.',
+  },
+  {
+    kind: 'space',
+    x: -8.26,
+    z: -68.3,
+    base: 0.08,
+    sill: 0.51,
+    h: 1.86,
+    w: 2.02,
+    name: 'The reading chair',
+    message: 'A lamp left on. Beyond it, no other houses.',
+  },
+] as const
+export type Pane = (typeof panes)[number]
+export const paneTargets: WorldInspectable[] = panes.map((p) => {
+  const id = 'anomaly-' + p.kind
+  return {
+    id,
+    discoveryId: id,
+    name: p.name,
+    message: p.message,
+    bounds: boxBounds([
+      [p.x - Math.sign(p.x) * 0.034, p.base + p.sill + p.h / 2, p.z],
+      [0.048, p.h, p.w],
+    ]),
+  }
+})
+export const blockers = shops.map(([s, a, b]) =>
+  boxBounds([
+    [s * 6, 4, (a + b) / 2],
+    [4.8, 8, a - b],
+  ]),
+)
+export function inspectPane(ray: Ray) {
+  return findInspectable(ray, paneTargets, blockers, 6.6)
+}
+export const archiveKey = 'lost-signal:anomaly-preview:v1'
+export function readEntries(storage: Pick<Storage, 'getItem'>) {
+  try {
+    const data = JSON.parse(storage.getItem(archiveKey) ?? '{}')
+    if (data.version !== 1) return []
+    const ids = data.worldDiscoveries?.anomaly
+    return paneTargets.filter((t) => Array.isArray(ids) && ids.includes(t.id)).map((t) => t.id)
+  } catch {
+    return []
+  }
+}
+export function recordEntry(storage: Pick<Storage, 'setItem'>, ids: string[], id: string) {
+  if (!paneTargets.some((t) => t.id === id) || ids.includes(id)) return ids
+  const next = [...ids, id]
+  try {
+    storage.setItem(archiveKey, JSON.stringify({ version: 1, worldDiscoveries: { anomaly: next } }))
+  } catch {
+    /* Session-only when storage is unavailable. */
+  }
+  return next
+}
+
+// Project both jambs to the alley mouth. The reflection shares the same XZ footprint.
+export function clearApproach(p: Pane, x: number, z: number) {
+  if (p.kind !== 'space' || x <= -3.6) return true
+  const t = (x + 3.6) / (x - p.x)
+  return Math.abs(z - p.z) * (1 - t) <= 1.3 + (t * p.w) / 2
+}

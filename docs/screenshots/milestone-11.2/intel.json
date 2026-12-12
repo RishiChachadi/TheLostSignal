@@ -1,0 +1,110 @@
+[
+  {
+    "quality": "low",
+    "chrome": "157.0.8103.78",
+    "firstObservedFrameMs": 5879,
+    "withoutWindows": {
+      "calls": 22,
+      "triangles": 268720
+    },
+    "withWindows": {
+      "calls": 32,
+      "triangles": 302250
+    },
+    "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+    "width": 1088,
+    "height": 612,
+    "dpr": 1,
+    "textureBytes": 443006,
+    "lastMapMs": 5175.70000000298,
+    "geometries": 37,
+    "textures": 17,
+    "programs": 10,
+    "frame": 74,
+    "calls": 32,
+    "triangles": 302250,
+    "points": 0,
+    "lines": 1700,
+    "frames": 3369,
+    "durationMs": 65017,
+    "fps": 51.82,
+    "median": 16.7,
+    "p95": 33.4,
+    "p99": 33.4,
+    "laps": 3,
+    "minZ": -100.62133999999563,
+    "endZ": -63.12829999999987
+  },
+  {
+    "quality": "standard",
+    "chrome": "157.0.8103.78",
+    "firstObservedFrameMs": 3287,
+    "withoutWindows": {
+      "calls": 44,
+      "triangles": 939640
+    },
+    "withWindows": {
+      "calls": 58,
+      "triangles": 1064590
+    },
+    "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+    "width": 1280,
+    "height": 720,
+    "dpr": 1,
+    "textureBytes": 1868736,
+    "lastMapMs": 2666.2999999970198,
+    "geometries": 37,
+    "textures": 20,
+    "programs": 18,
+    "frame": 114,
+    "calls": 58,
+    "triangles": 1064590,
+    "points": 0,
+    "lines": 7900,
+    "frames": 878,
+    "durationMs": 25004,
+    "fps": 35.11,
+    "median": 33.3,
+    "p95": 33.4,
+    "p99": 33.5,
+    "laps": 1,
+    "minZ": -100.6197800000022,
+    "endZ": -62.42890000000028
+  },
+  {
+    "quality": "high",
+    "chrome": "157.0.8103.78",
+    "firstObservedFrameMs": 3276,
+    "withoutWindows": {
+      "calls": 44,
+      "triangles": 939640
+    },
+    "withWindows": {
+      "calls": 58,
+      "triangles": 1064590
+    },
+    "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+    "width": 1920,
+    "height": 1080,
+    "dpr": 1,
+    "textureBytes": 1868736,
+    "lastMapMs": 2427.89999999851,
+    "geometries": 37,
+    "textures": 20,
+    "programs": 18,
+    "frame": 70,
+    "calls": 58,
+    "triangles": 1064590,
+    "points": 0,
+    "lines": 15000,
+    "frames": 437,
+    "durationMs": 25009,
+    "fps": 17.47,
+    "median": 50.1,
+    "p95": 83.3,
+    "p99": 100,
+    "laps": 1,
+    "minZ": -100.6478600000042,
+    "endZ": -62.51963999999605
+  }
+]

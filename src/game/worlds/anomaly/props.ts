@@ -1,7 +1,8 @@
 import { type Kit, type P, silver, dark, iron, trim } from './kit'
+import * as T from 'three'
 import { bikes, gardens, machineZ, poles, lots } from './layout'
 
-function bicycle(k: Kit, s: number, z: number) {
+export function bicycle(k: Kit, s: number, z: number) {
   const at = (u: number, y: number, v = 0): P => [s * (3 + v), y + 0.08, z + u]
   const bar = (a: P, b: P, r = 0.018, c = 0x33545b) => k.rod(a, b, r, c, 8)
   for (const u of [-0.54, 0.54]) {
@@ -124,9 +125,8 @@ export function plants(k: Kit, x: number, z: number, y: number, h: number, seed:
     }
   }
 }
-import * as T from 'three'
 
-function drinks(k: Kit, z: number) {
+export function drinks(k: Kit, z: number) {
   k.shadow(3.09, 0.081, z, 1.29, 1.64)
   for (const j of [-0.44, 0.44]) k.box([3.12, 0.161, z + j], [0.89, 0.165, 0.109], iron)
   k.box([3.13, 1.034, z], [0.861, 1.716, 1.178], 0xd9d9d0)
@@ -241,6 +241,10 @@ export function utilities(k: Kit) {
     }
     for (const side of [-1, 1]) {
       const lot = lots.find(([l, a, b]) => side === l && z <= a && z >= b)
+      if (z < -49) {
+        k.box([side * 3.6, 5.48, z], [0.24, 0.24, 0.159], trim)
+        for (const dh of [0, 0.13]) k.cable([x, 6.15 + dh, z], [side * 3.6, 5.41 + dh, z], 0.39, 0.013)
+      }
       if (lot) {
         const tap = Math.min(lot[1] - 0.32, z + 0.5)
         k.box([side * lot[5], 5.48, tap], [0.24, 0.25, 0.146], trim)

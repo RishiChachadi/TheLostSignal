@@ -1,3 +1,6 @@
+import { crossing } from './crossing'
+import { storefronts } from './storefronts'
+import { Windows } from './Windows'
 import { Signs } from './Signs'
 import { limits } from './limits'
 import { useEffect, useMemo } from 'react'
@@ -48,10 +51,16 @@ export function buildStreet(quality: WorldSceneProps['quality']) {
   props(k)
   utilities(k)
   pavement(k)
-  for (const g of k.shapes.values()) g.dispose()
+  const market = new Kit(quality)
+  crossing(market)
+  storefronts(market)
+  const batches = (kit: Kit) => {
+    for (const g of kit.shapes.values()) g.dispose()
+    return (Object.keys(kit.batches) as Finish[]).map((f) => [f, kit.batches[f].finish()] as const)
+  }
   return {
-    halos: k.halos,
-    geometries: (Object.keys(k.batches) as Finish[]).map((f) => [f, k.batches[f].finish()] as const),
+    halos: [...k.halos, ...market.halos],
+    geometries: [...batches(k), ...batches(market)],
   }
 }
 function Rain({ count }: { count: number }) {
@@ -60,7 +69,7 @@ function Rain({ count }: { count: number }) {
     for (let i = 0; i < count; i++) {
       const x = Math.random() * 3.96 - 1.98,
         y = Math.random() * 10,
-        z = Math.random() * 52 - 45
+        z = Math.random() * 108 - 101
       points.push(x, y, z, x, y + 0.16, z)
     }
     const g = new T.BufferGeometry()
@@ -127,7 +136,7 @@ export function District({ quality }: Pick<WorldSceneProps, 'quality'>) {
       <color attach="background" args={[env.skyColor]} />
       <fogExp2 attach="fog" args={[env.fogColor, env.fogDensity]} />
       {geometries.map(([f, g]) => (
-        <mesh key={f} geometry={g}>
+        <mesh key={g.uuid} geometry={g}>
           <meshBasicMaterial
             vertexColors
             map={f === 'stone' || f === 'wood' ? maps[f].map : f === 'metal' ? maps.stone.map : null}
@@ -143,8 +152,9 @@ export function District({ quality }: Pick<WorldSceneProps, 'quality'>) {
         </sprite>
       ))}
       <Signs />
+      <Windows quality={quality} reduced={reduced} />
       <mesh>
-        <sphereGeometry args={[91, 32, 24]} />
+        <sphereGeometry args={[142, 32, 24]} />
         <shaderMaterial
           side={T.BackSide}
           depthWrite={false}
@@ -163,7 +173,7 @@ export function District({ quality }: Pick<WorldSceneProps, 'quality'>) {
         />
       </mesh>
       <WetStreet quality={quality} reduced={reduced} />
-      {!reduced && <Rain count={quality === 'high' ? 3700 : quality === 'low' ? 820 : 1950} />}
+      {!reduced && <Rain count={quality === 'high' ? 7500 : quality === 'low' ? 1700 : 3950} />}
     </>
   )
 }

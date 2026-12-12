@@ -1,0 +1,142 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { Group, Mesh, ShaderMaterial, Vector3, Frustum, Matrix4, Sphere } from 'three'
+import { makeRoom } from './rooms'
+import type { Quality } from '../../state/settings'
+import { clearApproach, panes, type Pane } from './glimpses'
+
+// Sky directions follow the actual view (including the reflected camera).
+const sky = `
+varying vec2 st;
+varying vec3 point;
+uniform float time;
+uniform bool night;
+float hash(vec2 p){return fract(sin(dot(p,vec2(45.12,78.4)))*4192.34);}
+float noise(vec2 p){
+ vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(a),hash(a+vec2(1,0)),f.x),mix(hash(a+vec2(0,1)),hash(a+1.),f.x),f.y);
+}
+void main(){
+ vec3 ray=normalize(point-cameraPosition);
+ vec2 uv=st+vec2(ray.z*.19,.089*ray.y);
+ vec3 c;
+ if(night){
+   vec2 p=uv+vec2(.0015*time,0.);
+   float w=exp(-7.*abs(p.y-.27-.41*p.x))*noise(p*6.)*noise(p*14.);
+   c=vec3(.022,.034,.095)+vec3(.54,.32,.56)*w;
+   for(int i=1;i<=3;i++){
+     vec2 cell=p*(31.+float(i)*19.);
+     float a=hash(floor(cell));
+     float star=smoothstep(.94,1.,a)*exp(-110.*dot(fract(cell)-.5,fract(cell)-.5));
+     c+=vec3(.9,.82,.69)*star*(.8+.18*sin(time*.34+a*79.));
+   }
+ }else{
+   float y=uv.y-.53;
+   if(y>0.){
+     c=mix(vec3(.99,.95,.79),vec3(.18,.61,.9),smoothstep(0.,.54,y));
+     vec2 p=uv*vec2(7.,13.)+vec2(time*.018,0.);
+     float cloud=noise(p)*.61+noise(p*2.)*.29+noise(p*5.)*.1;
+     c=mix(c,vec3(1.,.98,.91),smoothstep(.54,.73,cloud));
+   }else{
+     float d=-y;
+     vec2 p=vec2(uv.x*34.,12./(.27+d)+time*.38);
+     float wave=noise(p)+.36*noise(p*2.6-time*.27);
+     c=mix(vec3(.14,.42,.61),vec3(.13,.76,.79),d*1.7)+wave*.104;
+     c+=smoothstep(.75,1.19,wave)*(.23+.47*exp(-18.*abs(uv.x-.57)));
+     c+=smoothstep(.32,.56,d)*smoothstep(.43,.81,wave)*.48;
+   }
+ }
+ gl_FragColor=vec4(c,1.);
+}`
+const vertex = `varying vec2 st;varying vec3 point;
+void main(){st=uv;point=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
+
+export function windowRate(distance: number, quality: Quality, reduced: boolean) {
+  if (reduced || distance > 16) return 0
+  if (distance > 9) return 6
+  return quality === 'low' ? 12 : quality === 'standard' ? 24 : 48
+}
+type Props = { quality: Quality; reduced: boolean }
+function Glimpse({ pane: p, quality, reduced }: Props & { pane: Pane }) {
+  const group = useRef<Group>(null),
+    arm = useRef<Mesh>(null),
+    horizon = useRef<ShaderMaterial>(null)
+  const room = useMemo(() => makeRoom(p.kind, quality === 'low'), [p, quality])
+  const night = p.kind === 'space',
+    y = p.sill + p.h / 2
+  const uniforms = useMemo(() => ({ time: { value: 0 }, night: { value: night } }), [night])
+  const elapsed = useRef(0),
+    last = useRef(0)
+  const bounds = useMemo(() => new Sphere(new Vector3(p.x, p.base + y, p.z), Math.hypot(p.w, p.h) / 2), [p, y])
+  const reflected = useMemo(() => {
+    const b = bounds.clone()
+    b.center.y *= -1
+    return b
+  }, [bounds])
+  const view = useMemo(() => new Frustum(), [])
+  const projection = useMemo(() => new Matrix4(), [])
+  useEffect(() => () => room.dispose(), [room])
+  useFrame(({ camera }, dt) => {
+    const d = bounds.center.distanceTo(camera.position)
+    camera.updateMatrixWorld()
+    view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    const visible =
+      d < 26 &&
+      clearApproach(p, camera.position.x, camera.position.z) &&
+      (p.x - camera.position.x) * Math.sign(p.x) > 0 &&
+      (view.intersectsSphere(bounds) || view.intersectsSphere(reflected))
+    group.current!.visible = visible
+    const rate = windowRate(d, quality, reduced)
+    if (!visible || !rate) return
+    elapsed.current += Math.min(dt, 0.1)
+    if (elapsed.current - last.current < 1 / rate) return
+    const t = (last.current = elapsed.current)
+    if (arm.current && room.motion) {
+      if (p.kind === 'records') arm.current.rotation.z = 0.105 * Math.sin(t * 1.37)
+      else arm.current.position.x = 0.19 * Math.sin(t * 0.59)
+    }
+    if (horizon.current) horizon.current.uniforms.time.value = t
+  })
+  return (
+    <group position={[p.x, p.base, p.z]} rotation={[0, (-Math.sign(p.x) * Math.PI) / 2, 0]}>
+      <group ref={group}>
+        <mesh geometry={room.body}>
+          <meshBasicMaterial vertexColors />
+        </mesh>
+        {room.motion && (
+          <mesh ref={arm} geometry={room.motion.moving} position={room.motion.pivot}>
+            <meshBasicMaterial vertexColors />
+          </mesh>
+        )}
+        {(night || p.kind === 'sea') && (
+          <mesh position={[0, night ? 1.43 : y, night ? -2.97 : -0.465]}>
+            <planeGeometry args={night ? [2.44, 2.69] : [2.9, 1.74]} />
+            <shaderMaterial ref={horizon} uniforms={uniforms} vertexShader={vertex} fragmentShader={sky} />
+          </mesh>
+        )}
+      </group>
+      <mesh position={[0, y, 0.008]}>
+        <planeGeometry args={[p.w, p.h]} />
+        <meshBasicMaterial color="#aec8d5" transparent opacity={0.052} depthWrite={false} />
+      </mesh>
+    </group>
+  )
+}
+export function Windows({ quality, reduced }: Props) {
+  const group = useRef<Group>(null)
+  const override = new URLSearchParams(location.search).get('windows')
+  const budget = override === 'low' || override === 'standard' || override === 'high' ? override : quality
+  useEffect(() => {
+    Object.assign(window, { streetWindows: group.current })
+    return () => {
+      Reflect.deleteProperty(window, 'streetWindows')
+    }
+  }, [])
+  return (
+    <group ref={group}>
+      {panes.map((p) => (
+        <Glimpse key={p.kind} pane={p} reduced={reduced} quality={budget} />
+      ))}
+    </group>
+  )
+}

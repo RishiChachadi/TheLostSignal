@@ -3,9 +3,13 @@ import { CanvasTexture, SRGBColorSpace } from 'three'
 
 // Original fictional shop and equipment lettering. No external font requests.
 const plates = [
-  ['つきの商店', -4.61, 3.03, -47.5, 0, 4.87, 0.49, '#492e20', '#ffd692'],
-  ['珈琲とパン', 5.54, 3.03, -47.49, 0, 4.86, 0.49, '#153438', '#bee2db'],
-  ['営業中', -2.36, 1.98, -48.12, 0, 0.96, 0.34, '#ffe2ae', '#a14029'],
+  ['中古レコード', -3.475, 2.736, -53.1, 1, 3.168, 0.305, '#ebbe7a', '#442920'],
+  ['食堂', -2.732, 2.159, -59.827, 1, 0.163, 0.412, '#4c2719', '#ffb757'],
+  ['食品・日用品', 2.556, 2.877, -57.85, -1, 3.33, 0.211, '#283d41', '#c6e4e3'],
+  ['定食', -5.841, 3.061, -48.247, 0, 4.26, 0.319, '#441d16', '#ffbf75'],
+  ['うどん', 5.841, 3.061, -48.247, 0, 4.26, 0.319, '#f1e3bf', '#334954'],
+  ['駅入口', 0, 3.38, -100.418, 0, 4.18, 0.542, '#132331', '#d5e8e7'],
+
   ['青葉クリーニング', 3.167, 2.83, -13.5, -1, 3.62, 0.32, '#3b5359', '#aba68e'],
   ['月の水', 2.684, 0.812, -10.21, -1, 0.47, 0.25, '#213b58', '#89bccc'],
   ['つめたい', 3.11, 1.27, -9.825, 0, 0.59, 0.36, '#c0dde2', '#3a5866'],
@@ -28,7 +32,10 @@ export function Signs() {
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.font = 'bold ' + Math.floor(c.height * 0.69) + 'px sans-serif'
-        ctx.fillText(message.split('').join(' '), c.width / 2, c.height * 0.54, c.width * 0.9)
+        if (h > w) {
+          ctx.font = 'bold 352px sans-serif'
+          message.split('').forEach((glyph, j) => ctx.fillText(glyph, c.width / 2, c.height * (0.26 + j * 0.5)))
+        } else ctx.fillText(message.split('').join(' '), c.width / 2, c.height * 0.54, c.width * 0.9)
         const map = new CanvasTexture(c)
         map.colorSpace = SRGBColorSpace
         map.anisotropy = 4
