@@ -95,28 +95,31 @@ export const coldStorageWallBoxes: readonly Box[] = [
   [[25.65, 1.65, 12.7], [0.4, 3.4, 3.4]],
 ]
 
-export const coldStorageRailingObstacles: readonly ObstacleBounds[] = [
-  // Upper terrace west edge (Z: 1.4..4.3)
-  { minX: -11.35, maxX: -11.0, minZ: 1.3, maxZ: 4.35, minY: UPPER_Y, maxY: UPPER_Y + 1.3 },
-  // Upper terrace south rim (X: -11.2..4.25, leaving stair head X in [4.2..6.6] open)
-  { minX: -11.2, maxX: 4.25, minZ: 4.05, maxZ: 4.35, minY: UPPER_Y, maxY: UPPER_Y + 1.3 },
-  // Upper terrace east edge (X = 6.8, Z: -0.2..4.25)
-  { minX: 6.6, maxX: 6.95, minZ: -0.3, maxZ: 4.35, minY: UPPER_Y, maxY: UPPER_Y + 1.3 },
-  // Upper terrace north-east return between Vault & stair head (X: 4.2..6.8, Z = -0.2)
-  { minX: 4.2, maxX: 6.95, minZ: -0.35, maxZ: -0.05, minY: UPPER_Y, maxY: UPPER_Y + 1.3 },
+// Endpoints are inset at least one base-plate radius. Both guards and blockers follow these runs.
+export const guardRuns = [
+  [-11.1, UPPER_Y, 1.4, -11.1, UPPER_Y, 4.12, 2],
+  [-11.1, UPPER_Y, 4.12, 4.28, UPPER_Y, 4.12, 6],
+  [6.52, UPPER_Y, -0.12, 6.52, UPPER_Y, 4.12, 2],
+  [4.2, UPPER_Y, -0.12, 6.52, UPPER_Y, -0.12, 2],
+  [4.28, UPPER_Y, 4.12, 4.28, 0, 10.76, 5],
+  [6.52, UPPER_Y, 4.12, 6.52, 0, 10.76, 5],
+  [6.52, 0, 10.76, 20.42, 0, 10.76, 6],
+  [20.42, 0, 10.76, 20.42, 0, 11.1, 1],
+  [4.28, 0, 10.76, 4.28, 0, 14.49, 2],
+  [4.28, 0, 14.49, 3.3, 0, 14.49, 1],
+  [3.3, 0, 14.49, 3.3, 0, 17.5, 2],
+  [3.3, 0, 17.5, 8.5, 0, 17.5, 3],
+  [8.5, 0, 14.31, 8.5, 0, 17.5, 2],
+  [8.5, 0, 14.31, 20.44, 0, 14.31, 5],
+] as const
 
-  // Exterior staircase West & East guardrails (full stair span Z: 4.2..11.05)
-  { minX: 3.95, maxX: 4.22, minZ: 4.15, maxZ: 11.15, minY: LOWER_Y, maxY: UPPER_Y + 1.3 },
-  { minX: 6.58, maxX: 6.85, minZ: 4.15, maxZ: 10.75, minY: LOWER_Y, maxY: UPPER_Y + 1.3 },
-
-  // Lower walkway & bench overlook cliff railings
-  { minX: 3.0, maxX: 4.22, minZ: 10.6, maxZ: 17.7, minY: LOWER_Y, maxY: LOWER_Y + 1.35 },
-  { minX: 3.0, maxX: 8.75, minZ: 17.45, maxZ: 17.75, minY: LOWER_Y, maxY: LOWER_Y + 1.35 },
-  { minX: 8.45, maxX: 8.75, minZ: 14.3, maxZ: 17.75, minY: LOWER_Y, maxY: LOWER_Y + 1.35 },
-  { minX: 8.45, maxX: 20.6, minZ: 14.25, maxZ: 14.55, minY: LOWER_Y, maxY: LOWER_Y + 1.35 },
-  // North cliff rock wall boundary along lower walkway (Z = 10.65, X: 6.6..20.6)
-  { minX: 6.6, maxX: 20.6, minZ: 10.4, maxZ: 10.75, minY: LOWER_Y, maxY: LOWER_Y + 3.2 },
-]
+export const coldStorageRailingObstacles: readonly ObstacleBounds[] = guardRuns.map(
+  ([x,y,z,u,v,w]) => ({
+    minX: Math.min(x,u)-0.09, maxX: Math.max(x,u)+0.09,
+    minZ: Math.min(z,w)-0.09, maxZ: Math.max(z,w)+0.09,
+    minY: Math.min(y,v), maxY: Math.max(y,v)+1.1,
+  }),
+)
 
 export const coldStoragePropObstacles: readonly ObstacleBounds[] = [
   // Restoration bench (Restoration Room)

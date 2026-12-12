@@ -4,7 +4,7 @@ import {
 import { Collector, paintGeometry } from './facilityGeometry'
 import { buildArchiveInterior } from './archiveModels'
 import {
-  coldStorageFloors, coldStorageWallBoxes, exteriorStairFloors, LOWER_Y, UPPER_Y,
+  guardRuns, coldStorageFloors, coldStorageWallBoxes, exteriorStairFloors, LOWER_Y, UPPER_Y,
 } from './layout'
 
 export interface FacilityBatches {
@@ -79,8 +79,9 @@ function addPipeRailing(
     const px = x0 + dx * t
     const py = y0 + dy * t
     const pz = z0 + dz * t
-    steel.box([px, py + 0.03, pz], [0.11, 0.06, 0.11], '#393d42')
-    steel.cyl([px, py + h / 2, pz], 0.024, 0.024, h, 6, undefined, '#4b5057')
+    const foot = dy === 0 ? py : exteriorStairFloors.find(f => pz >= f.minZ && pz < f.maxZ)?.topY ?? py
+    steel.box([px, foot + 0.03, pz], [0.11, 0.06, 0.11], '#393d42')
+    steel.cyl([px, (foot + py + h) / 2, pz], 0.024, 0.024, py + h - foot, 6, undefined, '#4b5057')
   }
 
   for (const railY of [0.52, h]) {
@@ -183,7 +184,7 @@ export function buildColdStorageFacility(detailed: boolean, high = false): Facil
     const d = f.maxZ - f.minZ
     const topY = f.topY ?? 0
     const stair = exteriorStairFloors.includes(f)
-    const minY = stair ? topY - 0.17 : f.minY ?? topY - 0.45
+    const minY = stair ? topY - 0.18 : f.minY ?? topY - 0.45
     const h = topY - minY
     const cx = (f.minX + f.maxX) / 2
     const cz = (f.minZ + f.maxZ) / 2
@@ -287,18 +288,7 @@ export function buildColdStorageFacility(detailed: boolean, high = false): Facil
   amberGlow.box([-20.62, 4.45, -1.1], [0.05, 2.0, 1.35])
 
   // 6. All Perimeter, Staircase, and Overlook Metal Pipe Railings
-  addPipeRailing(steel, snow, -11.1, UPPER_Y, 1.4, -11.1, UPPER_Y, 4.15, 2)
-  addPipeRailing(steel, snow, -11.1, UPPER_Y, 4.15, 4.15, UPPER_Y, 4.15, 6)
-  addPipeRailing(steel, snow, 6.72, UPPER_Y, -0.15, 6.72, UPPER_Y, 4.15, 2)
-  addPipeRailing(steel, snow, 4.2, UPPER_Y, -0.15, 6.72, UPPER_Y, -0.15, 2)
-  // Exterior staircase sloped handrails
-  addPipeRailing(steel, snow, 4.12, UPPER_Y, 4.2, 4.12, LOWER_Y, 11.04, 4)
-  addPipeRailing(steel, snow, 6.68, UPPER_Y, 4.2, 6.68, LOWER_Y, 11.04, 4)
-  // Lower overlook & walkway railings
-  addPipeRailing(steel, snow, 3.3, LOWER_Y, 11.04, 3.3, LOWER_Y, 17.5, 3)
-  addPipeRailing(steel, snow, 3.3, LOWER_Y, 17.5, 8.5, LOWER_Y, 17.5, 3)
-  addPipeRailing(steel, snow, 8.5, LOWER_Y, 14.35, 8.5, LOWER_Y, 17.5, 2)
-  addPipeRailing(steel, snow, 8.5, LOWER_Y, 14.35, 20.5, LOWER_Y, 14.35, 5)
+  for (const [x,y,z,u,v,w,n] of guardRuns) addPipeRailing(steel, snow, x,y,z,u,v,w,n)
 
   const labels = new Collector()
   const contact = new Collector()
@@ -319,7 +309,7 @@ export function buildColdStorageFacility(detailed: boolean, high = false): Facil
   addSnowFillet(snow, -10.8, UPPER_Y, -0.05, -4.2, -0.05, 0, 1, 0.45, 0.09, Math.max(8, Math.floor(segs / 2)))
   addSnowFillet(snow, -2.2, UPPER_Y, -0.05, 3.9, -0.05, 0, 1, 0.42, 0.09, Math.max(8, Math.floor(segs / 2)))
   addSnowFillet(snow, 3.35, LOWER_Y, 17.45, 8.45, 17.45, 0, -1, 0.75, 0.14, Math.max(8, Math.floor(segs / 2)))
-  addSnowFillet(snow, 3.35, LOWER_Y, 14.35, 3.35, 17.45, 1, 0, 0.55, 0.12, Math.max(6, Math.floor(segs / 2)))
+  addSnowFillet(snow, 3.35, LOWER_Y, 14.49, 3.35, 17.45, 1, 0, 0.55, 0.12, Math.max(6, Math.floor(segs / 2)))
   addSnowFillet(snow, 8.6, LOWER_Y, 14.35, 20.3, 14.35, 0, -1, 0.48, 0.11, segs)
   if (high) {
     addSnowFillet(snow, -9.7, UPPER_Y, 3.95, -5.7, 3.95, 0, -1, 1.28, 0.13, 26)

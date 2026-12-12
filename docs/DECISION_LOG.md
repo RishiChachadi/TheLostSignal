@@ -148,3 +148,7 @@ Adopted the RTX 5060 Laptop GPU as the primary High visual target and retained I
 ### 2026-12-11 (Milestone 10A.2) — Archive interior and working restoration
 
 Kept the surveyed room plan and moved visual emphasis to the recovery deck, illuminated window desk and music corner. The fixed furniture footprints limit placing all three elements in one view as in the concept. Grouped original, fitted models into the existing material batches with a shared label atlas. Chose one short inspect-and-start sequence with physical feedback and the inherited discovery ID. [Design](COLD_STORAGE_DESIGN.md) · [Evidence](screenshots/milestone-10a.2/README.md)
+
+### M10A.2.1 — Cold Storage structural repair
+
+Surveyed the actual floor outline at 9006ce5. Moved the stair rails onto the treads, extended the tread bottoms to their stringers, seated posts at individual tread heights and traced the inset west dogleg and north walk edge to the tunnel. Collision follows the same runs. Clamp final terrain samples within one mesh cell of the facility pads after High sculpting to prevent coarse triangles crossing the floors. No owner defect coordinates were available. Checked plate footprints, deck clearances, both traversal directions and jump barriers in the Cold Storage suite.

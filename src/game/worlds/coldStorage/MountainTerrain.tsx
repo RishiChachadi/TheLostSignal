@@ -197,7 +197,7 @@ function createTerrainDetailTexture(high: boolean): CanvasTexture {
   return tex
 }
 
-function buildTerrainPatch(
+export function buildTerrainPatch(
   minX: number,
   maxX: number,
   minZ: number,
@@ -217,7 +217,16 @@ function buildTerrainPatch(
   for (let i = 0; i < pos.count; i++) {
     const wx = pos.getX(i) + cx
     const wz = pos.getZ(i) + cz
-    const height = high ? sculptAlpineElevation(wx, wz) : sampleAlpineElevation(wx, wz)
+    let height = high ? sculptAlpineElevation(wx, wz) : sampleAlpineElevation(wx, wz)
+    // Include a whole grid cell around the decks so coarse triangles cannot cut through them.
+    if (minZ < 0) {
+      const dx = (maxX - minX) / segX
+      const dz = (maxZ - minZ) / segZ
+      if (wx >= -21.4-dx && wx <= 13.2+dx && wz >= -7.2-dz && wz <= 4.2+dz)
+        height = Math.min(height, 2.55)
+      if (wx >= 3.2-dx && wx <= 26+dx && wz >= 4.2-dz && wz <= 17.6+dz)
+        height = Math.min(height, -0.55)
+    }
     const skirt = skirtEnd === minZ ? 1 : smoothstep(minZ, skirtEnd, wz)
     pos.setXYZ(i, wx, -36 + (height + 36) * skirt, wz)
     uv.setXY(i, wx * 0.10 + height * 0.015, wz * 0.078 + height * 0.065)

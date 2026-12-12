@@ -149,3 +149,35 @@ describe('Cold Storage (M10)', () => {
     expect(m.y).toBeCloseTo(3.24, 2)
   })
 })
+
+import { guardRuns, coldStorageFloors } from '../src/game/worlds/coldStorage/layout'
+import { buildTerrainPatch } from '../src/game/worlds/coldStorage/MountainTerrain'
+
+it('seats every railing plate on a slab and guards both sides of the lower walk', () => {
+  for (const [x,,z,u,,w,n] of guardRuns) {
+    for (let i=0; i<=n; i++) {
+      const px=x+(u-x)*i/n, pz=z+(w-z)*i/n
+      expect(coldStorageFloors.some(f => px >= f.minX+.055 && px <= f.maxX-.055 &&
+        pz >= f.minZ+.055 && pz <= f.maxZ-.055)).toBe(true)
+    }
+  }
+  expect(guardRuns.filter(([x,,z,u]) => x <= 9 && u >= 20.4 && z > 10)).toHaveLength(2)
+})
+
+it('keeps triangles adjacent to the decks below the walking surface', () => {
+  for (const n of [54,82,158]) {
+    const high=n===158
+    const g=high ? buildTerrainPatch(-76,85,-68,48,158,120,0,true) : buildTerrainPatch(-58,66,-42,48,n,n)
+    const p=g.attributes.position
+    for (const f of coldStorageFloors) {
+      let peak=-Infinity
+      for(let i=0;i<p.count;i++) {
+        const x=p.getX(i), z=p.getZ(i)
+        if(x>=f.minX-1 && x<=f.maxX+1 && z>=f.minZ-.95 && z<=f.maxZ+.95)
+          peak=Math.max(peak,p.getY(i))
+      }
+      expect(peak).toBeLessThan(f.topY!)
+    }
+    g.dispose()
+  }
+})
