@@ -1,0 +1,46 @@
+[
+  {
+    "off": {
+      "geometries": 1,
+      "textures": 0
+    },
+    "on": {
+      "geometries": 19,
+      "textures": 14
+    },
+    "programs": 8
+  },
+  {
+    "off": {
+      "geometries": 1,
+      "textures": 0
+    },
+    "on": {
+      "geometries": 19,
+      "textures": 14
+    },
+    "programs": 8
+  },
+  {
+    "off": {
+      "geometries": 1,
+      "textures": 0
+    },
+    "on": {
+      "geometries": 19,
+      "textures": 14
+    },
+    "programs": 8
+  },
+  {
+    "off": {
+      "geometries": 1,
+      "textures": 0
+    },
+    "on": {
+      "geometries": 19,
+      "textures": 14
+    },
+    "programs": 8
+  }
+]

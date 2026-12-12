@@ -131,3 +131,22 @@ The models, markings and recordings are original project work. The approved Gemi
 | Remaining chair, mugs, notebook, electronics, conduits and fixtures | Included in totals below | Included in totals below | Original ganged and bevelled meshes, hand-drawn board traces, ceramic shell, and room fixtures. |
 
 The archive models and moving reels submit 21,382 / 25,818 / 25,878 triangles before the separate status lamp and frost overlay. These are authored mesh totals. The performance report gives submitted scene counts from the same camera. The new 512² sRGB labels atlas uses about 1.33 MiB of RGBA8 storage with mipmaps and zero compressed asset transfer. The inherited frost mask remains 128². Reels, windows, lamp emitters and labels each use a shared finish within their respective geometry batches. The Web Audio tape, creak and guitar cues are synthesized locally in `canyonAudio.ts`. The playable recovery fragment is a separate 27,034-byte Ogg Opus file, 10.85 seconds of mono audio synthesized by `scripts/cold-storage/make-take-04.py`. It is fetched only on request from the Archive and ships under the project’s terms. [Measured render costs](screenshots/milestone-10a.2/README.md#intel-hd-graphics-4400)
+
+## M11.1 · Anomaly residential preview
+
+All of these resources stay behind the Vite development entry. None of the four owner concept PNGs are sampled at runtime. Their redistribution rights are unspecified. Reference originals remain untouched.
+
+| Resource | Origin and processing | Cost |
+| --- | --- | --- |
+| Asphalt | Rob Tuytel, [Asphalt 02](https://polyhaven.com/a/asphalt_02), [CC0](https://polyhaven.com/license), no attribution required. Verified source JPGs against the [file manifest](https://api.polyhaven.com/files/asphalt_02). Pillow WebP quality 92 at 1024², Low colour resized to 512² at quality 87. | Low 94,666 B, about 1.33 MiB decoded with mips. Detailed colour 553,768 B, normal 539,202 B and roughness 427,426 B, about 16 MiB decoded with mips. |
+| Cast and timber | Existing M07A.2 CC0 albedo derivatives above. Cast also modulates painted fixtures. | 302,314 and 46,026 B respectively. One binding per shared map. |
+| Architecture, wires, furnishings, planting, boundaries and commercial backdrop | Original indexed assemblies in [the kit](URBAN_ASSET_PIPELINE.md). No external model licence or attribution. | Five batches. Low 185,856 triangles and 10,914,776 attribute/index bytes. Standard and High 330,092 triangles and 17,263,832 bytes, before reflection. |
+| Signs and lamps | Original text, system glyphs and radial gradient | Ten 512 px wide canvases, one shared 128² halo. Two triangles per plane or sprite per view. |
+| Atmosphere and road | Original shader code and Three.js Reflector from the existing MIT dependency | One sky sphere, one road plane, [reflection target](WET_SURFACE_RENDERING.md) and [rain](RAIN_RENDERING.md) at 24 position bytes per streak. |
+| Rain, awning, hum, distant wash, footsteps | Original Web Audio synthesis in ambience.ts | One optional context and one four-second mono float buffer, 768,000 B at 48 kHz. No media files. |
+
+Source JPG MD5 values in colour, normal and roughness order are `fa19772d4817754c3efab708c651f5a8`, `338da8de636ea36133170578cac82e8e` and `ec80a2929797c1b3ffc121c4f665585a`. The common [download directory](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/) holds `asphalt_02_{diff,nor_gl,rough}_1k.jpg`.
+
+### Model screening
+
+The existing local GLB inventory contains the Receiver headphones. Reviewed catalogues for [Kenney roads](https://kenney.nl/assets/city-kit-roads), [commercial architecture](https://kenney.nl/assets/city-kit-commercial) and the [Poly by Google bicycle listing](https://poly.pizza/l/hAmINsI6or/credits) at catalogue level. The first two kits favour stylized streets. The bicycle listing credits a CC BY 3.0 model but does not establish the basket, step-through frame and fitted rack required here. No model from those listings was imported or redistributed. Authoring the fitted components together permits shared lighting, guard clearance and one set of batches. No change to the shared GLB loader.

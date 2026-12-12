@@ -152,3 +152,9 @@ Kept the surveyed room plan and moved visual emphasis to the recovery deck, illu
 ### M10A.2.1 — Cold Storage structural repair
 
 Surveyed the actual floor outline at 9006ce5. Moved the stair rails onto the treads, extended the tread bottoms to their stringers, seated posts at individual tread heights and traced the inset west dogleg and north walk edge to the tunnel. Collision follows the same runs. Clamp final terrain samples within one mesh cell of the facility pads after High sculpting to prevent coarse triangles crossing the floors. No owner defect coordinates were available. Checked plate footprints, deck clearances, both traversal directions and jump barriers in the Cold Storage suite.
+
+### M11.1 · Residential street for artistic review
+
+The new milestone authorizes an isolated World 03 slice. Kept the M10A.2.1 departure and save boundary in place. The owner-supplied hero is a PNG. Used all four references for continuity and restricted construction to the residential lane and a shopping corner visible beyond the chain. The first four lots established scale and reflected light before extending to twelve. The road stays straight for this survey. [First and final comparisons](screenshots/milestone-11.1/README.md)
+
+Chose baked local vertex lighting, projected contact patches and an unlit rendering pass for static architecture. A cached directional shadow could supply a moon shadow but would miss the multiple door and pole sources. Per-source shadow maps and screen-space occlusion would add passes to the mirrored view. Retained detailed planar reflections on both detailed presets and analytic highlights on Low. Deferred Omen judgments and all supernatural mechanics.

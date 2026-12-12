@@ -58,3 +58,7 @@ High targets 1080p/60 on the NVIDIA-equipped HP Omen. Its budget is selected on 
 ## Cold Storage restoration lifecycle
 
 The existing inspection ray selects a world target for reel inspection, deck activation or completed playback. The transient restoration phase sits in the game session and drives the local scene without a per-frame React update. Completion writes the original `cold-restoration-bench` discovery ID through the world progress API. A cancelled or interrupted cycle writes no partial state. The HTML Archive resolves discovery IDs to the corresponding public, fictional records.
+
+## World 03 development slice · M11.1
+
+The explicit `?preview=anomaly` branch in main.tsx is guarded by `import.meta.env.DEV`. [Residential](../src/game/worlds/anomaly/world.ts) has scene, environment, movement, spawn, collision and empty inspection contracts. The isolated preview shell owns one canvas and its input and audio lifecycle. No production WorldId, progress schema, Archive item or transition changes. The preview reads quality and sensitivity and keeps overrides local to the visit. Escape unmounts the district, releasing batches, labels, weather and reflection resources. The existing Cold Storage departure is unchanged. [Connection plan and controls](ANOMALY_DESIGN.md)

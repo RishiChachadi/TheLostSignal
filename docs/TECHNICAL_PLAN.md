@@ -179,3 +179,9 @@ Cold Storage High adds a sculpted eastern cirque and rear range, slope- and elev
 ### Milestone 10A.2
 
 Cold Storage adds batched, original interior models, one procedural label texture, and a movable reel pair. WebGL 2, existing material caching, and the three quality IDs carry forward. The M10A.1R landscape geometry and collision shell remain in place. Pick High on the HP Omen once available. Native Intel timing, visual review and transition checks are recorded with the build. [Interior production report](screenshots/milestone-10a.2/README.md)
+
+### M11.1 · Local residential review
+
+Run `node scripts/anomaly/review.mjs` for the playable camera captures, preset switching, controls, sound shutdown, scene remounts and reduced-motion check. Run `node scripts/anomaly/benchmark.mjs` separately while the machine is idle. Each script starts and closes a Vite server on loopback port 5181 and launches installed Chrome requesting native ANGLE OpenGL. The benchmark opens a fresh page per preset and holds forward for 20 seconds. Verify the renderer string, destination Z, frame distribution and image requests in [the evidence](screenshots/milestone-11.1/README.md). These are development measurements because production excludes World 03. Retain the production smoke route for the three released worlds. Measure the 1080p High target on the Omen when available.
+
+[Urban assets](URBAN_ASSET_PIPELINE.md) · [Wet road](WET_SURFACE_RENDERING.md) · [Rain and audio](RAIN_RENDERING.md)
