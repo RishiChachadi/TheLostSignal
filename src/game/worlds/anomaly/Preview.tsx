@@ -8,12 +8,28 @@ import { inspectPane, readEntries, recordEntry, paneTargets } from './glimpses'
 import { commercial } from './market'
 import { hero } from './layout'
 import { residential } from './world'
+import { ViewFrame } from './gravity'
+import { GravityLab, lab, labSpawn, labWorld } from './GravityLab'
+import { DragLook, JumpButton, MoveStick } from '../../../ui/TouchControls'
 import { ambience } from './ambience'
 
 const { Scene, metadata } = residential
-const collision = residential.getCollision()
+const testing = new URLSearchParams(location.search).get('gravity') === 'lab'
+const collision = testing ? labWorld : residential.getCollision()
+const spawn = testing ? labSpawn : hero
+const route = lab
 
-function Walk({ onInspect, onText }: { onInspect: (id: string) => void; onText: (text: string) => void }) {
+function Walk({
+  onInspect,
+  onText,
+  p,
+  input,
+}: {
+  p: typeof hero
+  input: ReturnType<typeof createInput>
+  onInspect: (id: string) => void
+  onText: (text: string) => void
+}) {
   const ray = useMemo(() => new Ray(), [])
   const [target, focus] = useState('')
   const [quiet, toggle] = useState(false)
@@ -27,9 +43,9 @@ function Walk({ onInspect, onText }: { onInspect: (id: string) => void; onText: 
     onText(quiet ? '' : notice || (target ? 'E  ·  Inspect window' : ''))
     return () => onText('')
   }, [notice, target, quiet, onText])
-  const p = useMemo(() => ({ ...hero }), []),
-    motion = useMemo(() => createPlayerMotion(hero), [])
-  const input = useMemo(createInput, [])
+  const motion = useMemo(() => createPlayerMotion(spawn), [])
+  const view = useMemo(() => new ViewFrame(), [])
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const sound = useMemo<{ current?: ReturnType<typeof ambience> }>(() => ({}), [])
   useEffect(() => {
     const mute = () => {
@@ -51,19 +67,20 @@ function Walk({ onInspect, onText }: { onInspect: (id: string) => void; onText: 
       }
       if (e.code === 'Escape') clear()
       input.keys.add(e.code)
-      if (e.code === 'KeyC') {
+      if (!testing && e.code === 'KeyC') {
         Object.assign(p, commercial)
         Object.assign(motion, createPlayerMotion(commercial))
       }
       if (e.code === 'KeyR') {
-        Object.assign(p, hero)
-        Object.assign(motion, createPlayerMotion(hero))
+        Object.assign(p, spawn)
+        Object.assign(motion, createPlayerMotion(spawn))
       }
     }
     const up = (e: KeyboardEvent) => input.keys.delete(e.code)
     const sensitivity = loadSettings(localStorage).sensitivity
     const move = (e: PointerEvent) => {
-      if (document.pointerLockElement || e.buttons) look(p, e.movementX, e.movementY, sensitivity)
+      if (e.pointerType === 'mouse' && (document.pointerLockElement || e.buttons))
+        look(p, e.movementX, e.movementY, sensitivity)
     }
     const unlock = () => {
       if (!document.pointerLockElement) clear()
@@ -74,7 +91,7 @@ function Walk({ onInspect, onText }: { onInspect: (id: string) => void; onText: 
     window.addEventListener('keyup', up)
     window.addEventListener('blur', clear)
     window.addEventListener('pointermove', move)
-    Object.assign(window, { streetPose: p })
+    Object.assign(window, { streetPose: p, streetMotion: motion })
     return () => {
       clear()
       document.removeEventListener('pointerlockchange', unlock)
@@ -84,13 +101,19 @@ function Walk({ onInspect, onText }: { onInspect: (id: string) => void; onText: 
       window.removeEventListener('blur', clear)
       window.removeEventListener('pointermove', move)
       Reflect.deleteProperty(window, 'streetPose')
+      Reflect.deleteProperty(window, 'streetMotion')
     }
   }, [input, motion, p, sound])
   useFrame(({ camera }, dt) => {
     const { x, z } = p
-    stepPlayer(p, motion, ...movement(input), input.jump, dt, collision, metadata.movement, hero)
+    stepPlayer(p, motion, ...movement(input), input.jump, dt, collision, metadata.movement, spawn)
     input.jump = false
     sound.current?.tick(motion.grounded ? Math.hypot(p.x - x, p.z - z) : 0, Math.abs(p.x) > 1.68, p.x, p.z)
+    if (testing) {
+      const shade = view.place(camera, route, p, motion.y + metadata.movement.eyeHeight, dt, reduced)
+      if (reduced) document.getElementById('comfort')!.style.opacity = String(shade)
+      return
+    }
     camera.position.set(p.x, motion.y + metadata.movement.eyeHeight, p.z)
     camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ')
     ray.origin.copy(camera.position)
@@ -121,6 +144,9 @@ function scale(q: Quality) {
   return renderScale(q, devicePixelRatio, innerWidth, innerHeight)
 }
 export function Preview() {
+  const p = useMemo(() => ({ ...spawn }), [])
+  const input = useMemo(createInput, [])
+  const touch = matchMedia('(pointer:coarse)').matches
   const [quality, set] = useState<Quality>(() => loadSettings(localStorage).quality)
   const [dpr, resize] = useState(() => scale(quality))
   const [caption, setCaption] = useState('')
@@ -139,7 +165,10 @@ export function Preview() {
         document.exitPointerLock()
         enter(false)
       }
-      if (e.code === 'Enter') enter(true)
+      if (e.code === 'Enter' && !active) {
+        Object.assign(p, spawn)
+        enter(true)
+      }
     }
     update()
     window.addEventListener('resize', update)
@@ -150,14 +179,14 @@ export function Preview() {
       window.removeEventListener('keydown', key)
       window.removeEventListener('resize', update)
     }
-  }, [quality])
+  }, [quality, active, p])
   const { fov, near, far } = metadata.environment
   return (
     <div
       className="experience"
       style={{ touchAction: 'none' }}
       onClick={(e) => {
-        if (active) void e.currentTarget.requestPointerLock?.()?.catch(() => {})
+        if (active && !touch) void e.currentTarget.requestPointerLock?.()?.catch(() => {})
       }}
     >
       <Canvas
@@ -170,11 +199,52 @@ export function Preview() {
         <Diagnostics />
         {active && (
           <>
-            <Walk onText={setCaption} onInspect={(id) => save(recordEntry(localStorage, entries, id))} />
-            <Scene quality={quality} />
+            <Walk
+              input={input}
+              p={p}
+              onText={setCaption}
+              onInspect={(id) => save(recordEntry(localStorage, entries, id))}
+            />
+            {testing ? <GravityLab /> : <Scene quality={quality} />}
           </>
         )}
       </Canvas>
+      {active && (
+        <div
+          id="comfort"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'radial-gradient(circle, transparent 20%, #091019ed 72%)',
+            opacity: 0,
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+      {active && touch && (
+        <>
+          <DragLook player={p} sensitivity={loadSettings(localStorage).sensitivity} />
+          <MoveStick input={input} />
+          <JumpButton input={input} />
+          <button className="touch-inspect" onClick={() => (input.inspect = true)}>
+            Inspect
+          </button>
+          <div className="touch-actions" style={{ position: 'fixed', top: 8, left: 8 }}>
+            {['R', 'M', 'Escape'].map((key) => (
+              <button
+                key={key}
+                onClick={() =>
+                  window.dispatchEvent(
+                    new KeyboardEvent('keydown', { key, code: key === 'Escape' ? key : 'Key' + key }),
+                  )
+                }
+              >
+                {key}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       {active && caption && (
         <div
           role="status"
@@ -209,7 +279,15 @@ export function Preview() {
                   ))}
               </section>
             )}
-            <button onClick={() => enter(true)}>Enter street</button> <a href="./">Leave preview</a>
+            <button
+              onClick={() => {
+                Object.assign(p, spawn)
+                enter(true)
+              }}
+            >
+              Enter street
+            </button>{' '}
+            <a href="./">Leave preview</a>
           </div>
         </div>
       )}
