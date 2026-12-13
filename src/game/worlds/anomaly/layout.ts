@@ -1,3 +1,4 @@
+import {crossingSpawn} from './span'
 import { station, stationCollision } from './stationLayout'
 import { lampPosts, commercial, marketCollision, marketLights } from './market'
 import type { CollisionWorld } from '../../core/collision'
@@ -10,7 +11,7 @@ export const street = {
   name: 'The Anomaly',
   movement: DEFAULT_MOVEMENT_CONFIG,
   defaultSpawnId: hero.id,
-  spawns: { residential: hero, commercial, station },
+  spawns: { residential: hero, commercial, station, crossing:crossingSpawn },
   environment: { fov: 56, near: 0.035, far: 148, skyColor: '#2b4259', fogColor: '#475763', fogDensity: 0.017 },
   connections: [],
 }

@@ -1,7 +1,8 @@
-import { Bend } from './gravity'
+import { spanCollision } from './span'
+import { CrossingRoute } from './gravity'
 import { rect, stationZ } from './market'
 import type { CollisionWorld } from '../../core/collision'
-export const railway = new Bend(-154, 19)
+export const railway = new CrossingRoute(-154, 19)
 export const terminus = -212
 export const station = { id: 'station', x: 0, y: 0, z: -97, yaw: 0, pitch: 0.04 }
 export const gateXs = [-2.32, -0.78, 0.78, 2.32]
@@ -23,7 +24,7 @@ export const plates = [
   ['lost', 3.507, 1.74, boardZ, -1, 3.23, 1.096],
 ] as const
 export const stationCollision: CollisionWorld = {
-  floors: [rect(0, -106.5, 5.6, 11.02), rect(1.35, -162, 7, 100)],
+  floors: [...spanCollision.floors, rect(0, -106.5, 5.6, 11.02), rect(1.35, -162, 7, 100)],
   obstacles: [
     ...[-1, 1].flatMap((s) => [rect(s * 4.4, stationZ, 3.2, 0.3), rect(s * 2.93, -106.5, 0.26, 11)]),
     rect(-2.5, -112, 0.94, 0.22),
@@ -35,13 +36,12 @@ export const stationCollision: CollisionWorld = {
     rect(3.07, -128, 1.14, 1.33),
     rect(3.65, boardZ, 0.52, 3.54),
     ...posts.map((z) => rect(4.38, z, 0.36, 0.4)),
-    rect(1.35, terminus, 7, 0.38),
+    ...spanCollision.obstacles,
   ],
   ceilings: [
+    ...(spanCollision.ceilings ?? []),
     ...plates.flatMap(([, x, y, z, r, w, h]) =>
-      r === 0 && z < -101
-        ? [{ ...rect(x, z - 0.096, w + 0.086, 0.19), bottomY: y - h / 2 - 0.046 }]
-        : [],
+      r === 0 && z < -101 ? [{ ...rect(x, z - 0.096, w + 0.086, 0.19), bottomY: y - h / 2 - 0.046 }] : [],
     ),
     { ...rect(0, -106.5, 5.6, 11), bottomY: 2.93 },
     { ...rect(1.35, -133, 7, 37), bottomY: 2.62 },

@@ -1,3 +1,4 @@
+import { crossingSpawn } from './span'
 import { railway, station } from './stationLayout'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
@@ -68,6 +69,10 @@ function Walk({
       }
       if (e.code === 'Escape') clear()
       input.keys.add(e.code)
+      if (!testing && e.code === 'KeyX') {
+        Object.assign(p, crossingSpawn)
+        Object.assign(motion, createPlayerMotion(crossingSpawn))
+      }
       if (!testing && e.code === 'KeyT') {
         Object.assign(p, station)
         Object.assign(motion, createPlayerMotion(station))
@@ -206,7 +211,7 @@ export function Preview() {
               onText={setCaption}
               onInspect={(id) => save(recordEntry(localStorage, entries, id))}
             />
-            {testing ? <GravityLab /> : <Scene quality={quality} />}
+            {testing ? <GravityLab /> : <Scene quality={quality} player={p} />}
           </>
         )}
       </Canvas>
@@ -231,7 +236,7 @@ export function Preview() {
             Inspect
           </button>
           <div className="touch-actions" style={{ position: 'fixed', top: 8, left: 8 }}>
-            {(testing ? ['R', 'Escape'] : ['T', 'C', 'R', 'M', 'Escape']).map((key) => (
+            {(testing ? ['R', 'Escape'] : ['X', 'T', 'C', 'R', 'M', 'Escape']).map((key) => (
               <button
                 key={key}
                 onClick={() =>
@@ -267,7 +272,7 @@ export function Preview() {
             <h1>The Anomaly</h1>
             <p>WASD to walk · Drag to look · Space to jump · R to reset</p>
             <p>1 Low · 2 Standard · 3 High · M for sound</p>
-            <p>T for station · C for shops · E to inspect · H to hide captions</p>
+            <p>X for crossing · T for station · C for shops · E to inspect · H to hide captions</p>
             {entries.length > 0 && (
               <section aria-label="Window archive">
                 <h2>Other lives</h2>

@@ -60,7 +60,7 @@ function hall(k: Kit) {
   ])
     k.box([x, 0.58, -112], [w, 1.16, 0.22], enamel)
 }
-function bench(k: Kit, x: number, z: number, dir: number) {
+export function bench(k: Kit, x: number, z: number, dir: number) {
   k.shadow(x, 0.008, z, 1.6, 3.37)
   for (const u of [-0.92, 0.92]) {
     for (const s of [-1, 1]) {
@@ -82,9 +82,9 @@ function bench(k: Kit, x: number, z: number, dir: number) {
     ])
   }
 }
-function shelter(k: Kit, x: number, w: number) {
-  const z = -132.8
-  for (const u of columns) {
+export function shelter(k: Kit, x: number, w: number, z = -132.8) {
+  for (const offset of columns) {
+    const u = offset + 132.8 + z
     k.shadow(x, 0.009, u, 0.91, 1.27)
     k.box([x, 0.136, u], [0.375, 0.27, 0.382], concrete, 'stone')
     k.box([x, 1.84, u], [0.164, 3.56, 0.191], 0xa69983)
@@ -108,7 +108,8 @@ function shelter(k: Kit, x: number, w: number) {
     k.box([x + s * w * 0.5, 3.74 + w * 0.029, z], [0.11, 0.31, 36], iron)
     for (const e of [-18, 18])
       k.box([x + s * w * 0.25, 3.723, z + e], [w * 0.514, 0.195, 0.122], iron, 'metal', [0, 0, a])
-    for (const u of lightsZ) {
+    for (const offset of lightsZ) {
+      const u = offset + 132.8 + z
       const lx = x + s * w * 0.24
       for (const dz of [-0.62, 0.62]) k.rod([lx, 3.21, u + dz], [lx, 3.751, u + dz], 0.014, iron)
       tube(k, lx, 3.235, u, 1.73)
@@ -294,11 +295,12 @@ function town(k: Kit) {
   }
 }
 function landing(k: Kit) {
-  // Back beam, blank shutters, sealed future doorway.
-  k.box([-4.8, -0.94, terminus], [19.46, 2, 0.22], iron)
-  k.box([1.35, 2.31, terminus], [7.02, 4.68, 0.38], concrete, 'stone')
-  k.box([1.35, 1.59, -211.781], [3.77, 3.2, 0.133], iron)
-  for (let j = 0; j < 32; j++) k.box([1.35, 0.046 + j * 0.092, -211.686], [3.46, 0.089, 0.074], 0x626364)
+  // A gate in the same local frame as the upper landing.
+  for (const s of [-1, 1]) {
+    k.box([1.35 + s * 2.84, 1.53, terminus], [1.32, 3.06, 0.46], concrete, 'stone')
+    k.box([1.35 + s * 2.2, 1.53, terminus], [0.075, 3.06, 0.52], enamel)
+  }
+  k.box([1.35, 3.77, terminus], [7, 1.42, 0.46], concrete, 'stone')
   k.box([1.35, 3.38, -211.56], [6.61, 0.16, 1.1], trim)
   tube(k, 1.35, 3.27, -211.58, 0.61)
   for (const z of [boardZ - 1.54, boardZ + 1.54]) k.box([3.65, 1.34, z], [0.119, 2.68, 0.134], iron)
@@ -344,10 +346,6 @@ export function buildStation(quality: Quality) {
   city.box([0, -1.034, -106.48], [6.04, 1.99, 11.05], concrete, 'stone')
   city.box([-11.99, 0.53, -112], [5.02, 1.08, 0.21], iron)
   city.box([-5.8, -0.789, -112], [7.44, 2.39, 0.26], concrete, 'stone')
-  for (const x of [-4.06, -7.68]) {
-    for (const t of [-0.62, 0.62]) k.box([x + t, -0.28, -211.74], [0.164, 1.12, 0.16], iron)
-    k.box([x, 0.23, -211.74], [2.187, 0.342, 0.219], rust)
-  }
   const v = new Vector3()
   const bend = (coords: number[]) => {
     for (let i = 0; i < coords.length; i += 3) {

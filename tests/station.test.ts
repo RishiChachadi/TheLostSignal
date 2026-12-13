@@ -26,7 +26,7 @@ it('has continuous support along the centre lane and both platform edges stay gu
   for (const x of gateXs) expect(valid(x, -106, 0.5)).toBe(false)
   expect(valid(3.13, -128)).toBe(false)
   expect(valid(3.65, boardZ)).toBe(false)
-  expect(valid(0, terminus, 0.5)).toBe(false)
+  expect(valid(0, terminus, 0.5)).toBe(true)
 })
 it.each([10, 60])(
   'walks through the centre gates, jumps up the bend and returns to the street at %i Hz',
@@ -38,7 +38,7 @@ it.each([10, 60])(
         stepPlayer(p, m, 0, sign, i % hz === 0, 1 / hz, collision, street.movement, station)
         if (!Number.isFinite(m.vy) || m.y < 0 || m.y > 0.524) throw Error('lost jump')
       }
-      if (sign > 0) expect(p.z).toBeCloseTo(-211.54, 1)
+      if (sign > 0) expect(p.z).toBeCloseTo(-214, 1)
       else expect(p.z).toBeGreaterThan(-96)
     }
   },

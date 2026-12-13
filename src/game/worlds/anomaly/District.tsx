@@ -1,3 +1,5 @@
+import { Crossing, cosmos } from './Crossing'
+import type { Player } from '../../core/player'
 import { Station } from './Station'
 import { useRef } from 'react'
 import { crossing } from './crossing'
@@ -109,7 +111,7 @@ function Rain({ count }: { count: number }) {
   })
   return <primitive object={rain} />
 }
-export function District({ quality }: Pick<WorldSceneProps, 'quality'>) {
+export function District({ quality, player }: Pick<WorldSceneProps, 'quality'> & { player: Player }) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const maps = useSurfaceMaterials(surfaces, false)
   const { halos, geometries } = useMemo(() => buildStreet(quality), [quality])
@@ -134,8 +136,18 @@ export function District({ quality }: Pick<WorldSceneProps, 'quality'>) {
   useEffect(() => () => geometries.forEach(([, g]) => g.dispose()), [geometries])
   const streetGroup = useRef<T.Group>(null)
   const mirror = useRef<T.Group>(null)
+  const backdrop = useRef<T.ShaderMaterial>(null)
+  const dusk = useMemo(() => new T.Color(0x393548), [])
+  const weather = useMemo(() => ({ amount: { value: 0 } }), [])
+  const prior = useRef<T.Group>(null)
   const sky = useRef<T.Mesh>(null)
-  useFrame(({ camera }) => {
+  useFrame(({ camera, scene }) => {
+    const t = T.MathUtils.smoothstep(-player.z, 200, 220)
+    backdrop.current!.uniforms.amount.value = t
+    const fog = scene.fog as T.FogExp2
+    fog.density = 0.017 - 0.004 * t
+    fog.color.set(street.environment.fogColor).lerp(dusk, t)
+    prior.current!.visible = player.z > -292
     sky.current!.position.copy(camera.position)
     streetGroup.current!.visible = camera.position.z > -149
     mirror.current!.visible = camera.position.z > -114
@@ -145,7 +157,10 @@ export function District({ quality }: Pick<WorldSceneProps, 'quality'>) {
     <>
       <color attach="background" args={[env.skyColor]} />
       <fogExp2 attach="fog" args={[env.fogColor, env.fogDensity]} />
-      <Station quality={quality} halo={halo} stone={maps.stone.map} wood={maps.wood.map} reduced={reduced} />
+      <Crossing player={player} quality={quality} halo={halo} stone={maps.stone.map} wood={maps.wood.map} />
+      <group ref={prior}>
+        <Station quality={quality} halo={halo} stone={maps.stone.map} wood={maps.wood.map} reduced={reduced} />
+      </group>
       <group ref={streetGroup}>
         {geometries.map(([f, g]) => (
           <mesh key={g.uuid} geometry={g}>
@@ -185,14 +200,9 @@ export function District({ quality }: Pick<WorldSceneProps, 'quality'>) {
         varying vec3 v;
         void main(){v=position; gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}
       `}
-          fragmentShader={`
-        varying vec3 v;
-        void main(){
-          vec3 d=normalize(v);
-          float h=smoothstep(-.04,.61,d.y);
-          float cloud=sin(d.z*31.+sin(d.x*22.))*sin(d.y*25.+d.x*7.);
-          gl_FragColor=vec4(mix(vec3(.33,.386,.44),vec3(.062,.107,.18),h)+.012*cloud,1.);
-        }`}
+          ref={backdrop}
+          uniforms={weather}
+          fragmentShader={cosmos}
         />
       </mesh>
     </>

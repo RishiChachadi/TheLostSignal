@@ -17,7 +17,7 @@ function walk(z: number, xDir: number, zDir: number, count = 60, jump = true) {
 }
 it('keeps the residential preview out of saves and allows the whole level route', () => {
   expect(worldMetadataRegistry).not.toHaveProperty(street.id)
-  expect(walk(hero.z, 0, -1, 1330, false).z).toBeCloseTo(-211.54, 1)
+  expect(walk(hero.z, 0, -1, 3100, false).z).toBeCloseTo(-502.05, 1)
   expect(walk(-43, 0, 1, 330).z).toBeCloseTo(5.73, 1)
 })
 it('crosses the kerbs and stops against both service gates', () => {
