@@ -19,6 +19,7 @@ const basis = new T.Matrix3()
 
 // Bake local illumination and metre-scale projection while appending indexed primitives.
 class Batch {
+  constructor(readonly lamps = lights) {}
   p: number[] = []
   uv: number[] = []
   c: number[] = []
@@ -44,7 +45,7 @@ class Batch {
         r = 0.127 * ambient
         a = 0.152 * ambient
         b = 0.186 * ambient
-        for (const [lx, ly, lz, lr, lg, lb, power] of lights) {
+        for (const [lx, ly, lz, lr, lg, lb, power] of this.lamps) {
           const dx = lx - x,
             dy = ly - y,
             dz = lz - z
@@ -85,11 +86,18 @@ class Batch {
   }
 }
 export class Kit {
-  batches = { stone: new Batch(), wood: new Batch(), metal: new Batch(), glow: new Batch(), shade: new Batch() }
+  batches: Record<Finish, Batch>
   shapes = new Map<string, T.BufferGeometry>()
   halos: { pos: P; size: number; color: number }[] = []
   quality: Quality
-  constructor(quality: Quality) {
+  constructor(quality: Quality, lamps = lights) {
+    this.batches = {
+      stone: new Batch(lamps),
+      wood: new Batch(lamps),
+      metal: new Batch(lamps),
+      glow: new Batch(lamps),
+      shade: new Batch(lamps),
+    }
     this.quality = quality
   }
   get low() {

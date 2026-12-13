@@ -38,10 +38,8 @@ Each `WorldDefinition` provides `{ floors, obstacles, ceilings, occluders }`:
 - **Disabled phases**: Jumping and movement are suspended in `'entry'`, `'instrument'`, `'artifact'`, `'transitioning'`, `'paused'`, `'settings'`, and `'archive'`.
 - **Visual comfort**: Zero camera shake, FOV pulse, or involuntary head-bobbing is applied during walking, jumping, or landing.
 
-## Future Directional Gravity Roadmap (M11 — *The Anomaly*)
+## M11.3 · Bounded directional gravity
 
-In M08, `MovementConfig.gravity` already captures per-world `magnitude` and unit `direction`, and vertical acceleration scales by `gravity.magnitude` (`downComponent` validated along `-Y`). To support M11 wall-walking and arbitrary localized gravity fields without breaking World 00–02:
-1. Replace world `-Y` scalar extraction in `stepPlayer` with a full orthonormal local basis `(right, up = -normalize(gravity.direction), forward)` derived per frame.
-2. Rotate look yaw/pitch cleanly around the local `up` normal and smoothly slerp the camera up-vector across gravity zone boundaries (snapping immediately when `prefers-reduced-motion: reduce` is enabled).
-3. Replace axis-aligned XZ+Y floor decomposition with oriented bounding boxes (`OBB`) or surface-normal ray/capsule queries (`up` support normal vs obstacle lateral projection) inside gravity-anomaly volumes while leaving rectilinear XZ+Y worlds unchanged.
-4. Keep M08's rule against persisting mid-air or unstable tilted checkpoint poses: saves persist only named safe anchor IDs (`currentWorldId`, `currentSpawnId`).
+The three released worlds keep their M08 solver and Y-up cameras. The Anomaly development preview uses that solver in a surface coordinate chart shared by the player volume, track sections, guards, walls and overhead bounds. Normal height replaces world Y in the chart. Movement speed, diagonal normalization, jump timing and safe recovery use the same constants at all quality levels. The camera follows a separately interpolated quaternion. Desktop and touch feed the same move and jump requests.
+
+[Equations, prototype and limits](DIRECTIONAL_GRAVITY.md) · [Platform coordinates and structural checks](STATION_DESIGN.md)

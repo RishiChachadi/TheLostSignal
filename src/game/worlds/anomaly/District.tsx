@@ -1,3 +1,5 @@
+import { Station } from './Station'
+import { useRef } from 'react'
 import { crossing } from './crossing'
 import { storefronts } from './storefronts'
 import { Windows } from './Windows'
@@ -130,30 +132,51 @@ export function District({ quality }: Pick<WorldSceneProps, 'quality'>) {
   }, [])
   useEffect(() => () => halo.dispose(), [halo])
   useEffect(() => () => geometries.forEach(([, g]) => g.dispose()), [geometries])
+  const streetGroup = useRef<T.Group>(null)
+  const mirror = useRef<T.Group>(null)
+  const sky = useRef<T.Mesh>(null)
+  useFrame(({ camera }) => {
+    sky.current!.position.copy(camera.position)
+    streetGroup.current!.visible = camera.position.z > -149
+    mirror.current!.visible = camera.position.z > -114
+  })
   const env = street.environment
   return (
     <>
       <color attach="background" args={[env.skyColor]} />
       <fogExp2 attach="fog" args={[env.fogColor, env.fogDensity]} />
-      {geometries.map(([f, g]) => (
-        <mesh key={g.uuid} geometry={g}>
-          <meshBasicMaterial
-            vertexColors
-            map={f === 'stone' || f === 'wood' ? maps[f].map : f === 'metal' ? maps.stone.map : null}
-            transparent={f === 'shade'}
-            opacity={f === 'shade' ? 0.48 : 1}
-            depthWrite={f !== 'shade'}
-          />
-        </mesh>
-      ))}
-      {halos.map(({ pos, size, color }, i) => (
-        <sprite key={i} position={pos} scale={[size, size, 1]}>
-          <spriteMaterial map={halo} color={color} blending={T.AdditiveBlending} depthWrite={false} transparent />
-        </sprite>
-      ))}
-      <Signs />
-      <Windows quality={quality} reduced={reduced} />
-      <mesh>
+      <Station quality={quality} halo={halo} stone={maps.stone.map} wood={maps.wood.map} reduced={reduced} />
+      <group ref={streetGroup}>
+        {geometries.map(([f, g]) => (
+          <mesh key={g.uuid} geometry={g}>
+            <meshBasicMaterial
+              vertexColors
+              map={f === 'stone' || f === 'wood' ? maps[f].map : f === 'metal' ? maps.stone.map : null}
+              transparent={f === 'shade'}
+              opacity={f === 'shade' ? 0.48 : 1}
+              depthWrite={f !== 'shade'}
+            />
+          </mesh>
+        ))}
+        {halos.map(({ pos, size, color }, i) => (
+          <sprite key={i} position={pos} scale={[size, size, 1]}>
+            <spriteMaterial
+              map={halo}
+              color={color}
+              blending={T.AdditiveBlending}
+              depthWrite={false}
+              transparent
+            />
+          </sprite>
+        ))}
+        <Signs />
+        <Windows quality={quality} reduced={reduced} />
+        <group ref={mirror}>
+          <WetStreet quality={quality} reduced={reduced} />
+        </group>
+        {!reduced && <Rain count={quality === 'high' ? 7500 : quality === 'low' ? 1700 : 3950} />}
+      </group>
+      <mesh ref={sky}>
         <sphereGeometry args={[142, 32, 24]} />
         <shaderMaterial
           side={T.BackSide}
@@ -165,15 +188,13 @@ export function District({ quality }: Pick<WorldSceneProps, 'quality'>) {
           fragmentShader={`
         varying vec3 v;
         void main(){
-          vec3 d=normalize(v-cameraPosition);
+          vec3 d=normalize(v);
           float h=smoothstep(-.04,.61,d.y);
           float cloud=sin(d.z*31.+sin(d.x*22.))*sin(d.y*25.+d.x*7.);
           gl_FragColor=vec4(mix(vec3(.33,.386,.44),vec3(.062,.107,.18),h)+.012*cloud,1.);
         }`}
         />
       </mesh>
-      <WetStreet quality={quality} reduced={reduced} />
-      {!reduced && <Rain count={quality === 'high' ? 7500 : quality === 'low' ? 1700 : 3950} />}
     </>
   )
 }

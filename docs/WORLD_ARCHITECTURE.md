@@ -62,3 +62,9 @@ The existing inspection ray selects a world target for reel inspection, deck act
 ## World 03 development slice · M11.1
 
 The explicit `?preview=anomaly` branch in main.tsx is guarded by `import.meta.env.DEV`. [Residential](../src/game/worlds/anomaly/world.ts) has scene, environment, movement, spawn, collision and empty inspection contracts. The isolated preview shell owns one canvas and its input and audio lifecycle. No production WorldId, progress schema, Archive item or transition changes. The preview reads quality and sensitivity and keeps overrides local to the visit. Escape unmounts the district, releasing batches, labels, weather and reflection resources. The existing Cold Storage departure is unchanged. [Connection plan and controls](ANOMALY_DESIGN.md)
+
+## World 03 · The Last Station
+
+The M11.3 preview keeps a single Canvas. District owns the street, four glimpses and railway batches. The street and station have distance cutoffs and share the mapped surfaces and halo texture. The scene builds CPU geometry on entry or quality change. This makes the first visit heavier even at the residential spawn. Escaping unloads the scene. The gravity lab replaces the district for its own URL.
+
+`stationLayout.ts` owns the route, dimensions, sign positions, collision and shortcut. `gravity.ts` maps chart positions and view orientation to world coordinates. `railKit.ts` sweeps static geometry with that map. The inspection ray works in world space. `anomaly-last-departure` uses the preview's existing versioned discovery store. Save and world registries, Cold Storage's threshold and all production scene controllers are unchanged. [Gravity model](DIRECTIONAL_GRAVITY.md)

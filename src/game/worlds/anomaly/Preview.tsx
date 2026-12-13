@@ -1,3 +1,4 @@
+import { railway, station } from './stationLayout'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
 import { createPlayerMotion, look, stepPlayer } from '../../core/player'
@@ -17,7 +18,7 @@ const { Scene, metadata } = residential
 const testing = new URLSearchParams(location.search).get('gravity') === 'lab'
 const collision = testing ? labWorld : residential.getCollision()
 const spawn = testing ? labSpawn : hero
-const route = lab
+const route = testing ? lab : railway
 
 function Walk({
   onInspect,
@@ -40,7 +41,7 @@ function Walk({
     return () => clearTimeout(timer)
   }, [notice])
   useEffect(() => {
-    onText(quiet ? '' : notice || (target ? 'E  ·  Inspect window' : ''))
+    onText(quiet ? '' : notice || (target ? 'E  ·  Inspect' : ''))
     return () => onText('')
   }, [notice, target, quiet, onText])
   const motion = useMemo(() => createPlayerMotion(spawn), [])
@@ -67,6 +68,10 @@ function Walk({
       }
       if (e.code === 'Escape') clear()
       input.keys.add(e.code)
+      if (!testing && e.code === 'KeyT') {
+        Object.assign(p, station)
+        Object.assign(motion, createPlayerMotion(station))
+      }
       if (!testing && e.code === 'KeyC') {
         Object.assign(p, commercial)
         Object.assign(motion, createPlayerMotion(commercial))
@@ -109,13 +114,9 @@ function Walk({
     stepPlayer(p, motion, ...movement(input), input.jump, dt, collision, metadata.movement, spawn)
     input.jump = false
     sound.current?.tick(motion.grounded ? Math.hypot(p.x - x, p.z - z) : 0, Math.abs(p.x) > 1.68, p.x, p.z)
-    if (testing) {
-      const shade = view.place(camera, route, p, motion.y + metadata.movement.eyeHeight, dt, reduced)
-      if (reduced) document.getElementById('comfort')!.style.opacity = String(shade)
-      return
-    }
-    camera.position.set(p.x, motion.y + metadata.movement.eyeHeight, p.z)
-    camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ')
+    const shade = view.place(camera, route, p, motion.y + metadata.movement.eyeHeight, dt, reduced)
+    if (reduced) document.getElementById('comfort')!.style.opacity = String(shade)
+    if (testing) return
     ray.origin.copy(camera.position)
     camera.getWorldDirection(ray.direction)
     const hit = inspectPane(ray)
@@ -230,7 +231,7 @@ export function Preview() {
             Inspect
           </button>
           <div className="touch-actions" style={{ position: 'fixed', top: 8, left: 8 }}>
-            {['R', 'M', 'Escape'].map((key) => (
+            {(testing ? ['R', 'Escape'] : ['T', 'C', 'R', 'M', 'Escape']).map((key) => (
               <button
                 key={key}
                 onClick={() =>
@@ -266,7 +267,7 @@ export function Preview() {
             <h1>The Anomaly</h1>
             <p>WASD to walk · Drag to look · Space to jump · R to reset</p>
             <p>1 Low · 2 Standard · 3 High · M for sound</p>
-            <p>C for shops · E to inspect · H to hide captions</p>
+            <p>T for station · C for shops · E to inspect · H to hide captions</p>
             {entries.length > 0 && (
               <section aria-label="Window archive">
                 <h2>Other lives</h2>

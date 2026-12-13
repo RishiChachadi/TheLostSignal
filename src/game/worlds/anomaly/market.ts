@@ -70,7 +70,7 @@ export const marketCollision: CollisionWorld = {
     ]),
     ...[-67.049, -69.551].map((z) => rect(-5.96, z, 4.79, 0.173)),
     ...[-1, 1].map((s) => rect(5.84 * s, -48.86, 4.66, 0.37)),
-    rect(0, stationZ - 0.1, 8, 0.2),
+
     rect(-8.44, -68.3, 0.36, 2.6),
     ...arcadePosts.map((z) => rect(2.49, z, 0.13, 0.13)),
     ...stalls.map(([s, z, w, d]) => rect(3.03 * s, z, w, d)),

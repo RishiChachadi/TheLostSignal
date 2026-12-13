@@ -169,3 +169,16 @@ Japanese vocabulary was checked against examples of [中古レコード](https:/
 Across the four rooms, merged vertex and index arrays total 36,808 triangles and 2,089,308 bytes on Low, 66,984 triangles and 3,204,220 bytes on Standard or High. These totals exclude glass, background quads, driver overhead and temporary construction arrays. [Live renderer counts](screenshots/milestone-11.2/README.md) account for visibility and reflection passes.
 
 The two street kits together contain 310,252 triangles in 18,412,952 bytes on Low or 515,300 in 27,223,352 bytes on Standard and High. These indexed batches include the residential block, props, utility lines and commercial architecture. Separate rooms, labels, halos, road, rain and sky are excluded.
+
+## M11.3 · Railway
+
+The [approved station concept](../concept-art/anomaly/03-last-station.png) is an offline composition reference. No pixels, logos or melodies were imported. The other approved concepts remain intact.
+
+| Group | Provenance and modifications | Runtime cost |
+| --- | --- | --- |
+| Concourse, gates, platforms, beds, ballast, rails, ties, posts, wires, trusses, canopies, ribs, benches, display cases, guards, lamps, shutter, nearby homes | Original geometry in railKit.ts built with the in-project urban kit. The vending cabinet, planters, light sprites and finish batches reuse local work. Seeded ballast and mapped surface coordinates are generated during scene construction. | Station and neighbouring houses total 241,416 triangles and 19,318,176 bytes on Low, 326,344 triangles and 25,994,336 bytes on detailed presets. Includes index, position, colour, UV and additional local position buffers. Excludes labels, sprites, rain and transient builders. |
+| Surfaces | Existing [Rough Concrete](https://polyhaven.com/a/rough_concrete), [Concrete](https://polyhaven.com/a/concrete) blend and [Dark Wood](https://polyhaven.com/a/dark_wood), [CC0](https://polyhaven.com/license). Same local cast and timber albedos and authors as M07A.2. | Shared cached textures, zero additional map downloads. The local material inventory was preferable to another model pack. Custom sweeps fit the 19 m bend and match the collision volumes. |
+| Signs, analog dials, departure boards | Original Canvas drawings and fictional place names rendered with local system glyphs. | Ten quads with mipmapped canvases. Two 256² clocks, eight 768 px wide panels with height determined by aspect. |
+| Rain and highlights | Original locally oriented line shader and wet material extension of the street approach. | Up to 3,800 / 9,200 / 17,500 lines before shelter masking at 24 position bytes per streak. No station reflection texture. |
+| Chime, resonance, electrical drone, roof and footsteps | Original four-note call, sine harmonics and filtered noise generated in ambience.ts. | Three additional sustained source paths in the optional existing graph, gated transient sources, no media files. |
+| Evidence | Native Chrome player screenshots and a silent canvas capture of the desktop traversal. | Documentation only. No production payload. |

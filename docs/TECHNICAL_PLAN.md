@@ -195,3 +195,16 @@ Run the following separately on an idle machine with Chrome and native WebGL 2. 
 - `node scripts/anomaly/other-lives.mjs` captures High and Low views, inspects the four panes through the player camera, checks pointer lock, sound shutdown, four unload cycles, persistence and reduced motion. It fails on warnings, errors or nonlocal requests.
 - `node scripts/anomaly/market-benchmark.mjs` samples renderer counters with the window group hidden and visible at the same pose. It then aligns north and walks at normal speed for 65 s on Low and 25 s on each other preset. At Z below −100.6 only Z is returned to the starting line. Keep the tab visible. Inspect renderer, buffer dimensions, laps and percentiles in [the results](screenshots/milestone-11.2/intel.json).
 - Run the existing production smoke tests against a fresh build. Confirm no commercial strings in the bundles. The three released worlds retain their registry, progress schema and routes. The RTX 5060 Laptop GPU still needs a native High measurement.
+
+### M11.3 · Station review
+
+Use the local Vite preview. C goes to the commercial view, T to the entrance, and R returns to the original residential spawn. The gravity lab has a separate URL in [the movement notes](DIRECTIONAL_GRAVITY.md). Stop other benchmarks before taking measurements. Scripts launch installed Chrome with native ANGLE OpenGL and own loopback port 5181. Run separately. Capture filenames are stable and reruns replace the evidence.
+
+| Command | Purpose |
+| --- | --- |
+| `node scripts/anomaly/gravity-lab.mjs` | Two return journeys with jumps and reset in the small technical scene |
+| `node scripts/anomaly/station-review.mjs` | High and Low stills from scripted poses, including the hall, curve, look back and board |
+| `node scripts/anomaly/station-route.mjs` | Live input, jump and guard tests, silent canvas recording, end wall, world-ray discovery, return, sound cleanup, then simultaneous touch movement and jump under reduced motion |
+| `node scripts/anomaly/station-benchmark.mjs` | Fresh context for each quality. Optionally append one of `low`, `standard`, `high`. Counters at the hero pose, then hold W from chart Z −122 to the end and restart the approach. |
+
+Review [native measurements and captures](screenshots/milestone-11.3/README.md). Record frame percentiles and inspect the renderer string. Preserve the existing High settings until Omen hardware is available. Recheck the three production worlds with native Chrome after building. The preview's controls, gravity and station must remain absent from production chunks.

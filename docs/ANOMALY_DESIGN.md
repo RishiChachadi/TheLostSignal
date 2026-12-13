@@ -15,7 +15,7 @@ The camera starts at X 0, Z 0.89, eye 1.70 m, looking slightly upward along nega
 | Homes | Fronts at 3.30–3.88 from centre | 5 m deep, 5.84 or 8.70 high, recessed timber entries |
 | Side lanes | West Z −17, east Z −24 | 2 wide, gates at about 7.7 from centre |
 | Street anchors | West bike −6.45, first pole −9, east vending −10.45 | Dedicated blockers in layout.ts |
-| Shops | Z −49 to −101 | 15 lots, closed station at the north end |
+| Shops | Z −49 to −101 | 15 lots, open station entrance at the north end |
 
 The southern shutter reserves the arrival from Cold Storage. The road continues across the intersection. No connection to another world is active.
 
@@ -27,8 +27,16 @@ Compare [first segment](screenshots/milestone-11.1/first-segment.png) with [fina
 
 [Commercial view](screenshots/milestone-11.2/commercial-high.png) · [Approved reference](../concept-art/anomaly/02-other-lives.png) · [Window construction](ALTERNATE_REALITY_RENDERING.md)
 
-C moves to the shops at Z −48.97. R still returns to the residential photograph. E records a nearby window when looking at it, H hides prompts and observations, and Escape shows any collected entries. The 6.6 m inspection reach lets the player see over the eaves from the opposite pavement. These are fictional glimpses. The player can walk directly from the crossing at −44 to the station shutter at −101 without collecting anything.
+C moves to the shops at Z −48.97. R still returns to the residential photograph. E records a nearby window when looking at it, H hides prompts and observations, and Escape shows any collected entries. The 6.6 m inspection reach lets the player see over the eaves from the opposite pavement. These are fictional glimpses. The player can walk directly from the crossing at −44 to the station entrance at −101 without collecting anything.
 
 Walk north past the west record shop at −53.1. The restaurant at −58.2 has breakfast upstairs. Look above the opposite convenience store at −56.6 for daylight on water. The optional west passage at −68.3 leads to a reading chair. The east covered pavement runs from −70 to −78. Shop doors, glass, alleys and the station have physical boundaries. The walk remains level apart from the 80 mm kerbs.
 
 The lamp and clouds provide the first hints. The only people are inside the record shop and apartment. M enables the local rain mix, with a filtered room tone and occasional crockery near the restaurant. Leaving or losing focus closes the audio context. No audio cue is required.
+
+## M11.3 · The Last Station
+
+The approved M11.2 street now continues through the former shutter. Press T or use the touch shortcut for the level approach. The original spawn, C, R, E, M, H, Escape and quality keys remain available. On touch screens use the left stick, drag to look, and tap Jump or Inspect. R returns to the residential spawn. The lab is isolated at `/?preview=anomaly&gravity=lab`.
+
+Walk straight through the ticket gates on platform 1. Follow the ribs into open rain and look back at the ordinary roofs from the vertical landing. The east board adds one optional archive entry. The final shutter has no interaction or outgoing connection.
+
+[Station plan](STATION_DESIGN.md) · [Motion model](DIRECTIONAL_GRAVITY.md) · [Visual review](screenshots/milestone-11.3/README.md)

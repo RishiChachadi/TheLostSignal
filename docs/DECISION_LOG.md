@@ -166,3 +166,9 @@ The approved residential route continues 57 m north from its former chain to a c
 The [two-angle experiment](ALTERNATE_REALITY_RENDERING.md) supported ordinary depth-tested rooms. This avoids a separate texture and camera per pane. The tradeoff is finite depth and a need for enclosed, unused space behind each opening.
 
 The normal progress loader filters unregistered worlds. Store stable discovery IDs under `worldDiscoveries.anomaly` in `lost-signal:anomaly-preview:v1` and display only inspected entries on the preview menu. Production saves remain untouched. At world registration, explicitly decide how to import the preview entries. No automatic migration or gate is active.
+
+### M11.3 · Amasumi
+
+After two Chrome round trips and 10–120 Hz prototype tests, checkpoint `1cbc8b5` established a single continuous quarter turn. The bending railway can use a local coordinate chart with the existing solver. Introducing a general physics engine or handing the player between rotated slabs would add unnecessary transitions and recovery states.
+
+The approved image places a foreground shelter and a steep railway behind ordinary homes. The walk uses a level ticket hall and one accessible platform. Omitting the footbridge and stair flights keeps the central line open through the bend. Continuous low-profile guards protect both edges and the mast row moves outward to preserve the view of the rails. Local rain and analytic reflections follow the deck. Only the street retains a planar mirror. The far shutter is sealed. [Comparison and limitations](screenshots/milestone-11.3/README.md)

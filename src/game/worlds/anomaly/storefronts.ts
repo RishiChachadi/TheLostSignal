@@ -1,6 +1,6 @@
 import { type Kit, type Finish, type P, iron, trim, silver } from './kit'
 import { panes, type Pane } from './glimpses'
-import { shops, stalls, arcadePosts, stationZ } from './market'
+import { shops, stalls, arcadePosts } from './market'
 import { bicycle, drinks, plants } from './props'
 
 const cedar = 0x905b39,
@@ -332,12 +332,4 @@ export function storefronts(k: Kit) {
     k.rod([-3.67, 2.79, z], [-8.27, 2.79, z], 0.049, iron)
     for (const x of [-3.8, -5.6, -8.1]) k.box([x, 2.79, z], [0.065, 0.16, 0.201], trim)
   }
-  // The entrance is sealed at the end of the flat route.
-  k.box([0, 4, stationZ - 1], [12, 8, 2], 0x787975, 'stone')
-  for (let j = 0; j < 44; j++) k.box([0, 0.043 + j * 0.067, stationZ], [5.44, 0.062, 0.094], 0x686869)
-  for (const x of [-2.83, 2.83]) k.box([x, 1.837, stationZ + 0.042], [0.361, 3.674, 0.098], iron)
-  k.box([0, 3.37, stationZ + 0.22], [6.48, 0.81, 0.64], iron)
-  k.box([0, 3.38, stationZ + 0.55], [5.94, 0.613, 0.054], 0xc7dddb, 'glow')
-  k.box([0, 3.94, stationZ + 0.94], [7.54, 0.32, 2.281], trim)
-  for (const x of [-2.1, 0, 2.1]) k.box([x, 3.744, stationZ + 1.57], [1.42, 0.083, 0.213], 0xd4eefa, 'glow')
 }

@@ -1,3 +1,4 @@
+import { railway } from './stationLayout'
 // A single gesture-owned graph. All transient sounds end on the audio clock.
 export function ambience() {
   const ctx = new AudioContext()
@@ -38,6 +39,12 @@ export function ambience() {
   const awning = play(4700, 4, 0.05)
   const kitchen = play(283, 2, 0.001)
   const kettle = play(2833, 4, 0.001)
+  const traction = play(67, 2, 0.0001, 0, true)
+  const metal = play(3021, 7, 0.0001)
+  const hum = play(156, 2, 0.0001, 0, true)
+  let nextBell = 0,
+    note = 0,
+    nextTrain = 0
   let nextClink = 0
   let nextCity = ctx.currentTime + 5,
     nextDrop = 0,
@@ -45,6 +52,24 @@ export function ambience() {
   return {
     tick(distance: number, shelter: boolean, x: number, z: number) {
       const t = ctx.currentTime
+      const station = Math.min(1, Math.max(0, (-z - 98) / 13))
+      const roof = z > -151 && z < -101 && x > -0.32
+      const turn = Math.sin(railway.angle(z))
+      traction.gain.setTargetAtTime(station * (0.021 + 0.054 * turn), t, 0.48)
+      hum.gain.setTargetAtTime(station * 0.018 * (1 - turn), t, 0.41)
+      metal.gain.setTargetAtTime(roof ? 0.113 : 0.001, t, 0.22)
+      if (station && t > nextTrain) {
+        play(386, 18, 0.24 * station, 5.6)
+        play(128, 7, 0.36 * station, 7.1)
+        nextTrain = t + 24
+      }
+      if (station > 0.7 && z > -152 && t > nextBell) {
+        const f = [554.37, 415.31, 622.25, 493.88][note]
+        play(f, 1, 0.065, 1.72, true)
+        play(f * 2.011, 1, 0.012, 0.72, true)
+        note = (note + 1) % 4
+        nextBell = t + (note === 0 ? 32 : note === 2 ? 0.74 : 0.43)
+      }
       const meal = Math.max(0, 1 - Math.hypot(x + 3.54, z + 58.3) / 6)
       kitchen.gain.setTargetAtTime(0.235 * meal, t, 0.29)
       kettle.gain.setTargetAtTime(0.043 * meal, t, 0.22)
@@ -56,15 +81,15 @@ export function ambience() {
       steps += distance
       if (steps > 0.79) {
         steps = 0
-        play(183, 0.91, 0.76, 0.23)
+        play(station ? (Math.abs(x + 1.201) < 0.23 ? 644 : 246) : 183, 0.91, 0.76, 0.23)
         play(2470, 1.2, 0.31, 0.17)
       }
-      awning.gain.setTargetAtTime(shelter ? 0.13 : 0.035, t, 0.23)
+      awning.gain.setTargetAtTime((station ? roof : shelter) ? 0.13 : 0.035, t, 0.23)
       if (t > nextDrop) {
         play(2050 + Math.random() * 1750, 31, shelter ? 0.35 : 0.12, 0.084)
         nextDrop = t + 0.07 + Math.random() * 0.45
       }
-      if (t > nextCity) {
+      if (!station && t > nextCity) {
         play(311, 5, 0.28, 4.8)
         play(254, 19, 0.23, 3.7)
         nextCity = t + 13 + Math.random() * 21

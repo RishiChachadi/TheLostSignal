@@ -1,3 +1,4 @@
+import { station, stationCollision } from './stationLayout'
 import { lampPosts, commercial, marketCollision, marketLights } from './market'
 import type { CollisionWorld } from '../../core/collision'
 import { DEFAULT_MOVEMENT_CONFIG } from '../registry'
@@ -9,7 +10,7 @@ export const street = {
   name: 'The Anomaly',
   movement: DEFAULT_MOVEMENT_CONFIG,
   defaultSpawnId: hero.id,
-  spawns: { residential: hero, commercial },
+  spawns: { residential: hero, commercial, station },
   environment: { fov: 56, near: 0.035, far: 148, skyColor: '#2b4259', fogColor: '#475763', fogDensity: 0.017 },
   connections: [],
 }
@@ -67,6 +68,7 @@ export function footprint(x: number, z: number, w: number, d: number) {
 }
 export const collision: CollisionWorld = {
   floors: [
+    ...stationCollision.floors,
     ...marketCollision.floors,
     footprint(0, -19, 4.6, 50),
     ...[-1, 1].map((s) => ({ ...footprint(s * 3.14, -19, 1.682, 50), topY: 0.08 })),
@@ -76,6 +78,7 @@ export const collision: CollisionWorld = {
     ...alleys.map(([s, z]) => ({ ...footprint(s * 5.5, z, 4.5, 2), topY: 0.08 })),
   ],
   ceilings: [
+    ...(stationCollision.ceilings ?? []),
     ...(marketCollision.ceilings ?? []),
     ...lots
       .filter((l) => l[3] !== 3)
@@ -84,6 +87,7 @@ export const collision: CollisionWorld = {
   obstacles: [
     footprint(-2.56, 5.63, 0.31, 0.31),
     footprint(0, 6.16, 8, 0.32),
+    ...stationCollision.obstacles,
     ...marketCollision.obstacles,
     ...alleys.map(([s, z]) => footprint(s * 7.79, z, 0.12, 2)),
     ...lots.map(([s, a, b, , , x]) => footprint(s * (x + 2 - 0.22), (a + b) / 2, 4, a - b)),

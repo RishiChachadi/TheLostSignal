@@ -1,3 +1,4 @@
+import { boardZ, railway } from './stationLayout'
 import { boxBounds, findInspectable } from '../../interactions/inspect'
 import type { Ray } from 'three'
 import type { WorldInspectable } from '../types'
@@ -62,6 +63,14 @@ export const paneTargets: WorldInspectable[] = panes.map((p) => {
       [0.048, p.h, p.w],
     ]),
   }
+})
+const departureId = 'anomaly-last-departure'
+paneTargets.push({
+  id: departureId,
+  discoveryId: departureId,
+  name: 'The last departure',
+  message: 'Both trains leave at 23:58. Both are still due.',
+  bounds: boxBounds([railway.point(3.5, 1.74, boardZ).toArray(), [0.13, 3.26, 1.1]]),
 })
 export const blockers = shops.map(([s, a, b]) =>
   boxBounds([
