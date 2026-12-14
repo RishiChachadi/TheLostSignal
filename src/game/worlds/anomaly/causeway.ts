@@ -1,4 +1,6 @@
-import { Vector3, type BufferGeometry } from 'three'
+import { facade } from './storefronts'
+import { echoes } from './glimpses'
+import { Float32BufferAttribute, Vector3, type BufferGeometry } from 'three'
 import type { Quality } from '../../state/settings'
 import { Kit, iron, silver, trim, type Finish } from './kit'
 import { bench, shelter } from './railKit'
@@ -18,8 +20,11 @@ export function sweep(k: Kit) {
   for (const finish of Object.keys(k.batches) as Finish[]) {
     const batch = k.batches[finish]
     if (!batch.i.length) continue
+    const chart = finish === 'stone' || finish === 'metal' ? new Float32BufferAttribute(batch.p, 3) : null
     warp(batch.p)
-    batches.push({ finish, geometry: batch.finish() })
+    const geometry = batch.finish()
+    if (chart) geometry.setAttribute('chart', chart)
+    batches.push({ finish, geometry })
   }
   for (const h of k.halos) warp(h.pos)
   for (const shape of k.shapes.values()) shape.dispose()
@@ -65,6 +70,15 @@ function floor(k: Kit) {
     }
   }
   for (const [x, z, u, v] of edges) guard(k, x, z, u, v)
+  for (const z of [-266, -335, -370, -475, -497]) {
+    for (let j = 0; j < 6; j++) k.box([-0.43 + j * 0.36, 0.018, z], [0.352, 0.013, 0.357], 0xeec459)
+  }
+  for (const side of [-1, 1])
+    for (let j = 0; j < 5; j++) {
+      const x = 0.35 + side * (3.46 + j * 0.8)
+      k.box([x, 3.61, endZ + 0.31], [0.16, 7.3, 0.158], trim)
+      k.box([x, 2.78, endZ + 0.397], [0.022, 4.4 - j * 0.7, 0.026], gold, 'glow')
+    }
   // Recessed concentric rings on the sealed far face.
   k.box([0.35, 3.67, endZ], [15, 7.36, 0.48], 0x474653, 'stone')
   for (let j = 0; j < 5; j++) {
@@ -101,6 +115,7 @@ function rails(k: Kit) {
   for (let i = 0; i < 7; i++) {
     const z = -217 - i * 10
     for (const x of [-10.73, 4.46]) {
+      if (i >= 5 && x > 0) k.box([3.59, -0.08, z], [2.04, 0.16, 0.22], iron)
       const y = x < 0 && i >= 5 ? -1.54 : 0
       k.box([x, 3 + y / 2, z], [0.13, 6 - y, 0.127], iron)
       if (i >= 5 && x < 0) k.box([-10.04, -1.45, z], [1.88, 0.16, 0.166], iron)
@@ -122,6 +137,17 @@ export function house(k: Kit, x: number, y: number, z: number, sign: number, see
     front = x - (sign * w) / 2
   const c = [0xc8b799, 0x8c9399, 0xc3ad9b, 0x9a806a][seed % 4]
   k.box([x, y + h / 2, z], [w, h, d], c, 'stone')
+  // A pair of stairwell lights on the gable ends.
+  for (const side of [-1, 1]) {
+    for (const level of [1.52, h - 1.37]) {
+      const v = y + level,
+        u = z + side * (d / 2 + 0.06)
+      k.box([x, v, u], [1.53, 1.33, 0.14], trim)
+      k.box([x, v, u + 0.083 * side], [1.34, 1.17, 0.04], side > 0 ? 0xffc383 : 0x4a536e, 'glow', undefined, 0.57)
+      k.box([x, v, u + 0.11 * side], [0.061, 1.18, 0.039], iron)
+      k.box([x, v + 0.74, u], [1.91, 0.11, 0.61], iron)
+    }
+  }
   k.box([x, y - 0.238, z], [w + 0.24, 0.486, d + 0.19], 0x5c5755, 'stone')
   for (const j of [-1, 1]) {
     k.box([x + j * 1.256, y + h + 0.367, z], [2.796, 0.176, d + 0.625], iron, 'metal', [0, 0, -j * 0.345])
@@ -195,6 +221,17 @@ export function makeSpan(q: Quality) {
       lights.push([x, 3.12, -227 - i * 5.6, 1, 0.95, 0.81, 7])
     }
   const k = new Kit(q, lights)
+  for (const pane of echoes) {
+    const { panel, opening, awning } = facade(k, pane.x)
+    const z = pane.z
+    opening(pane, z + 3, z - 3, -0.35, 3.37, 0x785746)
+    for (const s of [-1, 1]) panel(-2.15, 1.48, z + s * 3, 4.32, 3.74, 0.12, trim, 'wood')
+    for (const y of [-0.33, 3.39]) panel(-2.03, y, z, 4.72, 0.21, 6.54, iron)
+    for (let j = 0; j < 12; j++) panel(0.076, 0.31, z + 2.04 + j * 0.072, 0.119, 1.19, 0.047, trim, 'wood')
+    if (pane.kind === 'records' || pane.kind === 'sea')
+      awning(z, 5.98, pane.kind === 'records' ? 0x733831 : 0x3b7271)
+    else for (const s of [-1, 1]) panel(0.093, 1.58, z + 2.58 * s, 0.239, 3.67, 0.245, trim)
+  }
   floor(k)
   rails(k)
   reveal(k)

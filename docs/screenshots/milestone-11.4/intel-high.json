@@ -1,0 +1,51 @@
+{
+  "quality": "high",
+  "chrome": "157.0.8103.78",
+  "firstObservedFrameMs": 11604,
+  "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+  "width": 1920,
+  "height": 1080,
+  "dpr": 1,
+  "textureBytes": 1868736,
+  "lastMapMs": 10463,
+  "geometries": 46,
+  "textures": 20,
+  "programs": 20,
+  "frame": 34,
+  "calls": 38,
+  "triangles": 545490,
+  "points": 18306,
+  "lines": 14050,
+  "frames": 1057,
+  "durationMs": 41024,
+  "fps": 25.77,
+  "median": 33.4,
+  "p95": 66.7,
+  "p99": 83.4,
+  "samples": [
+    {
+      "d": 223,
+      "geometries": 46,
+      "textures": 20,
+      "frame": 77,
+      "calls": 36,
+      "triangles": 545486,
+      "points": 18306,
+      "lines": 14050,
+      "programs": 20
+    },
+    {
+      "d": 300,
+      "geometries": 49,
+      "textures": 20,
+      "frame": 805,
+      "calls": 14,
+      "triangles": 545444,
+      "points": 18306,
+      "lines": 0,
+      "programs": 21
+    }
+  ],
+  "minZ": -328.22950000000867,
+  "endZ": -328.39694000000475
+}

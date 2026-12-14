@@ -172,3 +172,9 @@ The normal progress loader filters unregistered worlds. Store stable discovery I
 After two Chrome round trips and 10–120 Hz prototype tests, checkpoint `1cbc8b5` established a single continuous quarter turn. The bending railway can use a local coordinate chart with the existing solver. Introducing a general physics engine or handing the player between rotated slabs would add unnecessary transitions and recovery states.
 
 The approved image places a foreground shelter and a steep railway behind ordinary homes. The walk uses a level ticket hall and one accessible platform. Omitting the footbridge and stair flights keeps the central line open through the bend. Continuous low-profile guards protect both edges and the mast row moves outward to preserve the view of the rails. Local rain and analytic reflections follow the deck. Only the street retains a planar mirror. The far shutter is sealed. [Comparison and limitations](screenshots/milestone-11.3/README.md)
+
+### M11.4 · Beyond the Coordinates
+
+Continued from synchronized station commit 44caecd with the original 1cbc8b5 prototype in its history. Checkpoint 7f34088 preserves the connected walk and first reveal. The station gate replaces the upper shutter. Two convex turns keep the path reversible without requiring jumps. The approved image suggests many routes. We keep the bridges and stairs outside the guards so the central path stays legible. The composition favours the right shelter and a narrow warm opening between suspended streets. The city is finite and the distant windows repeat.
+
+Four nearby rooms share their original archive records. A position-driven score leaves room to stop and return. There is no unlock condition. The etched dial marks a closed destination. The crossing remains exclusive to the development preview. [Evidence](screenshots/milestone-11.4/README.md)

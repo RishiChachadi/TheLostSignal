@@ -7,7 +7,7 @@ const cedar = 0x905b39,
   clay = 0x9b4d35,
   cream = 0xcebb97
 // Front plane is measured at the glass. Positive offsets face the road.
-function facade(k: Kit, x: number) {
+export function facade(k: Kit, x: number) {
   const side = Math.sign(x)
   const at = (u: number, y: number, z: number): P => [x - side * u, y, z]
   function panel(

@@ -182,3 +182,17 @@ The [approved station concept](../concept-art/anomaly/03-last-station.png) is an
 | Rain and highlights | Original locally oriented line shader and wet material extension of the street approach. | Up to 3,800 / 9,200 / 17,500 lines before shelter masking at 24 position bytes per streak. No station reflection texture. |
 | Chime, resonance, electrical drone, roof and footsteps | Original four-note call, sine harmonics and filtered noise generated in ambience.ts. | Three additional sustained source paths in the optional existing graph, gated transient sources, no media files. |
 | Evidence | Native Chrome player screenshots and a silent canvas capture of the desktop traversal. | Documentation only. No production payload. |
+
+## M11.4 · Beyond the Coordinates
+
+The [crossing reference](../concept-art/anomaly/04-dimensional-crossing.png) guides composition only. All new meshes, shaders, drawings and music are original project work. No third-party downloads or additional runtime media are required. Costs below exclude temporary builders and driver allocations.
+
+| Group | Source and reuse | Cost |
+| --- | --- | --- |
+| Gate and upper station | Modified railKit landing and reused shelter, light, bench and vending modules. Same M11.3 CC0 cast concrete and wood maps. | Revised station totals 240,612 triangles / 19,254,760 bytes Low and 325,540 / 25,930,920 detailed. |
+| Deck, tracks, wires, near houses, frames and wall | causeway.ts uses the existing kit and storefront openings. Positions are swept along the route. Vertex lighting and analytic wet highlights share the station approach. | Crossing batches total 195,784 triangles / 16,247,596 bytes Low and 210,168 / 17,111,164 detailed, including mapped local coordinates. The separate dial adds 96 triangles. Low halves shelter halos and samples one lamp per wet fragment. |
+| Suspended neighbourhoods | Lattice.tsx instances a gabled house, steel walkway with stairs and apartment boxes. The balcony facade is drawn locally. | Two, three or five apartment banks of 118 boxes each. One RGBA atlas at 256² / 512² / 1024², approximately 0.33 / 1.33 / 5.33 MiB with mipmaps. Low uses simpler bridge rails and omits detailed balcony and utility pieces on mid-distance houses. |
+| Interiors | Repositioned M11.2 groups and existing room shaders with four matching inspection volumes. | Four shared rooms, no duplicate figures, portal targets or map requests. |
+| Sky, drifting rain and dial | Original procedural fragment and point shaders. | One background, one dial and one particle batch. Up to 3,800 / 9,700 / 18,500 particles at 28 attribute bytes each before shelter filtering. |
+| Score | Original notes and synthesis in crossingScore.ts on the existing ambience graph. | 13 sustained oscillators after approach, one low-pass bus, three short-lived oscillators per pluck with at most 3.51 seconds of lifetime. No sample downloads or timers. |
+| Evidence | Local player screenshots and WebM with live synthesized sound. | Documentation only. See [renderer counters](screenshots/milestone-11.4/README.md). |

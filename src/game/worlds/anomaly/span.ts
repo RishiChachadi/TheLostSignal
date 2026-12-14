@@ -42,7 +42,7 @@ export const spanCollision: CollisionWorld = {
         .filter((i) => i % 6 === 0)
         .map((i) => rect(l + 0.108, -i - 0.33, 0.23, 0.23)),
     ),
-    rect(0.35, endZ, 15, 0.48),
+    rect(0.35, endZ, 15, 0.86),
     rect(0.35, endZ, 6.44, 1.36),
   ],
   ceilings: [{ ...rect(1.35, -212, 7, 0.46), bottomY: 3.06 }],

@@ -37,6 +37,12 @@ The lamp and clouds provide the first hints. The only people are inside the reco
 
 The approved M11.2 street now continues through the former shutter. Press T or use the touch shortcut for the level approach. The original spawn, C, R, E, M, H, Escape and quality keys remain available. On touch screens use the left stick, drag to look, and tap Jump or Inspect. R returns to the residential spawn. The lab is isolated at `/?preview=anomaly&gravity=lab`.
 
-Walk straight through the ticket gates on platform 1. Follow the ribs into open rain and look back at the ordinary roofs from the vertical landing. The east board adds one optional archive entry. The final shutter has no interaction or outgoing connection.
+Walk straight through the ticket gates on platform 1. Follow the ribs into open rain and look back at the ordinary roofs from the vertical landing. The east board adds one optional archive entry. M11.4 opens the landing gate into the crossing.
 
 [Station plan](STATION_DESIGN.md) · [Motion model](DIRECTIONAL_GRAVITY.md) · [Visual review](screenshots/milestone-11.3/README.md)
+
+## M11.4 · Beyond the Coordinates
+
+Stay on the gold line from the street, or use X on desktop or touch to start five metres before the upper gate. The rails separate while the player follows a continuous path through two more changes of orientation. Look right for the listener and breakfast table, left for the ocean and lamp. Either location for each scene records the same entry. Sound remains opt-in with M. At the dark dial, turn around or walk backwards. R returns to the residential view. The preview has no production entrance.
+
+[Route, weather and score](DIMENSIONAL_CROSSING_DESIGN.md) · [Owner review](screenshots/milestone-11.4/README.md)

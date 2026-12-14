@@ -208,3 +208,20 @@ Use the local Vite preview. C goes to the commercial view, T to the entrance, an
 | `node scripts/anomaly/station-benchmark.mjs` | Fresh context for each quality. Optionally append one of `low`, `standard`, `high`. Counters at the hero pose, then hold W from chart Z −122 to the end and restart the approach. |
 
 Review [native measurements and captures](screenshots/milestone-11.3/README.md). Record frame percentiles and inspect the renderer string. Preserve the existing High settings until Omen hardware is available. Recheck the three production worlds with native Chrome after building. The preview's controls, gravity and station must remain absent from production chunks.
+
+### M11.4 · Crossing review
+
+Use the development server at `/?preview=anomaly`. X enters at −207, T at −97, C at the shops and R at the original residential viewpoint. The isolated lab URL remains unchanged. The ordinary build excludes the preview. Check the shipped chunks for preview-only identifiers. Keep saved settings and production world IDs unchanged.
+
+Run the following from the project root with native Chrome. Each script owns port 5181. Run one at a time. The recording and captures overwrite local evidence.
+
+| Command | Coverage |
+| --- | --- |
+| `node scripts/anomaly/crossing-review.mjs` | Scripted stills, High and Low from the same pose, local requests and console |
+| `node scripts/anomaly/crossing-route.mjs film` | X, M, uncut walk and jumps through turn one with game audio, then reverse and mute |
+| `node scripts/anomaly/crossing-route.mjs audio` | Turn two, idle and reverse plucks and context shutdown |
+| `node scripts/anomaly/crossing-route.mjs cleanup` | Reset, repeated inspection and exit, WebGL counts, Standard mirror disposal and reload |
+| `node scripts/anomaly/crossing-route.mjs touch` | X, simultaneous movement and jump, peripheral mask and reset |
+| `node scripts/anomaly/crossing-benchmark.mjs low` | 116 seconds from X to the terminal barrier. Substitute standard or high for a 41 second sample starting at the hero view. |
+
+Before measuring, close competing graphics workloads. Confirm the renderer and buffer dimensions in the [saved samples](screenshots/milestone-11.4/README.md). The first observed frame includes development startup. Hero resource counters precede timed walking. Stage counters are sampled as each marker passes. Frame intervals use requestAnimationFrame. On the Omen, run High at 1920 × 1080, record the power profile and repeat the full walk before adjusting quality. Intel High is a compatibility check only.

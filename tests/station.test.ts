@@ -13,6 +13,7 @@ import {
   terminus,
 } from '../src/game/worlds/anomaly/stationLayout'
 import { collision, street } from '../src/game/worlds/anomaly/layout'
+import { makeSpan } from '../src/game/worlds/anomaly/causeway'
 import { buildStation } from '../src/game/worlds/anomaly/railKit'
 import { inspectPane } from '../src/game/worlds/anomaly/glimpses'
 const valid = (x: number, z: number, y = 0) => canStand3D(x, y, z, collision, 1.8, 0.24, y === 0)
@@ -39,7 +40,7 @@ it.each([10, 60])(
         if (!Number.isFinite(m.vy) || m.y < 0 || m.y > 0.524) throw Error('lost jump')
       }
       if (sign > 0) expect(p.z).toBeCloseTo(-214, 1)
-      else expect(p.z).toBeGreaterThan(-96)
+      else expect(p.z).toBeCloseTo(station.z, 1)
     }
   },
 )
@@ -49,17 +50,17 @@ it('finds the departure board using a world ray only on the upper platform', () 
   ray.origin.set(0, 1.7, boardZ)
   expect(inspectPane(ray)).toBeNull()
 })
-it('matches the collision chart at every mapped surface vertex and releases finite batches', () => {
+it.each([buildStation, makeSpan])('checks mapped surfaces and finite batches in %o', (build) => {
   for (const q of ['low', 'high'] as const) {
-    const { batches } = buildStation(q)
+    const { batches } = build(q)
     let bytes = 0,
       triangles = 0,
       checked = 0
     const v = new Vector3(),
       p = new Vector3()
-    for (const { geometry: g, wet } of batches) {
+    for (const { geometry: g } of batches) {
       const { position, chart } = g.attributes
-      if (wet)
+      if (chart)
         for (let i = 0; i < chart.count; i++) {
           railway.point(chart.getX(i), chart.getY(i), chart.getZ(i), p)
           if (v.fromBufferAttribute(position, i).distanceTo(p) > 0.00004) throw Error('surface mismatch')
@@ -75,7 +76,7 @@ it('matches the collision chart at every mapped surface vertex and releases fini
       g.dispose()
     }
     expect(checked).toBeGreaterThan(10000)
-    console.log(q, { bytes, triangles, checked })
+    console.log(build.name, q, { bytes, triangles, checked })
   }
 }, 60000)
 

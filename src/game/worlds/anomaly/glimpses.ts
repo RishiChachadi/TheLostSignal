@@ -50,7 +50,14 @@ export const panes = [
     message: 'A lamp left on. Beyond it, no other houses.',
   },
 ] as const
-export type Pane = (typeof panes)[number]
+export type Pane = Omit<(typeof panes)[number], 'x' | 'z' | 'base'> & { x: number; z: number; base: number }
+// Straight portions only. Local depth points away from the visitor.
+export const echoes: Pane[] = panes.map((p, i) => ({
+  ...p,
+  x: [4.04, 11.36, -10.54, -8.63][i],
+  base: [0, 0.25, 0.16, 0][i],
+  z: [-273, -343, -378, -485][i],
+}))
 export const paneTargets: WorldInspectable[] = panes.map((p) => {
   const id = 'anomaly-' + p.kind
   return {
@@ -72,14 +79,23 @@ paneTargets.push({
   message: 'Both trains leave at 23:58. Both are still due.',
   bounds: boxBounds([railway.point(3.5, 1.74, boardZ).toArray(), [0.13, 3.26, 1.1]]),
 })
+const echoesOnRay = echoes.map((p, i) => {
+  const center = railway.point(p.x - Math.sign(p.x) * 0.038, p.base + p.sill + p.h / 2, p.z)
+  const upright = railway.angle(p.z) === 0
+  return {
+    ...paneTargets[i],
+    bounds: boxBounds([center.toArray(), upright ? [0.051, p.h, p.w] : [0.051, p.w, p.h]]),
+  }
+})
 export const blockers = shops.map(([s, a, b]) =>
   boxBounds([
     [s * 6, 4, (a + b) / 2],
     [4.8, 8, a - b],
   ]),
 )
+const inspectionTargets = [...paneTargets, ...echoesOnRay]
 export function inspectPane(ray: Ray) {
-  return findInspectable(ray, paneTargets, blockers, 6.6)
+  return findInspectable(ray, inspectionTargets, blockers, 6.6)
 }
 export const archiveKey = 'lost-signal:anomaly-preview:v1'
 export function readEntries(storage: Pick<Storage, 'getItem'>) {

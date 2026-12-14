@@ -1,4 +1,4 @@
-import { Crossing, cosmos } from './Crossing'
+import { Crossing, cosmos } from './DimensionalCrossing'
 import type { Player } from '../../core/player'
 import { Station } from './Station'
 import { useRef } from 'react'
@@ -157,10 +157,18 @@ export function District({ quality, player }: Pick<WorldSceneProps, 'quality'> &
     <>
       <color attach="background" args={[env.skyColor]} />
       <fogExp2 attach="fog" args={[env.fogColor, env.fogDensity]} />
-      <Crossing player={player} quality={quality} halo={halo} stone={maps.stone.map} wood={maps.wood.map} />
+      <Crossing
+        reduced={reduced}
+        player={player}
+        quality={quality}
+        halo={halo}
+        stone={maps.stone.map}
+        wood={maps.wood.map}
+      />
       <group ref={prior}>
         <Station quality={quality} halo={halo} stone={maps.stone.map} wood={maps.wood.map} reduced={reduced} />
       </group>
+      <Windows quality={quality} reduced={reduced} player={player} />
       <group ref={streetGroup}>
         {geometries.map(([f, g]) => (
           <mesh key={g.uuid} geometry={g}>
@@ -185,7 +193,7 @@ export function District({ quality, player }: Pick<WorldSceneProps, 'quality'> &
           </sprite>
         ))}
         <Signs />
-        <Windows quality={quality} reduced={reduced} />
+
         <group ref={mirror}>
           <WetStreet quality={quality} reduced={reduced} />
         </group>

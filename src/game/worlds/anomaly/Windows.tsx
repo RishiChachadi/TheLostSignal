@@ -1,9 +1,11 @@
+import { railway } from './stationLayout'
+import type { Player } from '../../core/player'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Group, Mesh, ShaderMaterial, Vector3, Frustum, Matrix4, Sphere } from 'three'
 import { makeRoom } from './rooms'
 import type { Quality } from '../../state/settings'
-import { clearApproach, panes, type Pane } from './glimpses'
+import { clearApproach, echoes, panes, type Pane } from './glimpses'
 
 // Sky directions follow the actual view (including the reflected camera).
 const sky = `
@@ -56,8 +58,8 @@ export function windowRate(distance: number, quality: Quality, reduced: boolean)
   if (distance > 9) return 6
   return quality === 'low' ? 12 : quality === 'standard' ? 24 : 48
 }
-type Props = { quality: Quality; reduced: boolean }
-function Glimpse({ pane: p, quality, reduced }: Props & { pane: Pane }) {
+type Props = { quality: Quality; reduced: boolean; player: Player }
+function Glimpse({ pane: p, quality, reduced, player, echo }: Props & { pane: Pane; echo: Pane }) {
   const group = useRef<Group>(null),
     arm = useRef<Mesh>(null),
     horizon = useRef<ShaderMaterial>(null)
@@ -68,6 +70,11 @@ function Glimpse({ pane: p, quality, reduced }: Props & { pane: Pane }) {
   const elapsed = useRef(0),
     last = useRef(0)
   const bounds = useMemo(() => new Sphere(new Vector3(p.x, p.base + y, p.z), Math.hypot(p.w, p.h) / 2), [p, y])
+  const outer = useRef<Group>(null)
+  const other = useMemo(
+    () => new Sphere(railway.point(echo.x, echo.base + y, echo.z), bounds.radius),
+    [echo, bounds, y],
+  )
   const reflected = useMemo(() => {
     const b = bounds.clone()
     b.center.y *= -1
@@ -77,14 +84,22 @@ function Glimpse({ pane: p, quality, reduced }: Props & { pane: Pane }) {
   const projection = useMemo(() => new Matrix4(), [])
   useEffect(() => () => room.dispose(), [room])
   useFrame(({ camera }, dt) => {
-    const d = bounds.center.distanceTo(camera.position)
+    const far = player.z < -174
+    const active = far ? echo : p
+    const volume = far ? other : bounds
+    const d = volume.center.distanceTo(camera.position)
+    outer.current!.visible = d < 34
+    if (d >= 34) return
+    if (far) railway.point(echo.x, echo.base, echo.z, outer.current!.position)
+    else outer.current!.position.set(p.x, p.base, p.z)
+    outer.current!.rotation.set(far ? railway.angle(echo.z) : 0, (-Math.sign(active.x) * Math.PI) / 2, 0, 'XYZ')
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     const visible =
       d < 26 &&
-      clearApproach(p, camera.position.x, camera.position.z) &&
-      (p.x - camera.position.x) * Math.sign(p.x) > 0 &&
-      (view.intersectsSphere(bounds) || view.intersectsSphere(reflected))
+      (far || clearApproach(p, camera.position.x, camera.position.z)) &&
+      (active.x - camera.position.x) * Math.sign(active.x) > 0 &&
+      (view.intersectsSphere(volume) || (!far && view.intersectsSphere(reflected)))
     group.current!.visible = visible
     const rate = windowRate(d, quality, reduced)
     if (!visible || !rate) return
@@ -98,7 +113,7 @@ function Glimpse({ pane: p, quality, reduced }: Props & { pane: Pane }) {
     if (horizon.current) horizon.current.uniforms.time.value = t
   })
   return (
-    <group position={[p.x, p.base, p.z]} rotation={[0, (-Math.sign(p.x) * Math.PI) / 2, 0]}>
+    <group ref={outer}>
       <group ref={group}>
         <mesh geometry={room.body}>
           <meshBasicMaterial vertexColors />
@@ -122,7 +137,7 @@ function Glimpse({ pane: p, quality, reduced }: Props & { pane: Pane }) {
     </group>
   )
 }
-export function Windows({ quality, reduced }: Props) {
+export function Windows({ quality, reduced, player }: Props) {
   const group = useRef<Group>(null)
   const override = new URLSearchParams(location.search).get('windows')
   const budget = override === 'low' || override === 'standard' || override === 'high' ? override : quality
@@ -134,8 +149,8 @@ export function Windows({ quality, reduced }: Props) {
   }, [])
   return (
     <group ref={group}>
-      {panes.map((p) => (
-        <Glimpse key={p.kind} pane={p} reduced={reduced} quality={budget} />
+      {panes.map((p, i) => (
+        <Glimpse player={player} echo={echoes[i]} key={p.kind} pane={p} reduced={reduced} quality={budget} />
       ))}
     </group>
   )

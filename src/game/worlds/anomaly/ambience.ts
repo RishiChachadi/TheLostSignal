@@ -1,3 +1,4 @@
+import { mixAt, crossingScore } from './crossingScore'
 import { railway } from './stationLayout'
 // A single gesture-owned graph. All transient sounds end on the audio clock.
 export function ambience() {
@@ -6,10 +7,13 @@ export function ambience() {
   master.gain.setValueAtTime(0, ctx.currentTime)
   master.gain.linearRampToValueAtTime(0.39, ctx.currentTime + 0.28)
   master.connect(ctx.destination)
+  const weather = ctx.createGain()
+  weather.connect(master)
+  let score: ReturnType<typeof crossingScore> | undefined
   const noise = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate)
   const samples = noise.getChannelData(0)
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
-  function play(freq: number, q: number, level: number, duration = 0, tone = false) {
+  function play(freq: number, q: number, level: number, duration = 0, tone = false, output: AudioNode = weather) {
     const source = tone ? ctx.createOscillator() : ctx.createBufferSource()
     if ('frequency' in source) source.frequency.value = freq
     else {
@@ -23,7 +27,7 @@ export function ambience() {
     const gain = ctx.createGain(),
       now = ctx.currentTime
     gain.gain.value = level
-    source.connect(filter).connect(gain).connect(master)
+    source.connect(filter).connect(gain).connect(output)
     if (duration) {
       gain.gain.setValueAtTime(0, now)
       gain.gain.linearRampToValueAtTime(level, now + duration * 0.1)
@@ -52,13 +56,17 @@ export function ambience() {
   return {
     tick(distance: number, shelter: boolean, x: number, z: number) {
       const t = ctx.currentTime
+      if (z < -203) score ??= crossingScore(ctx, master)
+      score?.(-z, distance)
+      const level = mixAt(-z).weather
+      weather.gain.setTargetAtTime(level, t, 0.32)
       const station = Math.min(1, Math.max(0, (-z - 98) / 13))
       const roof = z > -151 && z < -101 && x > -0.32
       const turn = Math.sin(railway.angle(z))
       traction.gain.setTargetAtTime(station * (0.021 + 0.054 * turn), t, 0.48)
       hum.gain.setTargetAtTime(station * 0.018 * (1 - turn), t, 0.41)
       metal.gain.setTargetAtTime(roof ? 0.113 : 0.001, t, 0.22)
-      if (station && t > nextTrain) {
+      if (station && level && t > nextTrain) {
         play(386, 18, 0.24 * station, 5.6)
         play(128, 7, 0.36 * station, 7.1)
         nextTrain = t + 24
@@ -81,11 +89,18 @@ export function ambience() {
       steps += distance
       if (steps > 0.79) {
         steps = 0
-        play(station ? (Math.abs(x + 1.201) < 0.23 ? 644 : 246) : 183, 0.91, 0.76, 0.23)
-        play(2470, 1.2, 0.31, 0.17)
+        play(
+          station ? (Math.abs(x + 1.201) < 0.23 ? 644 : 246) : 183,
+          0.91,
+          0.36 + 0.4 * level,
+          0.23,
+          false,
+          master,
+        )
+        play(2470, 1.2, 0.14 + 0.17 * level, 0.17, false, master)
       }
       awning.gain.setTargetAtTime((station ? roof : shelter) ? 0.13 : 0.035, t, 0.23)
-      if (t > nextDrop) {
+      if (level && t > nextDrop) {
         play(2050 + Math.random() * 1750, 31, shelter ? 0.35 : 0.12, 0.084)
         nextDrop = t + 0.07 + Math.random() * 0.45
       }

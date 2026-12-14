@@ -32,9 +32,11 @@ export function wetRail(shader: WebGLProgramParametersWithUniforms) {
  vec3 norm=normalize(cross(dFdx(coord),dFdy(coord)));
  if(coord.y<.06&&coord.y> -1.21&&norm.y>.58&&coord.z< -111.95){
  float angle=clamp((${railway.start.toFixed(2)}-coord.z)/${railway.radius.toFixed(2)},0.,1.57079633);
+ ${railway.turns.map((t) => 'angle-=clamp((' + t.start.toFixed(2) + '-coord.z)/' + t.radius.toFixed(2) + ',0.,1.57079633);').join('\n')}
  float cs=cos(angle),sn=sin(angle);
  vec3 view=normalize(vec3(ray.x,cs*ray.y+sn*ray.z,cs*ray.z-sn*ray.y));
  vec2 p=coord.xz;
+ bool span=p.y< -212.;
  float grain=fleck(floor(p*183.));
  float pool=puddle(p*vec2(1.6,2.2))+.31*puddle(p*5.1)+grain*.123;
  float wet=smoothstep(.61,.92,pool);
@@ -42,13 +44,15 @@ export function wetRail(shader: WebGLProgramParametersWithUniforms) {
  bool steel=coord.y>-.83&&rail;
  float edge=pow(clamp(1.-abs(view.y),0.,1.),3.);
  float splash=0.;
- bool covered=p.y> -151.&&p.y< -114.8;
+ bool covered=span?(p.y> -259.&&p.y< -223.):(p.y> -151.&&p.y< -114.8);
  float stepZ=covered?5.6:8.;
- float first=covered?-118.8:-154.;
+ float first=span?(covered?-227.:-215.):(covered?-118.8:-154.);
  float mirrorZ=p.y-view.z*(3.2-coord.y)/max(.08,abs(view.y));
- float nearest=clamp(floor((first-mirrorZ)/stepZ+.5),0.,covered?5.:7.);
+ float nearest=clamp(floor((first-mirrorZ)/stepZ+.5),0.,covered?5.:(span?35.:7.));
  for(int j=0;j<3;j++){
  float x=covered?(j==0?1.14:j==1?3.86:-10.9):(j==0?-1.47:j==1?3.68:-10.56);
+ if(span&&!covered&&j>0)break;
+ if(span&&!covered)x=-1.;
  float z=first-nearest*stepZ;
  vec3 l=vec3(x,3.2,z)-coord;
  vec3 halfV=normalize(normalize(l)+view);
@@ -64,4 +68,10 @@ export function wetRail(shader: WebGLProgramParametersWithUniforms) {
  #include <opaque_fragment>
  `,
     )
+}
+
+// Low keeps one analytic lamp sample per wet fragment.
+export function simpleWetRail(shader: WebGLProgramParametersWithUniforms) {
+  wetRail(shader)
+  shader.fragmentShader = shader.fragmentShader.replace('for(int j=0;j<3;j++)', 'for(int j=0;j<1;j++)')
 }

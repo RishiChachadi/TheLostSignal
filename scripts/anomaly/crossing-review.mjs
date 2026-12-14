@@ -34,7 +34,7 @@ try {
     page.waitForFunction(
       () => window.streetPose && window.streetInfo?.render.triangles > 10000,
       {},
-      { timeout: 60000 },
+      { timeout: 120000 },
     )
   await ready()
   await page.waitForLoadState('networkidle')
@@ -57,6 +57,10 @@ try {
     ['reveal', 0.57, -216, 0.15, 0.134],
     hero,
     ['suspended', -0.81, -232, 0.518, 0.371],
+    ['listener', 0.53, -272.33, -1.381, -0.077],
+    ['family', 7.91, -342.65, -1.473, 0.013],
+    ['ocean', -7.08, -378.13, 1.58, -0.02],
+    ['reading', -5.83, -484.64, 1.457, -0.08],
     ['first', 0.43, -301, 0.113, -0.21],
     ['alternate', -0.64, -325, 0, 0.03],
     ['lights', 1, -361, 0.656, 0.13],
@@ -69,6 +73,12 @@ try {
     if (process.argv.includes('--hero') && v === hero) break
   }
   console.log(await stats(), errors)
+  if (!process.argv.includes('--hero')) {
+    await page.keyboard.press('1')
+    await page.waitForTimeout(2500)
+    await capture('hero-low', ...hero.slice(1))
+    console.log(await stats())
+  }
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()
