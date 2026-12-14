@@ -1,8 +1,9 @@
+import { passage } from './arrivalLayout'
 import {crossingSpawn} from './span'
 import { station, stationCollision } from './stationLayout'
 import { lampPosts, commercial, marketCollision, marketLights } from './market'
 import type { CollisionWorld } from '../../core/collision'
-import { DEFAULT_MOVEMENT_CONFIG } from '../registry'
+import { DEFAULT_MOVEMENT_CONFIG, worldMetadataRegistry } from '../registry'
 
 export const hero = { id: 'residential', x: 0, y: 0, z: 0.89, yaw: -0.018, pitch: 0.103 }
 export const street = {
@@ -12,7 +13,7 @@ export const street = {
   movement: DEFAULT_MOVEMENT_CONFIG,
   defaultSpawnId: hero.id,
   spawns: { residential: hero, commercial, station, crossing:crossingSpawn },
-  environment: { fov: 56, near: 0.035, far: 148, skyColor: '#2b4259', fogColor: '#475763', fogDensity: 0.017 },
+  environment: worldMetadataRegistry.anomaly.environment,
   connections: [],
 }
 export const lots = [
@@ -67,9 +68,11 @@ export const lights = [
 export function footprint(x: number, z: number, w: number, d: number) {
   return { minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 }
 }
-export const collision: CollisionWorld = {
+function streetCollision(connected: boolean): CollisionWorld {
+ return {
   floors: [
     ...stationCollision.floors,
+    ...(connected ? [footprint(0, (passage.mouth + passage.end) / 2, passage.width, passage.end - passage.mouth + 0.002)] : []),
     ...marketCollision.floors,
     footprint(0, -19, 4.6, 50),
     ...[-1, 1].map((s) => ({ ...footprint(s * 3.14, -19, 1.682, 50), topY: 0.08 })),
@@ -80,6 +83,10 @@ export const collision: CollisionWorld = {
   ],
   ceilings: [
     ...(stationCollision.ceilings ?? []),
+    ...(connected ? [{
+      ...footprint(0, (passage.mouth + passage.end) / 2, passage.width, passage.end - passage.mouth),
+      bottomY: passage.height,
+    }] : []),
     ...(marketCollision.ceilings ?? []),
     ...lots
       .filter((l) => l[3] !== 3)
@@ -87,7 +94,9 @@ export const collision: CollisionWorld = {
   ],
   obstacles: [
     footprint(-2.56, 5.63, 0.31, 0.31),
-    footprint(0, 6.16, 8, 0.32),
+    ...(!connected ? [footprint(0, 6.16, 8, 0.32)] : [-1, 1].map((sign) =>
+      footprint(sign * (4 + passage.width / 2) / 2, 6.54, 4 - passage.width / 2, 1.08))),
+    ...(connected ? [footprint(0, passage.end + 0.16, passage.width + 0.5, 0.32)] : []),
     ...stationCollision.obstacles,
     ...marketCollision.obstacles,
     ...alleys.map(([s, z]) => footprint(s * 7.79, z, 0.12, 2)),
@@ -101,3 +110,6 @@ export const collision: CollisionWorld = {
     footprint(-3.45, -12.3, 1.14, 6.6),
   ],
 }
+}
+export const collision = streetCollision(false)
+export const connectedCollision = streetCollision(true)

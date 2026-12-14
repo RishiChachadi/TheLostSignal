@@ -15,8 +15,8 @@ function walk(z: number, xDir: number, zDir: number, count = 60, jump = true) {
   }
   return p
 }
-it('keeps the residential preview out of saves and allows the whole level route', () => {
-  expect(worldMetadataRegistry).not.toHaveProperty(street.id)
+it('registers The Anomaly and preserves the preview route', () => {
+  expect(worldMetadataRegistry.anomaly.name).toBe(street.name)
   expect(walk(hero.z, 0, -1, 3100, false).z).toBeCloseTo(-502.05, 1)
   expect(walk(-43, 0, 1, 330).z).toBeCloseTo(5.73, 1)
 })

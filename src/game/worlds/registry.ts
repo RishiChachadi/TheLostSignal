@@ -1,3 +1,4 @@
+import { anomalyArrival, coldDepartureZone, streetReturnZone } from './anomaly/arrivalLayout'
 import type { SpawnPoint, WorldDefinition, WorldId, WorldMetadata } from './types'
 
 export const DEFAULT_MOVEMENT_CONFIG = {
@@ -180,6 +181,16 @@ const coldStorageMetadata: WorldMetadata = {
       walkZone: [[-20.1, 4.3, -1.1], [1.1, 2.4, 2.2]],
       atmosphereTone: 'warm-emergence',
     },
+    {
+      id: 'cold-storage-to-anomaly',
+      targetWorldId: 'anomaly',
+      targetSpawnId: 'arrival',
+      returnSpawnId: 'departure-return',
+      label: 'Enter The Anomaly',
+      transitionMessage: 'Rain carries through the passage.',
+      walkZone: coldDepartureZone,
+      atmosphereTone: 'midnight-rain',
+    },
   ],
   movement: DEFAULT_MOVEMENT_CONFIG,
   environment: {
@@ -198,16 +209,39 @@ const coldStorageMetadata: WorldMetadata = {
   load: async () => (await import('./coldStorage/world')).coldStorageWorld,
 }
 
+const anomalyMetadata: WorldMetadata = {
+  id: 'anomaly',
+  code: 'WORLD 03',
+  name: 'The Anomaly',
+  subtitle: 'A midnight street beyond the alpine passage',
+  movement: DEFAULT_MOVEMENT_CONFIG,
+  defaultSpawnId: anomalyArrival.id,
+  spawns: { arrival: anomalyArrival },
+  connections: [{
+    id: 'anomaly-to-cold-storage',
+    targetWorldId: 'cold-storage',
+    targetSpawnId: 'departure-return',
+    returnSpawnId: 'arrival',
+    label: 'Return to Cold Storage',
+    transitionMessage: 'Cold air moves through the passage.',
+    walkZone: streetReturnZone,
+    atmosphereTone: 'cool-descent',
+  }],
+  environment: { fov: 56, near: 0.035, far: 148, skyColor: '#2b4259', fogColor: '#475763', fogDensity: 0.017 },
+  load: async () => (await import('./anomaly/world')).anomalyWorld,
+}
+
 export const worldMetadataRegistry: Readonly<Record<WorldId, WorldMetadata>> = {
   receiver: receiverMetadata,
   'memory-tide': memoryTideMetadata,
   'cold-storage': coldStorageMetadata,
+  anomaly: anomalyMetadata,
 }
 
-export const worldList: readonly WorldMetadata[] = [receiverMetadata, memoryTideMetadata, coldStorageMetadata]
+export const worldList: readonly WorldMetadata[] = [receiverMetadata, memoryTideMetadata, coldStorageMetadata, anomalyMetadata]
 
 export function isWorldId(id: string): id is WorldId {
-  return id === 'receiver' || id === 'memory-tide' || id === 'cold-storage'
+  return Object.hasOwn(worldMetadataRegistry, id)
 }
 
 export function getWorldMetadata(id: string): WorldMetadata | null {

@@ -1,3 +1,4 @@
+import { anomalyRecords } from '../game/worlds/anomaly/records'
 import recoveredTake from '../assets/audio/cold-take-04.ogg?no-inline'
 import { coldStorageRecords, restorationDiscovery } from '../game/worlds/coldStorage/records'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -91,7 +92,7 @@ export function App() {
                 anomalyState={game.anomalyState} doorOpen={game.doorOpen} lampFluctuateId={game.lampFluctuateId}
                 worldDiscoveries={activeDiscoveries} restorationPhase={game.restorationPhase}
                 onAnomalyState={game.onAnomalyState} onGuidanceAvailable={game.onGuidanceAvailable}
-                onAmbientMix={game.onAmbientMix} onFootstep={footstep}
+                onWorldWalk={game.onWorldWalk} onAmbientMix={game.onAmbientMix} onFootstep={footstep}
                 hidden={game.hidden} debug={game.settings.debug} resetVersion={game.resetVersion}
                 onReady={game.onReady} onFailure={game.onFailure}
                 onTarget={game.setTarget} onInspect={handleInspect} onDebug={game.setDebug}
@@ -307,6 +308,19 @@ export function App() {
                     )}
                   </article>
                 ))}
+                {game.worldProgress.unlockedWorlds.includes('anomaly') && (
+                  <section aria-labelledby="anomaly-log-title">
+                    <h2 id="anomaly-log-title">World 03 · The Anomaly</h2>
+                    {Object.entries(anomalyRecords).filter(([id]) =>
+                      game.worldProgress.worldDiscoveries.anomaly?.includes(id),
+                    ).map(([id, record]) => (
+                      <article className="archive-transmission" key={id}>
+                        <h3>{record.name}</h3>
+                        <p>{record.message}</p>
+                      </article>
+                    ))}
+                  </section>
+                )}
                 {transmissions.filter(({ id }) => instrument.recoveredIds.includes(id)).map((item) => (
                   <pre className="archive-transmission" key={item.id}>{item.lines.join('\n')}</pre>
                 ))}

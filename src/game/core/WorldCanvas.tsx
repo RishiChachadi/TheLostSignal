@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import { Matrix4, PerspectiveCamera, Quaternion, Ray, Vector3 } from 'three'
 import { captureRendererPng, formatPhotoFilename, saveLocalPhotograph } from './photography'
 import {
@@ -50,9 +50,11 @@ interface ViewProps {
   worldDiscoveries: readonly string[]
   restorationPhase?: WorldRuntimeState['restorationPhase']
   poseRef: { x: number; y: number; z: number }
+  comfortRef: RefObject<HTMLDivElement | null>
   onAnomalyState: (state: AnomalyState) => void
   onGuidanceAvailable: () => void
   onAmbientMix: (mix: number, ambientHum: boolean, coldInterior?: boolean) => void
+  onWorldWalk: (distance: number, x: number, z: number) => void
   onFootstep: (inWater: boolean) => void
   onTarget: (target: WorldInspectable | null) => void
   onInspect: (target: WorldInspectable) => void
@@ -61,8 +63,8 @@ interface ViewProps {
 
 function PlayerView({
   activeWorld, player, playerMotion, input, preview, playing, operating, seatedView, debug, resetVersion,
-  hasTriggerTransmission, anomalyState, doorOpen, worldDiscoveries, restorationPhase, poseRef, onAnomalyState, onGuidanceAvailable,
-  onAmbientMix, onFootstep, onTarget, onInspect, onDebug,
+  hasTriggerTransmission, anomalyState, doorOpen, worldDiscoveries, restorationPhase, poseRef, comfortRef, onAnomalyState, onGuidanceAvailable,
+  onAmbientMix, onWorldWalk, onFootstep, onTarget, onInspect, onDebug,
 }: ViewProps) {
   const ray = useRef(new Ray()).current
   const lastTarget = useRef<WorldInspectable | null>(null)
@@ -76,6 +78,7 @@ function PlayerView({
   const guidanceNotified = useRef(false)
   const previewPos = useRef(new Vector3()).current
   const previewLook = useRef(new Vector3()).current
+  const frame = useMemo(() => activeWorld.createViewFrame?.(), [activeWorld])
   const isReceiver = activeWorld.metadata.id === 'receiver'
 
   useEffect(() => {
@@ -106,6 +109,8 @@ function PlayerView({
       previewLook.set(...previewConfig.target)
       camera.position.copy(previewPos)
       camera.lookAt(previewLook)
+    } else if (frame) {
+      frame.place(camera, player, playerMotion.y + activeWorld.metadata.movement.eyeHeight, 0, true)
     } else {
       camera.position.set(player.x, playerMotion.y + activeWorld.metadata.movement.eyeHeight, player.z)
       camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
@@ -116,7 +121,7 @@ function PlayerView({
     invalidate()
   }, [
     camera, gl, invalidate, player, playerMotion, preview, resetVersion, size.width, size.height,
-    operating, activeWorld, previewPos, previewLook,
+    operating, activeWorld, previewPos, previewLook, frame,
   ])
 
   useEffect(() => {
@@ -171,6 +176,9 @@ function PlayerView({
     poseRef.y = playerMotion.y
     poseRef.z = player.z
 
+    if (activeWorld.createAmbience)
+      onWorldWalk(playerMotion.grounded ? Math.hypot(player.x - prevX, player.z - prevZ) : 0, player.x, player.z)
+
     const inBasinWater =
       activeWorld.metadata.id === 'memory-tide' &&
       playerMotion.y < WATER_Y - 0.02 &&
@@ -188,13 +196,21 @@ function PlayerView({
       onFootstep(inBasinWater)
     }
 
-    camera.position.set(player.x, playerMotion.y + activeWorld.metadata.movement.eyeHeight, player.z)
-    camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
+    const height = playerMotion.y + activeWorld.metadata.movement.eyeHeight
+    if (frame) {
+      const opacity = frame.place(camera, player, height, delta, reducedMotion.matches)
+      if (comfortRef.current) comfortRef.current.style.opacity = String(opacity)
+    } else {
+      camera.position.set(player.x, height, player.z)
+      camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
+    }
     ray.origin.copy(camera.position)
     camera.getWorldDirection(ray.direction)
 
     const candidates = activeWorld.getInspectables(runtimeState)
-    const target = findInspectable(ray, candidates, collision.occluders) as WorldInspectable | null
+    const target = activeWorld.inspect
+      ? activeWorld.inspect(ray)
+      : findInspectable(ray, candidates, collision.occluders) as WorldInspectable | null
     if (lastTarget.current !== target) {
       lastTarget.current = target
       onTarget(target)
@@ -262,11 +278,11 @@ function PlayerView({
       nextReport.current = performance.now() + 250
       onDebug({
         worldId: activeWorld.metadata.id,
-        x: camera.position.x,
-        y: camera.position.y,
-        z: camera.position.z,
-        yaw: camera.rotation.y,
-        pitch: camera.rotation.x,
+        x: player.x,
+        y: height,
+        z: player.z,
+        yaw: player.yaw,
+        pitch: player.pitch,
         grounded: playerMotion.grounded,
         calls: gl.info.render.calls,
         triangles: gl.info.render.triangles,
@@ -347,7 +363,8 @@ function CanvasLifecycle({
 export function WorldCanvas({
   activeWorld, canvas, captureRef, onReady, onFailure, dpr, quality, hidden, instrument,
   lampFluctuateId, onFocusControl, ...view
-}: Omit<WorldProps, 'poseRef'>) {
+}: Omit<WorldProps, 'poseRef' | 'comfortRef'>) {
+  const comfortRef = useRef<HTMLDivElement>(null)
   const Scene = activeWorld.Scene
   const env = activeWorld.metadata.environment
   const poseRef = useRef({ x: view.player.x, y: view.playerMotion.y, z: view.player.z })
@@ -355,8 +372,10 @@ export function WorldCanvas({
   poseRef.current.y = view.playerMotion.y
   poseRef.current.z = view.player.z
   return (
+    <>
     <Canvas
       dpr={dpr}
+      flat={Boolean(activeWorld.createViewFrame)}
       gl={receiverRenderConfig}
       shadows={quality === 'high' ? staticPracticalShadows : false}
       camera={{ near: env.near, far: env.far, fov: env.fov }}
@@ -376,7 +395,9 @@ export function WorldCanvas({
         restorationPhase={view.restorationPhase}
         playerPoseRef={poseRef.current}
       />
-      <PlayerView activeWorld={activeWorld} poseRef={poseRef.current} {...view} />
+      <PlayerView activeWorld={activeWorld} poseRef={poseRef.current} comfortRef={comfortRef} {...view} />
     </Canvas>
+    {activeWorld.createViewFrame && view.playing && <div ref={comfortRef} className="gravity-comfort" aria-hidden="true" />}
+    </>
   )
 }

@@ -1,5 +1,6 @@
+import type { Player } from '../core/player'
 import type { ComponentType } from 'react'
-import type { Box3 } from 'three'
+import type { Box3, Camera, Ray } from 'three'
 import type { RestorationPhase } from './coldStorage/records'
 import type { StationCue } from '../signal/canyonAudio'
 import type { AnomalyState } from '../anomalies/anomaly'
@@ -8,7 +9,7 @@ import type { Quality } from '../state/settings'
 import type { Instrument } from '../../ui/useInstrument'
 import type { CeilingBounds, FloorBounds, ObstacleBounds } from '../core/collision'
 
-export type WorldId = 'receiver' | 'memory-tide' | 'cold-storage'
+export type WorldId = 'receiver' | 'memory-tide' | 'cold-storage' | 'anomaly'
 
 export type VectorTuple = readonly [number, number, number]
 
@@ -46,7 +47,7 @@ export interface WorldConnectionMeta {
   label: string
   transitionMessage: string
   walkZone?: readonly [VectorTuple, VectorTuple]
-  atmosphereTone?: 'warm-emergence' | 'cool-descent'
+  atmosphereTone?: 'warm-emergence' | 'cool-descent' | 'midnight-rain'
 }
 
 export interface WorldEnvironmentConfig {
@@ -123,5 +124,15 @@ export interface WorldDefinition {
   getCollision: (state: WorldRuntimeState) => WorldCollisionData
   getInspectables: (state: WorldRuntimeState) => readonly WorldInspectable[]
   getAmbientMix?: (pose: { x: number; y: number; z: number }, state: WorldRuntimeState) => number
+  createAmbience?: (context: AudioContext) => WorldAmbience
+  createViewFrame?: () => {
+    place(camera: Camera, player: Player, height: number, dt: number, reduced: boolean): number
+  }
+  inspect?: (ray: Ray) => WorldInspectable | null
   preload?: (detailed: boolean) => Promise<void>
+}
+
+export interface WorldAmbience {
+  tick(distance: number, sheltered: boolean, x: number, z: number): void
+  listen(active: boolean): void
 }

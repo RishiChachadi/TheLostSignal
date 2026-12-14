@@ -1,3 +1,5 @@
+import type { WorldAmbience } from '../worlds/types'
+
 export type StationCue = 'step' | 'splash' | 'snow-step' | 'paper' | 'shuffle' | 'ocean' | 'memory' | 'restoration' | 'tape-stop' | 'tape-drive' | 'guitar' | 'creak'
 
 const cues = {
@@ -239,6 +241,7 @@ export function createStationAudio(context: AudioContext) {
 }
 
 export function createStationAudioSession(createContext: () => AudioContext | null) {
+  let worldAmbience: WorldAmbience | undefined
   let graph: ReturnType<typeof createStationAudio> | null = null
   let enabled = false
   let pending = false
@@ -247,7 +250,7 @@ export function createStationAudioSession(createContext: () => AudioContext | nu
     get enabled() {
       return enabled
     },
-    async enable() {
+    async enable(createAmbience?: (context: AudioContext) => WorldAmbience) {
       enabled = true
       if (graph || pending) return
       const session = epoch
@@ -258,6 +261,7 @@ export function createStationAudioSession(createContext: () => AudioContext | nu
         context = createContext()
         if (!context) return
         nextGraph = createStationAudio(context)
+        worldAmbience = createAmbience?.(context)
         graph = nextGraph
         await context.resume()
         if (epoch !== session || graph !== nextGraph || !enabled) {
@@ -273,13 +277,19 @@ export function createStationAudioSession(createContext: () => AudioContext | nu
       }
     },
     update(active: boolean, passageMix: number, ambientHum = true, coldInterior = false) {
-      graph?.update(enabled && active, passageMix, ambientHum, coldInterior)
+      graph?.update(enabled && active && !worldAmbience, passageMix, ambientHum, coldInterior)
+    },
+    listen(active: boolean) {
+      worldAmbience?.listen(active)
+    },
+    walk(distance: number, x: number, z: number) {
+      if (enabled) worldAmbience?.tick(distance, Math.abs(x) > 1.68, x, z)
     },
     inspect() {
-      if (enabled) graph?.inspect()
+      if (enabled && !worldAmbience) graph?.inspect()
     },
     play(cue: StationCue) {
-      if (enabled) graph?.play(cue)
+      if (enabled && !worldAmbience) graph?.play(cue)
     },
     triggerResonance() {
       if (enabled) graph?.triggerResonance()
@@ -287,6 +297,8 @@ export function createStationAudioSession(createContext: () => AudioContext | nu
     dispose() {
       epoch += 1
       pending = false
+      worldAmbience?.listen(false)
+      worldAmbience = undefined
       graph?.close()
       graph = null
     },

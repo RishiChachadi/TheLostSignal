@@ -1,8 +1,7 @@
 import { mixAt, crossingScore } from './crossingScore'
 import { railway } from './stationLayout'
 // A single gesture-owned graph. All transient sounds end on the audio clock.
-export function ambience() {
-  const ctx = new AudioContext()
+export function ambience(ctx = new AudioContext()) {
   const master = ctx.createGain()
   master.gain.setValueAtTime(0, ctx.currentTime)
   master.gain.linearRampToValueAtTime(0.39, ctx.currentTime + 0.28)
@@ -58,7 +57,8 @@ export function ambience() {
       const t = ctx.currentTime
       if (z < -203) score ??= crossingScore(ctx, master)
       score?.(-z, distance)
-      const level = mixAt(-z).weather
+      const tunnel = Math.min(1, Math.max(0, (z - 5.6) / 9))
+      const level = mixAt(-z).weather * (1 - .83 * tunnel)
       weather.gain.setTargetAtTime(level, t, 0.32)
       const station = Math.min(1, Math.max(0, (-z - 98) / 13))
       const roof = z > -151 && z < -101 && x > -0.32
@@ -109,6 +109,9 @@ export function ambience() {
         play(254, 19, 0.23, 3.7)
         nextCity = t + 13 + Math.random() * 21
       }
+    },
+    listen(active: boolean) {
+      master.gain.setTargetAtTime(active ? .39 : 0, ctx.currentTime, .13)
     },
     close() {
       void ctx.close()

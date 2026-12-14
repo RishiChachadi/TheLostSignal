@@ -1,7 +1,8 @@
 import { type Kit, iron, silver, trim, dark } from './kit'
+import { passage } from './arrivalLayout'
 import { alleys } from './layout'
 
-export function limits(k: Kit) {
+export function limits(k: Kit, connected: boolean) {
   // Closed service lanes. A gate at the actual boundary gives a clear turnaround.
   for (const [s, z] of alleys) {
     k.box([s * 5.93, -0.011, z], [3.68, 0.182, 2], 0x726e66, 'stone')
@@ -41,8 +42,12 @@ export function limits(k: Kit) {
   k.rod([2.827, 3.85, -28.2], [2.827, 3.85, -29.12], 0.03, iron)
   k.rod([2.827, 3.85, -29.12], [3.7, 3.85, -29.12], 0.03, iron)
   // Rear shutter and utility access
-  k.box([0, 4.3, 6.54], [8, 8.6, 1.08], 0x948775, 'stone')
-  for (let i = 0; i < 38; i++) k.box([0, 0.04 + i * 0.078, 5.986], [4.24, 0.073, 0.08], 0x6c6a66)
+  if (connected) arrivalPassage(k)
+  else {
+    k.box([0, 4.3, 6.54], [8, 8.6, 1.08], 0x948775, 'stone')
+    for (let i = 0; i < 38; i++)
+      k.box([0, 0.04 + i * 0.078, 5.986], [4.24, 0.073, 0.08], 0x6c6a66)
+  }
   k.box([0, 3.19, 5.79], [4.9, 0.24, 0.83], iron)
   k.box([0, 3.03, 5.66], [1.4, 0.081, 0.13], 0xc2deff, 'glow')
   for (const x of [-2.25, 2.25]) {
@@ -68,4 +73,31 @@ export function limits(k: Kit) {
   }
   k.rod([-2.12, 4.46, -44], [0.06, 4.46, -44], 0.043, iron)
   k.box([-1.02, 4.46, -43.98], [1.85, 0.46, 0.096], silver)
+}
+
+function arrivalPassage(k: Kit) {
+  const { width, mouth, end, height } = passage
+  const center = (mouth + end) / 2
+  const length = end - mouth
+  const half = width / 2
+  k.box([0, -.16, center], [width + .52, .32, length + .012], 0x8c867b, 'stone')
+  k.box([0, height + .24, center], [width + .52, .48, length], 0x8d8e8b, 'stone')
+  k.box([0, (height + 8.6) / 2, 6.54], [8, 8.6 - height, 1.08], 0x948775, 'stone')
+  k.box([0, height / 2, end + .16], [width + .52, height, .32], 0x777d82, 'stone')
+  for (const sign of [-1, 1]) {
+    k.box([sign * (4 + half) / 2, height / 2, 6.54], [4 - half, height, 1.08], 0x948775, 'stone')
+    k.box([sign * (half + .13), height / 2, center], [.26, height, length], 0x92918a, 'stone')
+    k.box([sign * (half - .045), .145, center], [.09, .29, length], 0x575e60, 'stone')
+    k.box([sign * (half - .13), .004, center], [.075, .008, length], 0xb79c65)
+  }
+  for (const z of [6.85, 9.7, 12.65, 14.7]) {
+    const color = z > 12 ? 0xaad5e8 : 0xf7cf91
+    k.box([0, height + .027, z], [1.2, .1, .15], iron)
+    k.box([0, height - .027, z], [1.03, .03, .091], color, 'glow')
+    k.halos.push({ pos: [0, height - .065, z], size: 1.13, color })
+    for (const side of [-1, 1])
+      k.box([side * (half + .025), height / 2, z], [.12, height, .16], z > 12 ? 0x69594c : iron, 'wood')
+  }
+  for (let j = 0; j < 9; j++)
+    k.box([0, .002, mouth + j + .42], [width, .006, .026], 0x515761)
 }

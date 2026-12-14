@@ -58,7 +58,7 @@ export function windowRate(distance: number, quality: Quality, reduced: boolean)
   if (distance > 9) return 6
   return quality === 'low' ? 12 : quality === 'standard' ? 24 : 48
 }
-type Props = { quality: Quality; reduced: boolean; player: Player }
+type Props = { quality: Quality; reduced: boolean; player: Pick<Player, 'x' | 'z'> }
 function Glimpse({ pane: p, quality, reduced, player, echo }: Props & { pane: Pane; echo: Pane }) {
   const group = useRef<Group>(null),
     arm = useRef<Mesh>(null),
@@ -139,9 +139,10 @@ function Glimpse({ pane: p, quality, reduced, player, echo }: Props & { pane: Pa
 }
 export function Windows({ quality, reduced, player }: Props) {
   const group = useRef<Group>(null)
-  const override = new URLSearchParams(location.search).get('windows')
+  const override = import.meta.env.DEV ? new URLSearchParams(location.search).get('windows') : null
   const budget = override === 'low' || override === 'standard' || override === 'high' ? override : quality
   useEffect(() => {
+    if (!import.meta.env.DEV) return
     Object.assign(window, { streetWindows: group.current })
     return () => {
       Reflect.deleteProperty(window, 'streetWindows')

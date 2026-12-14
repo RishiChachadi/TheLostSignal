@@ -48,10 +48,10 @@ function pavement(k: Kit) {
       )
   }
 }
-export function buildStreet(quality: WorldSceneProps['quality']) {
+export function buildStreet(quality: WorldSceneProps['quality'], connected = false) {
   const k = new Kit(quality)
   houses(k)
-  limits(k)
+  limits(k, connected)
   props(k)
   utilities(k)
   pavement(k)
@@ -111,10 +111,10 @@ function Rain({ count }: { count: number }) {
   })
   return <primitive object={rain} />
 }
-export function District({ quality, player }: Pick<WorldSceneProps, 'quality'> & { player: Player }) {
+export function District({ quality, player, connected = false }: Pick<WorldSceneProps, 'quality'> & { player: Pick<Player, 'x' | 'z'>; connected?: boolean }) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const maps = useSurfaceMaterials(surfaces, false)
-  const { halos, geometries } = useMemo(() => buildStreet(quality), [quality])
+  const { halos, geometries } = useMemo(() => buildStreet(quality, connected), [quality, connected])
   const halo = useMemo(() => {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 128

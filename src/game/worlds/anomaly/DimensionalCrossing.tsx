@@ -69,7 +69,7 @@ function Dial() {
 }
 type Props = {
   reduced: boolean
-  player: Player
+  player: Pick<Player, 'x' | 'z'>
   quality: Quality
   halo: T.Texture
   stone: T.Texture | null

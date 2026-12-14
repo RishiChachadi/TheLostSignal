@@ -1,3 +1,4 @@
+import { anomalyRecords } from '../worlds/anomaly/records'
 import { ANOMALY_KEY, readAnomalies, staircaseAnomaly } from '../anomalies/anomaly'
 import { getWorldMetadata, isWorldId, resolveWorldSpawn } from '../worlds/registry'
 import type { WorldId } from '../worlds/types'
@@ -33,6 +34,7 @@ const validColdStorageDiscoveries = new Set([
 const validWorldDiscoveries: Partial<Record<WorldId, ReadonlySet<string>>> = {
   'memory-tide': validMemoryTideDiscoveries,
   'cold-storage': validColdStorageDiscoveries,
+  anomaly: new Set(Object.keys(anomalyRecords)),
 }
 
 export function defaultWorldProgress(): WorldProgress {

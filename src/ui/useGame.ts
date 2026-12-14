@@ -78,10 +78,10 @@ export function useGame() {
   const [transitionStatus, setTransitionStatus] = useState<{
     title: string
     subtitle: string
-    tone: 'warm-emergence' | 'cool-descent'
+    tone: NonNullable<WorldConnectionMeta['atmosphereTone']>
     slow: boolean
   } | null>(null)
-  const [veilTone, setVeilTone] = useState<'warm-emergence' | 'cool-descent' | null>(null)
+  const [veilTone, setVeilTone] = useState<NonNullable<WorldConnectionMeta['atmosphereTone']> | null>(null)
   const [transitionError, setTransitionError] = useState<TransitionErrorState | null>(null)
   const transitionTokenRef = useRef(0)
   const transitionTimersRef = useRef<number[]>([])
@@ -387,13 +387,15 @@ export function useGame() {
     try { saveSettings(window.localStorage, settings) } catch { /* Storage is optional. */ }
   }, [settings])
 
-  const inWorld = session.phase === 'playing' || session.phase === 'artifact'
+  const hasChapterAudio = Boolean(activeWorld?.createAmbience)
+  const inWorld = session.phase === 'playing' || session.phase === 'artifact' ||
+    (hasChapterAudio && (session.phase === 'paused' || session.phase === 'archive' || session.phase === 'settings'))
   useEffect(() => {
     if (!inWorld || hidden || !stationSound) {
       stationAudio.disable()
       return
     }
-    void stationAudio.enable().then(() => {
+    void stationAudio.enable(activeWorld?.createAmbience).then(() => {
       if (sessionRef.current.phase === 'playing' && !document.hidden && activeWorldRef.current) {
         const isReceiver = activeWorldRef.current.metadata.id === 'receiver'
         const mix = activeWorldRef.current.getAmbientMix?.(
@@ -406,7 +408,15 @@ export function useGame() {
     return () => { stationAudio.dispose() }
   }, [inWorld, hidden, stationSound, stationAudio, player, playerMotion, activeWorld])
 
+  useEffect(() => {
+    stationAudio.listen(session.phase === 'playing' && !hidden && stationSound)
+  }, [session.phase, hidden, stationSound, activeWorld, stationAudio])
+  const onWorldWalk = useCallback((distance: number, x: number, z: number) => {
+    stationAudio.walk(distance, x, z)
+  }, [stationAudio])
+
   const beginWorldTransition = useCallback(async (connection: WorldConnectionMeta) => {
+    if (sessionRef.current.phase === 'transitioning' && !transitionError) return
     const targetMeta = getWorldMetadata(connection.targetWorldId)
     if (!targetMeta) return
     cancelRestoration()
@@ -490,7 +500,7 @@ export function useGame() {
         message: `Could not load ${targetMeta.name}. Your progress in ${activeWorldRef.current?.metadata.name ?? 'The Receiver'} is safe.`,
       })
     }
-  }, [clearFeedback, clearPhotoState, clearTransitionTimers, dispatch, input, player, playerMotion, settings.quality, stationAudio, cancelRestoration])
+  }, [clearFeedback, clearPhotoState, clearTransitionTimers, dispatch, input, player, playerMotion, settings.quality, stationAudio, cancelRestoration, transitionError])
 
   const retryFailedTransition = useCallback(() => {
     const err = transitionError
@@ -735,7 +745,7 @@ export function useGame() {
     settings, setSettings, canvas, captureRef, ready, failed, hidden, lockError, mode, touch: display.touch,
     photoMode, photoStatus, enterPhotoMode, exitPhotoMode, openPhotography, takePhoto,
     seatedView, exitSeatedView,
-    transitionStatus, veilTone, transitionError, retryFailedTransition, cancelFailedTransition,
+    onWorldWalk, transitionStatus, veilTone, transitionError, retryFailedTransition, cancelFailedTransition,
     resetVersion, restorationPhase, notice, target, setTarget, debug, setDebug,
     anomalyState, doorOpen, lampFluctuateId, guidanceAvailable,
     stationSound, setStationSound, enableStationFromRadio, discoveredIds, playStationCue,

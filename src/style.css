@@ -416,3 +416,16 @@ kbd {
 @media (max-width: 680px) {
   .artifact-dock { align-items: end; justify-items: center; background: linear-gradient(transparent 12%, #080e14a3 65%); }
 }
+
+.transition-veil[data-tone='midnight-rain'] {
+  --veil-color: #314b58;
+  background: radial-gradient(ellipse at 49% 49%, #55727a52, #142331f2 76%);
+}
+
+.gravity-comfort {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle, transparent 20%, #091019ed 72%);
+}

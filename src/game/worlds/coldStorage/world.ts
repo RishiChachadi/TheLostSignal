@@ -111,7 +111,8 @@ const anomalyLocked: WorldInspectable = {
 const anomalyReady: WorldInspectable = {
   id: 'portal-anomaly',
   name: 'The Anomaly Threshold',
-  message: 'Beyond this timbered tunnel, gravity and architecture begin to bend. The Anomaly opens in the next chapter.',
+  message: 'A thin wash of rain echoes beyond the timber frame.',
+  connection: worldMetadataRegistry['cold-storage'].connections[1],
   bounds: boxBounds(anomalyDepartureBox),
 }
 
@@ -159,6 +160,7 @@ export const coldStorageWorld: WorldDefinition = {
       pose.z <= (pose.x < -11.2 ? 1.4 : -0.2) &&
       pose.x >= -16.0 &&
       pose.x <= 12.8
+    if (pose.x > 18 && Math.abs(pose.z - 12.7) < 1.65) return Math.max(.08, .72 - (pose.x - 18) * .1)
     return insideUpper ? 0.12 : 0.72
   },
   preload: preloadColdStorageSurfaces,

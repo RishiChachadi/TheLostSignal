@@ -1,3 +1,5 @@
+import { anomalyRecords } from './records'
+import { endZ } from './span'
 import { boardZ, railway } from './stationLayout'
 import { boxBounds, findInspectable } from '../../interactions/inspect'
 import type { Ray } from 'three'
@@ -13,8 +15,7 @@ export const panes = [
     sill: 0.48,
     h: 2.04,
     w: 2.94,
-    name: 'Side B',
-    message: 'One hand waits above the needle. The street is silent.',
+    ...anomalyRecords['anomaly-records'],
   },
   {
     kind: 'family',
@@ -24,8 +25,7 @@ export const panes = [
     sill: 0.456,
     h: 1.994,
     w: 3.18,
-    name: 'A place at the table',
-    message: 'Morning light. Someone slides a dish across the table.',
+    ...anomalyRecords['anomaly-family'],
   },
   {
     kind: 'sea',
@@ -35,8 +35,7 @@ export const panes = [
     sill: 0.72,
     h: 1.66,
     w: 2.85,
-    name: 'Salt air',
-    message: 'The tide turns on the second floor.',
+    ...anomalyRecords['anomaly-sea'],
   },
   {
     kind: 'space',
@@ -46,8 +45,7 @@ export const panes = [
     sill: 0.51,
     h: 1.86,
     w: 2.02,
-    name: 'The reading chair',
-    message: 'A lamp left on. Beyond it, no other houses.',
+    ...anomalyRecords['anomaly-space'],
   },
 ] as const
 export type Pane = Omit<(typeof panes)[number], 'x' | 'z' | 'base'> & { x: number; z: number; base: number }
@@ -75,9 +73,13 @@ const departureId = 'anomaly-last-departure'
 paneTargets.push({
   id: departureId,
   discoveryId: departureId,
-  name: 'The last departure',
-  message: 'Both trains leave at 23:58. Both are still due.',
+  ...anomalyRecords[departureId],
   bounds: boxBounds([railway.point(3.5, 1.74, boardZ).toArray(), [0.13, 3.26, 1.1]]),
+})
+const thresholdId = 'anomaly-threshold'
+paneTargets.push({
+  id: thresholdId, discoveryId: thresholdId, ...anomalyRecords[thresholdId],
+  bounds: boxBounds([railway.point(0.35, 3.18, endZ + .7).toArray(), [3.68, .12, 3.68]]),
 })
 const echoesOnRay = echoes.map((p, i) => {
   const center = railway.point(p.x - Math.sign(p.x) * 0.038, p.base + p.sill + p.h / 2, p.z)
