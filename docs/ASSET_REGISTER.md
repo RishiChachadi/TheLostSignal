@@ -200,3 +200,14 @@ The [crossing reference](../concept-art/anomaly/04-dimensional-crossing.png) gui
 ## M11.5 · Production chapter
 
 The passage shell, merchandise additions, window furnishings, revised original seated figures and all new synth parts are project-authored. The surface treatments reuse existing local material maps. Patina is baked into the batch colour attribute. The marine shader uses a local sight ray behind the window returns and adds no render target. The production build includes the streetscape as a lazy chunk. The existing preview URL and gravity lab are development entries.
+
+## M12.1 · Singularity
+
+| Asset | Source and derivatives | Runtime cost |
+| --- | --- | --- |
+| Six Singularity concept PNGs | Approved user-supplied references, kept at original resolution. No imagery is copied into a material or texture. | 0 runtime bytes |
+| Black hole and stellar backdrop | Original analytical shader, seeded star and filament maps, and reused original procedural cosmic dust. [Rendering notes](BLACK_HOLE_RENDERING.md) | One draw, 720 triangles, three textures. About 3.7 MiB on Low or 11.7 MiB on Standard and High, including mipmaps |
+| Hall, balconies, guards, doors, seating and science instruments | Original procedural design and indexed kit, based on the owner’s visual references. Shared `StaticGeometry` metre-space projection and batching | Eight static or transparent batches, including contacts and plaques. Measured geometry counts in the evidence index |
+| Stone micrograin, contact occlusion and chamber labels | Original 128² RGBA8 stone grain, 64² RGBA8 radial alpha and 768 × 512 system-type canvas atlas | Three local textures, approximately 2.1 MiB including mipmaps where used |
+| Singularity ambience | Original Web Audio patch with eight sustained oscillators and proximity envelopes, controlled by the shared station audio session | No decoded audio asset. One active audio context with two chapter submix gains |
+| Screenshots and recordings | Actual Chrome/WebGL2 captures, local review evidence only | 0 runtime bytes |

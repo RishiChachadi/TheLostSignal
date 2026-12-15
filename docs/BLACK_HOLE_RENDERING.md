@@ -4,7 +4,7 @@ The celestial laboratory loads at `/?preview=singularity&stage=celestial` on the
 
 Every shaded fragment reconstructs a world-space sight line on the enclosing celestial sphere. A tangent plane at the fixed lens centre measures impact radius and orientation in units of the apparent shadow radius. The solver uses that coordinate for a softened radial sky remap and two warped images of the same procedural disk. The upper image opens into a broad arc. The lower image compresses toward the dark shadow. The foreground annulus layers across the shadow and flattens in response to inclination. Its light falls off with radius, and one side receives a Doppler-inspired brightness bias. The logarithmic winding of features in real disks is approximated by seeded radial and azimuthal filaments that shear slowly. A thin critical-curve highlight and a soft High-tier halo are computed inline. [NASA visualization and physical interpretation](https://svs.gsfc.nasa.gov/13326/)
 
-The numbers encode apparent dimensions and brightness, not a mass, spin, orbital speed, physical separation or temperature. The solution is inspired by the images expected from a spherical, nonrotating object. The shadow is a capture silhouette. The curves, stellar deflection, visible apparent size, adapted colour palette and observer position are chosen for composition.
+The numbers encode apparent dimensions and brightness. Mass, spin, orbital speed, physical separation and temperature are unspecified. The solution is inspired by the images expected from a spherical, nonrotating object. The shadow is a capture silhouette. The curves, stellar deflection, visible apparent size, adapted colour palette and observer position are chosen for composition.
 
 | Approach | Assessment |
 | --- | --- |

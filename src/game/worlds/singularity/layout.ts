@@ -13,7 +13,8 @@ export const galleryElevation = 4.8
 export const galleryEdge = (z: number) => 8.25 + 0.59 * Math.cos((z + 2) * 0.29)
 export const railFront = (x: number) => windowFront(x) + 1.45
 export const railHeight = 1.1
-export const windowPosts = [-11.4, -9.22, -6.85, -4.48, -2.1, 0.25, 2.86, 5.16, 7.37, 9.57, 11.4]
+export const windowPosts = [-11.4, -9.22, -6.85, -4.48, -2.1, 0.52, 4.12, 5.92, 7.37, 9.57, 11.4]
+export const southInstrumentBays = [0.9, 6.35] as const
 export const ribs = [-13.2, -6.1, 1.1, 8.3, 14.15] as const
 export const ribRadius = 10.82
 export const ribSpring = 3.6
@@ -86,6 +87,7 @@ const benchBounds = curvedBounds(bench.x - benchSpan, bench.x + benchSpan, 0.82,
 export const bases: readonly Box[] = [
   ...ribs.flatMap((z) => [-1, 1].map((side): Box =>
     [[side * ribBaseX, 0.78, z], [1.02, 1.56, 0.69]])),
+  ...southInstrumentBays.map((x): Box => [[x, .47, rear - .34], [3.92, .94, .58]]),
   ...entrances.map(({ side, z }): Box => [[side * (hallHalfWidth - 0.38), 1.93, z], [0.65, 3.86, 4.05]]),
   ...consoles.map(({ x, z }): Box => [[x, 0.61, z], [1.84, 1.22, 0.82]]),
 ]

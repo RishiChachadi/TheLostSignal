@@ -1,0 +1,270 @@
+import { chromium } from 'playwright'
+import { createServer } from 'vite'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { strict as assert } from 'node:assert'
+import { encodeFilm } from './film.mjs'
+
+const output = 'docs/screenshots/milestone-12.1'
+const mode = process.argv[2] ?? 'plates'
+const selectedPlate = process.argv[3]
+const native = process.env.SINGULARITY_SOFTWARE !== '1'
+const suffix = native ? 'native' : 'software'
+const port = mode === 'benchmark' ? 5188 : 5189
+const server = await createServer({ server: { host: '127.0.0.1', port, strictPort: true } })
+await server.listen()
+const browser = await chromium.launch({
+  channel: 'chrome',
+  args: native ? ['--enable-gpu', '--use-gl=angle', '--use-angle=gl']
+    : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+}).catch(async error => {
+  await server.close()
+  throw error
+})
+const url = `http://127.0.0.1:${port}/?preview=singularity&audit=1`
+const errors = []
+await mkdir(output, { recursive: true })
+
+async function setup(viewport = { width: 1440, height: 810 }, reducedMotion = 'reduce') {
+  const context = await browser.newContext({ viewport, reducedMotion })
+  const page = await context.newPage()
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
+  await page.addInitScript(() => {
+    const proto = WebGL2RenderingContext.prototype
+    const contexts = new WeakSet()
+    const objects = { Framebuffer: new Set(), Texture: new Set(), Buffer: new Set(), Program: new Set() }
+    for (const [kind, live] of Object.entries(objects)) {
+      const create = proto['create' + kind]
+      const remove = proto['delete' + kind]
+      proto['create' + kind] = function () {
+        if (!contexts.has(this)) {
+          contexts.add(this)
+          this.canvas.addEventListener('webglcontextlost', () => {
+            for (const live of Object.values(objects)) live.clear()
+          }, { once: true })
+        }
+        const result = create.call(this)
+        if (result) live.add(result)
+        return result
+      }
+      proto['delete' + kind] = function (object) {
+        live.delete(object)
+        return remove.call(this, object)
+      }
+    }
+    window.singularityGL = () => Object.fromEntries(Object.entries(objects).map(([kind, set]) => [kind, set.size]))
+  })
+  await page.goto(url)
+  await page.waitForFunction(() => window.singularityAudit?.info.render.calls >= 8)
+  return { context, page }
+}
+
+async function play(page, quality) {
+  const previous = await page.evaluate(() => singularityAudit.info.render.frame)
+  await page.getByLabel('Quality').selectOption(quality)
+  const canResume = page.getByRole('button', { name: /Enter preview|Resume/ })
+  const began = Date.now()
+  await canResume.click()
+  await page.waitForFunction(() => window.singularityAudit?.info.render.calls >= 8)
+  await page.waitForFunction(previous => window.singularityAudit?.info.render.frame > previous + 2, previous)
+  return Date.now() - began
+}
+
+async function aim(page, position, at) {
+  await page.evaluate(({ position, at }) => {
+    const { player, motion } = singularityAudit
+    if (position) {
+      const [x, z] = position
+      Object.assign(player, { x, z })
+      Object.assign(motion, { y: 0, vy: 0, grounded: true })
+    }
+    const [x, y, z] = at
+    const [cx, cy, cz] = singularityAudit.seat.current?.position ?? [player.x, 1.7, player.z]
+    player.yaw = Math.atan2(cx - x, cz - z)
+    player.pitch = Math.atan2(y - cy, Math.hypot(x - cx, z - cz))
+  }, { position, at })
+  await page.waitForTimeout(110)
+}
+
+async function capture(page, name) {
+  if (selectedPlate && selectedPlate !== name) return
+  await page.keyboard.press('p')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save photograph' }).click()
+  await (await download).saveAs(`${output}/${name}.png`)
+  await page.getByRole('button', { name: 'Close photo mode' }).click()
+}
+
+async function walk(page, key, condition, limit = 18000) {
+  await page.keyboard.down(key)
+  try {
+    await page.waitForFunction(condition, null, { timeout: limit })
+  } finally {
+    await page.keyboard.up(key)
+  }
+}
+
+async function frameData(page, duration, sample) {
+  await page.evaluate(() => {
+    const times = []
+    const started = performance.now()
+    let last
+    let raf = requestAnimationFrame(function frame(now) {
+      if (last !== undefined) times.push(now - last)
+      last = now
+      raf = requestAnimationFrame(frame)
+    })
+    window.finishSingularitySample = () => {
+      cancelAnimationFrame(raf)
+      const elapsed = performance.now() - started
+      times.sort((a, b) => a - b)
+      const percentile = p => +times[Math.floor((times.length - 1) * p)].toFixed(2)
+      return { elapsedMs: Math.round(elapsed), frames: times.length, fps: +(1000 * times.length / elapsed).toFixed(2),
+        median: percentile(.5), p95: percentile(.95), p99: percentile(.99) }
+    }
+  })
+  const started = Date.now()
+  await sample()
+  await page.waitForTimeout(Math.max(100, duration - (Date.now() - started)))
+  return page.evaluate(() => window.finishSingularitySample())
+}
+
+async function snapshot(page, label) {
+  return page.evaluate(label => {
+    const { context: gl, info, player } = singularityAudit
+    const ext = gl.getExtension('WEBGL_debug_renderer_info')
+    return { label, x: +player.x.toFixed(2), z: +player.z.toFixed(2),
+      renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+      buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight], ...info.memory, ...info.render,
+      gpu: singularityGL() }
+  }, label)
+}
+
+try {
+  if (mode === 'plates') {
+    const { page } = await setup()
+    await play(page, 'high')
+    await capture(page, '01-arrival')
+    await aim(page, [-2.52, 8.98], [3.1, 4.6, -18])
+    await capture(page, '02-revelation')
+    const hero = [[-3.1, .2], [0.95, 5.32, -18]]
+    await aim(page, [-1.1, -2.15], [0.65, 5.15, -18])
+    await capture(page, '03-hero')
+    await aim(page, [3.4, -13.1], [-4.2, 5.7, 13.5])
+    await capture(page, '04-reverse')
+    await aim(page, [3.6, -8.7], [0.7, 5.6, -18])
+    await capture(page, '05-glazing')
+    await aim(page, [-2.5, -5.45], [-4.35, 1.52, -8.35])
+    await capture(page, '06-armillary')
+    await aim(page, [4.91, -7.81], [6.82, 1.36, -10.72])
+    await capture(page, '07-telescope')
+    await aim(page, [2.26, -9.98], [2.26, .53, -11.28])
+    await page.getByRole('status').filter({ hasText: 'Sit at the observation bench' }).waitFor()
+    await page.keyboard.press('e')
+    await page.getByRole('status').filter({ hasText: 'Stand' }).waitFor()
+    await capture(page, '08-seated')
+    await page.keyboard.press('e')
+    await aim(page, [-9.01, -5.38], [-10.8, .76, -6.51])
+    await capture(page, '09-materials')
+    await aim(page, [-4.08, 7.11], [-10.7, 2.88, -3.2])
+    await capture(page, '10-chambers')
+    await aim(page, [5.72, -.02], [10.7, 2.2, -3.94])
+    await capture(page, '10b-departure')
+    for (const [index, quality] of ['low', 'standard', 'high'].entries()) {
+      await page.getByRole('button', { name: 'Pause' }).click()
+      await play(page, quality)
+      await aim(page, ...hero)
+      await capture(page, `1${index + 1}-quality-${quality}`)
+    }
+    await aim(page, [2.15, -7.08], [0.45, 3.4, -18.1])
+    await capture(page, '14-cinematic')
+  } else if (mode === 'benchmark') {
+    const results = []
+    for (const quality of ['low', 'standard', 'high']) {
+      const { context, page } = await setup(quality === 'high'
+        ? { width: 1920, height: 1080 } : { width: 1280, height: 720 }, 'no-preference')
+      const firstObservedFrameMs = await play(page, quality)
+      const samples = [await snapshot(page, 'arrival')]
+      const duration = quality === 'low' ? Number(process.env.SINGULARITY_LOW_MS ?? 300000) : 15000
+      const measured = await frameData(page, duration, async () => {
+        await walk(page, 'w', () => singularityAudit.player.z < 13.15)
+        await walk(page, 'd', () => singularityAudit.player.x > -2.85)
+        await walk(page, 'w', () => singularityAudit.player.z < 2)
+        samples.push(await snapshot(page, 'reveal'))
+        await walk(page, 'w', () => singularityAudit.player.z < -7.3)
+        samples.push(await snapshot(page, 'floor chart'))
+        await aim(page, [2.26, -9.98], [2.26, .53, -11.28])
+        await page.keyboard.press('e')
+        await page.waitForFunction(() => singularityAudit.seat.current !== null)
+        samples.push(await snapshot(page, 'seated'))
+        if (quality === 'low') {
+          const finish = Date.now() + Math.max(0, duration - 18000)
+          await page.keyboard.press('e')
+          await aim(page, null, [2.26, 1.7, -150])
+          while (Date.now() + 28000 < finish) {
+            await walk(page, 's', () => singularityAudit.player.z > 6.4)
+            await walk(page, 'a', () => singularityAudit.player.x < -2.9)
+            await aim(page, null, [-2.95, 4.3, -150])
+            await walk(page, 'w', () => singularityAudit.player.z < -7.4)
+            await walk(page, 'd', () => singularityAudit.player.x > 2.25)
+            await aim(page, null, [2.28, 2.4, -150])
+          }
+          samples.push(await snapshot(page, 'after repeated floor circuits'))
+          await page.waitForTimeout(Math.max(100, finish - Date.now()))
+        }
+      })
+      const cycles = []
+      for (let loop = 0; loop < 3; loop++) {
+        await page.getByRole('button', { name: 'Pause' }).click()
+        await page.getByRole('button', { name: 'Unload preview' }).click()
+        await page.waitForFunction(() => !window.singularityAudit && !document.querySelector('canvas'))
+        await page.waitForTimeout(650)
+        const unloaded = await page.evaluate(() => singularityGL())
+        await page.getByLabel('Quality').selectOption(quality)
+        await page.getByRole('button', { name: 'Enter preview' }).click()
+        await page.waitForFunction(() => window.singularityAudit?.info.render.calls >= 8)
+        cycles.push({ unloaded, reloaded: await snapshot(page, 'reload') })
+      }
+      results.push({ quality, firstObservedFrameMs, ...measured, samples, cycles })
+      await writeFile(`${output}/observatory-${suffix}.json`,
+        JSON.stringify({ chrome: browser.version(), results, errors }, null, 2) + '\n')
+      await context.close()
+    }
+  } else if (mode === 'film') {
+    const { context, page } = await setup({ width: 1280, height: 720 }, 'no-preference')
+    await play(page, 'high')
+    await page.addStyleTag({ content: '.singularity-toolbar, .reticle, .prompt { visibility: hidden }' })
+    const cdp = await context.newCDPSession(page)
+    const frames = []
+    cdp.on('Page.screencastFrame', ({ data, sessionId }) => {
+      frames.push(Buffer.from(data, 'base64'))
+      void cdp.send('Page.screencastFrameAck', { sessionId })
+    })
+    const start = Date.now()
+    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 86, maxWidth: 1280, maxHeight: 720 })
+    await walk(page, 'w', () => singularityAudit.player.z < 13.15)
+    await walk(page, 'd', () => singularityAudit.player.x > -2.83)
+    await walk(page, 'w', () => singularityAudit.player.z < 3)
+    await page.waitForTimeout(1000)
+    await walk(page, 'd', () => singularityAudit.player.x > 2.23)
+    await walk(page, 'w', () => singularityAudit.player.z < -9.9)
+    const turnStart = Date.now()
+    while (Date.now() - turnStart < 850) {
+      const p = Math.min(1, (Date.now() - turnStart) / 750)
+      await page.evaluate(p => { singularityAudit.player.pitch = -.71 * p }, p)
+      await page.waitForTimeout(28)
+    }
+    await page.keyboard.press('e')
+    await page.waitForFunction(() => singularityAudit.seat.current !== null)
+    await page.waitForTimeout(3500)
+    await cdp.send('Page.stopScreencast')
+    assert.ok(frames.length > 100)
+    await encodeFilm(frames, `${output}/arrival-to-observation.webm`, Date.now() - start)
+  } else {
+    throw new Error(`Unknown review mode: ${mode}`)
+  }
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+  await server.close()
+}

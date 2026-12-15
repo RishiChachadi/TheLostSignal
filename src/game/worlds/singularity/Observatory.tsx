@@ -129,10 +129,10 @@ export const Observatory = memo(function Observatory({ quality }: { quality: Qua
   useEffect(() => () => scene.dispose(), [scene])
   return <>
     <hemisphereLight args={['#f5ecdb', '#5d4f4c', 1.15]} />
-    <directionalLight color="#ffd4ad" intensity={2.0} position={[8, 9, -19]} />
-    <directionalLight color="#b3bed3" intensity={.78} position={[-9, 13, 5]} />
-    <pointLight color="#ffc58e" intensity={31} distance={12} position={[-5.7, 2.73, 19.4]} />
-    <pointLight color="#ffdab0" intensity={25} distance={10} position={[-5.5, 2.64, 13]} />
+    <directionalLight color="#ffd4ad" intensity={1.72} position={[8, 9, -19]} />
+    <directionalLight color="#c4cce1" intensity={.91} position={[-9, 13, 5]} />
+    <pointLight color="#ffc58e" intensity={17} distance={12} position={[-5.7, 2.73, 19.4]} />
+    <pointLight color="#ffdab0" intensity={15} distance={10} position={[-5.5, 2.64, 13]} />
     <pointLight color="#ffdcbb" intensity={35} distance={12} position={[-7.1, 3.78, -2.2]} />
     {scene.meshes.map(({ geometry, material, order }, index) =>
       <mesh key={index} geometry={geometry} material={material} renderOrder={order} dispose={null} />)}

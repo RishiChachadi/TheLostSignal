@@ -1,9 +1,10 @@
+import { Color } from 'three'
 import { StaticGeometry, randomGenerator } from '../../rendering/staticGeometry'
 import type { Quality } from '../../state/settings'
 import type { Triplet } from '../receiver/layout'
 import {
   baffleZ, entryWidth, entryX, galleryEdge, galleryElevation, hallHalfWidth, passageEnd, passageHeight,
-  railFront, railHeight, rear, ribs, ribBaseX, ribRadius, ribSpring, vaultRadius, vaultSpring, wallBoxes,
+  railFront, railHeight, rear, ribs, ribBaseX, ribRadius, ribSpring, southInstrumentBays, vaultRadius, vaultSpring, wallBoxes,
   windowFront, windowPosts, windowTop,
 } from './layout'
 import { annulus, band, connector, panel } from './kit'
@@ -55,11 +56,25 @@ function floor(k: Kit, detail: number) {
     for (let row = 0; row < rows; row++) {
       const colours = ['#d9cdb6', '#e1d5bd', '#ded1b8', '#e8dcc4', '#d7cbb4', '#e1d8c4']
       const colour = colours[Math.floor(random() * colours.length)]
-      k.stone.add(panel((u, v) => {
+      const tile = panel((u, v) => {
         const x = x0 + .009 + (x1 - x0 - .018) * u
         const z = rear + (windowFront(x) - 0.09 - rear) * ((row + v) / rows)
-        return [x, 0, z + (v - 0.5) * .016]
-      }, 4, 1), origin, colour)
+        return [x, 0, z + (0.5 - v) * .016]
+      }, 4, 3)
+      k.stone.add(tile, origin, colour)
+      const points = tile.getAttribute('position')
+      const coloursAttribute = tile.getAttribute('color')
+      const tint = new Color(colour)
+      for (let i = 0; i < points.count; i++) {
+        const x = points.getX(i)
+        const z = points.getZ(i)
+        const lightX = x + .34 * (z + 16)
+        const pool = Math.exp(-((lightX - 3.2) ** 2 / 34 + (z + 10.4) ** 2 / 104))
+        const bands = Math.exp(-((lightX + 2.1) ** 2) / .34)
+          + Math.exp(-((lightX - 4.3) ** 2) / .53)
+        const luminance = .87 + .28 * pool - .17 * bands * pool
+        coloursAttribute.setXYZ(i, tint.r * luminance, tint.g * luminance, tint.b * luminance)
+      }
     }
   }
   const thresholdLength = passageEnd - rear
@@ -118,6 +133,34 @@ function vault(k: Kit, detail: number) {
       k.stone.chamferBox([side * (ribBaseX + .12), .68, z], [.82, 1.09, .64], .068, ivory,
         [0, 0, side * .29])
     }
+  }
+
+  // A blind sequence of instrument bays returns the scale of the window to the south wall.
+  k.stone.box([0, 4.67, rear - .12], [22.7, .46, .42], ivory)
+  k.trim.box([0, 4.91, rear - .36], [22.5, .055, .054], brass)
+  for (const x of southInstrumentBays) {
+    const z = rear - .34
+    k.stone.chamferBox([x, .48, z], [3.92, .94, .58], .043, ivory)
+    annulus(k.panel, [x, 2.92, z + .14], 0, 1.91, .09, 0, full, 48, '#655f5a')
+    annulus(k.stone, [x, 2.92, z], 1.88, .23, .32, 0, full, 56, ivory)
+    annulus(k.trim, [x, 2.92, z - .179], 1.89, .045, .039, 0, full, 52, brass)
+    annulus(k.trim, [x, 2.92, z - .146], 1.39, .031, .031, 0, full, 52, silver)
+    annulus(k.trim, [x, 2.92, z - .136], .27, .033, .028, 0, full, 32, brass)
+    for (let i = 0; i < 12; i++) {
+      const a = i * full / 12
+      const cx = Math.cos(a)
+      const cy = Math.sin(a)
+      connector(k.trim, [x + 1.57 * cx, 2.92 + 1.57 * cy, z - .129],
+        [x + 1.71 * cx, 2.92 + 1.71 * cy, z - .13], .023, .022, brass)
+    }
+  }
+  for (const x of [-7.4, -4.5, -.6, 4.0, 7.25]) {
+    const top = windowTop(x) - .23
+    connector(k.stone, [x, 5.0, rear - .14], [x, top, rear - .14], .125, .28, ivory)
+  }
+  for (const y of [6.32, 8.52, 10.64]) {
+    const width = Math.sqrt(vaultRadius ** 2 - (y - vaultSpring) ** 2) * 2
+    k.trim.box([0, y, rear - .06], [width, .028, .11], '#92846f')
   }
 
   // Crown-mounted astronomical ring, suspended from three structural ribs.
@@ -232,8 +275,14 @@ function passage(k: Kit, detail: number) {
     annulus(k.trim, [entryX, 1.53, dialZ - .065], r, w, .04, 0, full, 44, brass)
   }
   k.stone.chamferBox([entryX + .42, 1.68, baffleZ - .3], [3.34, 3.37, .13], .049, '#dbccb1')
-  k.trim.box([entryX + .42, 2.93, baffleZ + .28], [2.95, .038, .019], brass)
-  k.glow.box([entryX + .42, 2.86, baffleZ + .286], [2.95, .028, .013], light)
+  annulus(k.trim, [entryX + .42, 1.62, baffleZ + .313], 1.02, .044, .06, 0, full, 42, brass)
+  annulus(k.panel, [entryX + .42, 1.62, baffleZ + .27], 0, 1.02, .088, 0, full, 42, '#5b5149')
+  annulus(k.trim, [entryX + .42, 1.62, baffleZ + .32], .66, .035, .025, 0, full, 36, silver)
+  annulus(k.glow, [entryX + .42, 1.62, baffleZ + .34], .64, .019, .03, .25, 1.22, 18, light)
+  for (const x of [entryX - .88, entryX + 1.72]) {
+    k.trim.box([x, 1.69, baffleZ + .287], [.032, 2.74, .023], brass)
+  }
+  k.stone.chamferBox([entryX + .42, 3.33, baffleZ], [3.35, .13, .62], .05, ivory)
 }
 
 export function buildStructure(k: Kit, quality: Quality) {

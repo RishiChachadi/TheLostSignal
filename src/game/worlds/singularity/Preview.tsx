@@ -1,8 +1,9 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { PerspectiveCamera, Ray, Vector3 } from 'three'
+import { PerspectiveCamera, Ray } from 'three'
+import { observatoryAmbience } from './ambience'
+import { createStationAudioSession } from '../../signal/canyonAudio'
 import { BlackHole } from '../../rendering/celestial/BlackHole'
-import { blackHoleCenter } from '../../rendering/celestial/blackHoleAssets'
 import { clearInput, createInput, movement, movementKeys } from '../../core/input'
 import { createPlayerMotion, look, resetPlayer, resetPlayerMotion, stepPlayer } from '../../core/player'
 import { captureRendererPng, formatPhotoFilename, saveLocalPhotograph } from '../../core/photography'
@@ -50,7 +51,7 @@ function View({
       if (result) saveLocalPhotograph(result, formatPhotoFilename('singularity'))
     }
     if (audit) Object.assign(window, {
-      singularityAudit: { ...controller, camera, info: gl.info, context: gl.getContext() },
+      singularityAudit: { ...controller, camera, scene, info: gl.info, context: gl.getContext() },
     })
     return () => {
       capture.current = null
@@ -75,6 +76,7 @@ function View({
       stepPlayer(player, motion, ...movement(input), input.jump, dt, collision, DEFAULT_MOVEMENT_CONFIG, spawn)
     }
     input.jump = false
+    if (playing) controller.audio.walk(0, player.x, player.z)
     if (seat.current) camera.position.set(...seat.current.position)
     else camera.position.set(player.x, motion.y + DEFAULT_MOVEMENT_CONFIG.eyeHeight, player.z)
     camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
@@ -97,6 +99,7 @@ function createController(spawn: SpawnPoint, onFailure: () => void) {
   return {
     player: { ...spawn }, motion: createPlayerMotion(spawn), input: createInput(),
     seat: { current: null as WorldInspectable['seat'] | null }, onFailure,
+    audio: createStationAudioSession(() => window.AudioContext ? new AudioContext() : null),
   }
 }
 
@@ -118,10 +121,17 @@ function PreviewStage({
   const [settings] = useState(() => {
     try { return loadSettings(localStorage) } catch { return defaults }
   })
+  const [sound, setSound] = useState(false)
+  const [volume, setVolume] = useState(0.55)
+  const volumeRef = useRef(volume)
+  volumeRef.current = volume
+  const playableHall = Boolean(children)
+  const audio = controller.audio
   const [quality, setQuality] = useState(settings.quality)
   const [size, setSize] = useState(() => [devicePixelRatio, innerWidth, innerHeight] as const)
   const [hidden, setHidden] = useState(document.hidden)
   const [locked, setLocked] = useState(false)
+  const unlockingForPhoto = useRef(false)
   const [photo, setPhoto] = useState(false)
   const [seated, setSeated] = useState(false)
   const [target, setTarget] = useState<WorldInspectable | null>(null)
@@ -132,6 +142,20 @@ function PreviewStage({
   const capture = useRef<(() => Promise<void>) | null>(null)
   const playing = session.phase === 'playing'
   const working = active && !failed
+  useEffect(() => () => audio.disable(), [audio])
+  useEffect(() => {
+    if (!working || hidden || !sound) audio.disable()
+    else audio.listen(playing)
+  }, [audio, hidden, playing, sound, volume, working])
+  function toggleSound() {
+    if (sound) audio.disable()
+    else void audio.enable((context) => observatoryAmbience(context, () => volumeRef.current))
+    setSound(!sound)
+  }
+  function startPlaying() {
+    if (sound && !audio.enabled) void audio.enable((context) => observatoryAmbience(context, () => volumeRef.current))
+    dispatch('play')
+  }
 
   const leaveSeat = useCallback(() => {
     seat.current = null
@@ -144,7 +168,10 @@ function PreviewStage({
       return
     }
     seat.current = item.seat
-    const [x, y, z] = item.seat.target.map((component, i) => component - item.seat!.position[i])
+    const { position, target } = item.seat
+    const x = target[0] - position[0]
+    const y = target[1] - position[1]
+    const z = target[2] - position[2]
     player.yaw = Math.atan2(-x, -z)
     player.pitch = Math.atan2(y, Math.hypot(x, z))
     clearInput(input)
@@ -156,6 +183,7 @@ function PreviewStage({
     resetPlayer(player, spawn)
     resetPlayerMotion(motion, spawn)
     setPhoto(false)
+    setTarget(null)
     setNotice('')
   }, [leaveSeat, motion, player, spawn])
   const pause = useCallback(() => {
@@ -172,10 +200,14 @@ function PreviewStage({
     reset()
     setFailed(false)
     setActive(true)
-    dispatch('play')
+    startPlaying()
   }
   const togglePhoto = useCallback(() => {
     clearInput(input)
+    if (document.pointerLockElement) {
+      unlockingForPhoto.current = true
+      document.exitPointerLock()
+    }
     setPhoto((value) => !value)
   }, [input])
 
@@ -187,8 +219,12 @@ function PreviewStage({
     const resize = () => setSize([devicePixelRatio, innerWidth, innerHeight])
     const reduce = () => setReduced(reducedQuery.matches)
     const lock = () => {
-      setLocked(Boolean(document.pointerLockElement))
-      if (!document.pointerLockElement) clearInput(input)
+      const captured = Boolean(document.pointerLockElement)
+      setLocked(captured)
+      if (captured) return
+      clearInput(input)
+      if (!unlockingForPhoto.current && playing) pause()
+      unlockingForPhoto.current = false
     }
     const move = (event: MouseEvent) => {
       if (working && playing && document.pointerLockElement)
@@ -296,10 +332,15 @@ function PreviewStage({
           <option value="low">Low</option><option value="standard">Standard</option><option value="high">High</option>
         </select>
       </label>
-      <button className="primary" onClick={working ? () => dispatch('play') : enter}>
+      <button className="primary" onClick={working ? startPlaying : enter}>
         {working && session.phase === 'paused' ? 'Resume' : 'Enter preview'}
       </button>
       {working && <><button onClick={reset}>Reset position</button><button onClick={exit}>Unload preview</button></>}
+      {working && playableHall && <>
+        <button onClick={toggleSound}>{sound ? 'Mute ambience' : 'Enable ambience'}</button>
+        <label>Ambience volume <input type="range" min="0" max="1" step=".05" value={volume}
+          onChange={event => setVolume(Number(event.target.value))} /></label>
+      </>}
       <a href={parameters.get('stage') === 'celestial' ? '?preview=singularity' : '?preview=singularity&stage=celestial'}>
         {parameters.get('stage') === 'celestial' ? 'Observatory' : 'Celestial laboratory'}
       </a>
@@ -314,10 +355,4 @@ export function Preview() {
   return <PreviewStage title="The Singularity" spawn={arrival} collision={collision} targets={targets}>
     {quality => <Observatory quality={quality} />}
   </PreviewStage>
-}
-
-export function aimAtHole(player: { x: number; z: number; yaw: number; pitch: number }, height: number) {
-  const direction = new Vector3(...blackHoleCenter).sub(new Vector3(player.x, height, player.z))
-  player.yaw = Math.atan2(-direction.x, -direction.z)
-  player.pitch = Math.atan2(direction.y, Math.hypot(direction.x, direction.z))
 }

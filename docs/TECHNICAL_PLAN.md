@@ -229,3 +229,9 @@ Before measuring, close competing graphics workloads. Confirm the renderer and b
 ### M11.5 · Production Anomaly
 
 Run the Anomaly integration spec on the production preview. The old-save fixture begins at the Cold Storage departure with its restoration and overlook entries recorded. The tests then use ordinary game input to traverse the thresholds and districts. For the art gallery, use `node scripts/anomaly/chapter-review.mjs` with native Chrome. Use `node scripts/anomaly/chapter-benchmark.mjs low` for the connected five-minute chapter sample. Standard and High use the same first urban and station section, then jump to the crossing approach. The benchmark uses the development renderer for detailed counters. Transition travel is measured separately in production. See [the evidence report](screenshots/milestone-11.5/README.md).
+
+## M12.1 observatory verification
+
+Use `npm run dev` for the Singularity observatory and celestial laboratory. The playtest and resource scripts create loopback-only Vite servers on their documented ports. Run `node scripts/singularity/review.mjs benchmark` with native Chrome and confirm the unmasked WebGL renderer in the output. The sustained Low sample targets 300 seconds, and the 1920 × 1080 High sample on Intel is a compatibility observation. Revisit the 1080p High target on the owner’s RTX 5060 laptop when available. An Intel result provides no measured RTX estimate.
+
+Run `ARTIFACT_PREVIEW=1 PLAYWRIGHT_CHROME=1 PLAYWRIGHT_NATIVE_GL=1 npm run test:e2e -- tests/singularity.spec.ts` for the isolated preview. Run production Playwright without `ARTIFACT_PREVIEW` to exercise the existing journey and prove URL exclusion. Review the [M12.1 evidence](screenshots/milestone-12.1/README.md) for device, captures and results.

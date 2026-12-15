@@ -184,3 +184,11 @@ Four nearby rooms share their original archive records. A position-driven score 
 Baseline 89de25b walked on Low from the residential arrival to the end barrier without shortcuts. The largest functional gap was the isolated preview. The sweep found the main collision lane continuous. The strongest visual issues were the window figures and shallow sea, almost uniform road sheen, and limited negative space in the crossing. The commercial overlap yielded the highest sampled draw count at 101 calls on the baseline walk.
 
 Checkpoint 957cf22 records the verified bidirectional tunnel and production save integration. The art pass retains supported routes, original texture sources and room groups. It uses smaller and less saturated seated silhouettes, a directional ocean shader behind physical returns, a widened view toward the warm horizon, and fewer overlapping bridge and apartment runs. The sealed wall has an optional Archive entry. Its inspection carries no progression dependency.
+
+### M12.1 · The Singularity observatory
+
+Started from verified commit `b430cca89dc9a7a26f6bcb38667aaf161284774f`. Checkpoint `2ceff63` introduces the isolated celestial lab and documents the analytical renderer. Checkpoint `02738d2` establishes the observatory shell, kit, circulation, bench, instruments and closed door faces.
+
+The concept’s wrapping outer window is adapted into a bowed north panorama with repeatable longitudinal ribs and two scenic side galleries. The enclosed south arrival and dial screen stage the vista through normal walking. Three west apertures identify future experiments and a closed east aperture marks the Event Horizon Walk. The black hole uses an authored world-space ray remap and procedural disk atlas. No concept image supplies pixels to the renderer. The colour and exposure prioritize the atmosphere of the hall.
+
+The preview remains outside the registered worlds and save IDs. M12.2–M12.5 integration, experiment mechanics, walk and Void require their own scope. High remains an Omen playtest target. [Evidence and concept comparison](screenshots/milestone-12.1/README.md)

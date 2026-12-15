@@ -1,0 +1,626 @@
+{
+  "chrome": "157.0.8103.78",
+  "results": [
+    {
+      "quality": "low",
+      "firstObservedFrameMs": 353,
+      "elapsedMs": 300019,
+      "frames": 16233,
+      "fps": 54.11,
+      "median": 16.7,
+      "p95": 33.3,
+      "p99": 33.5,
+      "samples": [
+        {
+          "label": "arrival",
+          "x": -5.7,
+          "z": 21.9,
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "buffer": [
+            1088,
+            612
+          ],
+          "geometries": 9,
+          "textures": 7,
+          "frame": 9,
+          "calls": 9,
+          "triangles": 51182,
+          "points": 0,
+          "lines": 0,
+          "gpu": {
+            "Framebuffer": 3,
+            "Texture": 11,
+            "Buffer": 44,
+            "Program": 8
+          }
+        },
+        {
+          "label": "reveal",
+          "x": -2.77,
+          "z": 1.9,
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "buffer": [
+            1088,
+            612
+          ],
+          "geometries": 9,
+          "textures": 7,
+          "frame": 335,
+          "calls": 9,
+          "triangles": 51182,
+          "points": 0,
+          "lines": 0,
+          "gpu": {
+            "Framebuffer": 3,
+            "Texture": 11,
+            "Buffer": 44,
+            "Program": 8
+          }
+        },
+        {
+          "label": "floor chart",
+          "x": -2.77,
+          "z": -7.51,
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "buffer": [
+            1088,
+            612
+          ],
+          "geometries": 9,
+          "textures": 7,
+          "frame": 481,
+          "calls": 9,
+          "triangles": 51182,
+          "points": 0,
+          "lines": 0,
+          "gpu": {
+            "Framebuffer": 3,
+            "Texture": 11,
+            "Buffer": 44,
+            "Program": 8
+          }
+        },
+        {
+          "label": "seated",
+          "x": 2.26,
+          "z": -9.98,
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "buffer": [
+            1088,
+            612
+          ],
+          "geometries": 9,
+          "textures": 7,
+          "frame": 491,
+          "calls": 9,
+          "triangles": 51182,
+          "points": 0,
+          "lines": 0,
+          "gpu": {
+            "Framebuffer": 3,
+            "Texture": 11,
+            "Buffer": 44,
+            "Program": 8
+          }
+        },
+        {
+          "label": "after repeated floor circuits",
+          "x": 2.26,
+          "z": -7.46,
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "buffer": [
+            1088,
+            612
+          ],
+          "geometries": 9,
+          "textures": 7,
+          "frame": 14484,
+          "calls": 9,
+          "triangles": 51182,
+          "points": 0,
+          "lines": 0,
+          "gpu": {
+            "Framebuffer": 3,
+            "Texture": 11,
+            "Buffer": 44,
+            "Program": 8
+          }
+        }
+      ],
+      "cycles": [
+        {
+          "unloaded": {
+            "Framebuffer": 0,
+            "Texture": 0,
+            "Buffer": 0,
+            "Program": 0
+          },
+          "reloaded": {
+            "label": "reload",
+            "x": -5.7,
+            "z": 21.9,
+            "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+            "buffer": [
+              1088,
+              612
+            ],
+            "geometries": 9,
+            "textures": 7,
+            "frame": 2,
+            "calls": 9,
+            "triangles": 51182,
+            "points": 0,
+            "lines": 0,
+            "gpu": {
+              "Framebuffer": 3,
+              "Texture": 11,
+              "Buffer": 44,
+              "Program": 8
+            }
+          }
+        },
+        {
+          "unloaded": {
+            "Framebuffer": 0,
+            "Texture": 0,
+            "Buffer": 0,
+            "Program": 0
+          },
+          "reloaded": {
+            "label": "reload",
+            "x": -5.7,
+            "z": 21.9,
+            "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+            "buffer": [
+              1088,
+              612
+            ],
+            "geometries": 9,
+            "textures": 7,
+            "frame": 3,
+            "calls": 9,
+            "triangles": 51182,
+            "points": 0,
+            "lines": 0,
+            "gpu": {
+              "Framebuffer": 3,
+              "Texture": 11,
+              "Buffer": 44,
+              "Program": 8
+            }
+          }
+        },
+        {
+          "unloaded": {
+            "Framebuffer": 0,
+            "Texture": 0,
+            "Buffer": 0,
+            "Program": 0
+          },
+          "reloaded": {
+            "label": "reload",
+            "x": -5.7,
+            "z": 21.9,
+            "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+            "buffer": [
+              1088,
+              612
+            ],
+            "geometries": 9,
+            "textures": 7,
+            "frame": 2,
+            "calls": 9,
+            "triangles": 51182,
+            "points": 0,
+            "lines": 0,
+            "gpu": {
+              "Framebuffer": 3,
+              "Texture": 11,
+              "Buffer": 44,
+              "Program": 8
+            }
+          }
+        }
+      ]
+    },
+    {
+      "quality": "standard",
+      "firstObservedFrameMs": 678,
+      "elapsedMs": 15011,
+      "frames": 769,
+      "fps": 51.23,
+      "median": 16.7,
+      "p95": 33.4,
+      "p99": 33.4,
+      "samples": [
+        {
+          "label": "arrival",
+          "x": -5.7,
+          "z": 21.9,
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "buffer": [
+            1280,
+            720
+          ],
+          "geometries": 9,
+          "textures": 7,
+          "frame": 4,
+          "calls": 9,
+          "triangles": 59266,
+          "points": 0,
+          "lines": 0,
+          "gpu": {
+            "Framebuffer": 3,
+            "Texture": 11,
+            "Buffer": 44,
+            "Program": 8
+          }
+        },
+        {
+          "label": "reveal",
+          "x": -2.8,
+          "z": 1.95,
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "buffer": [
+            1280,
+            720
+          ],
+          "geometries": 9,
+          "textures": 7,
+          "frame": 417,
+          "calls": 9,
+          "triangles": 59266,
+          "points": 0,
+          "lines": 0,
+          "gpu": {
+            "Framebuffer": 3,
+            "Texture": 11,
+            "Buffer": 44,
+            "Program": 8
+          }
+        },
+        {
+          "label": "floor chart",
+          "x": -2.8,
+          "z": -7.33,
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "buffer": [
+            1280,
+            720
+          ],
+          "geometries": 9,
+          "textures": 7,
+          "frame": 621,
+          "calls": 9,
+          "triangles": 59266,
+          "points": 0,
+          "lines": 0,
+          "gpu": {
+            "Framebuffer": 3,
+            "Texture": 11,
+            "Buffer": 44,
+            "Program": 8
+          }
+        },
+        {
+          "label": "seated",
+          "x": 2.26,
+          "z": -9.98,
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "buffer": [
+            1280,
+            720
+          ],
+          "geometries": 9,
+          "textures": 7,
+          "frame": 629,
+          "calls": 9,
+          "triangles": 59266,
+          "points": 0,
+          "lines": 0,
+          "gpu": {
+            "Framebuffer": 3,
+            "Texture": 11,
+            "Buffer": 44,
+            "Program": 8
+          }
+        }
+      ],
+      "cycles": [
+        {
+          "unloaded": {
+            "Framebuffer": 0,
+            "Texture": 0,
+            "Buffer": 0,
+            "Program": 0
+          },
+          "reloaded": {
+            "label": "reload",
+            "x": -5.7,
+            "z": 21.9,
+            "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+            "buffer": [
+              1280,
+              720
+            ],
+            "geometries": 9,
+            "textures": 7,
+            "frame": 3,
+            "calls": 9,
+            "triangles": 59266,
+            "points": 0,
+            "lines": 0,
+            "gpu": {
+              "Framebuffer": 3,
+              "Texture": 11,
+              "Buffer": 44,
+              "Program": 8
+            }
+          }
+        },
+        {
+          "unloaded": {
+            "Framebuffer": 0,
+            "Texture": 0,
+            "Buffer": 0,
+            "Program": 0
+          },
+          "reloaded": {
+            "label": "reload",
+            "x": -5.7,
+            "z": 21.9,
+            "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+            "buffer": [
+              1280,
+              720
+            ],
+            "geometries": 9,
+            "textures": 7,
+            "frame": 2,
+            "calls": 9,
+            "triangles": 59266,
+            "points": 0,
+            "lines": 0,
+            "gpu": {
+              "Framebuffer": 3,
+              "Texture": 11,
+              "Buffer": 44,
+              "Program": 8
+            }
+          }
+        },
+        {
+          "unloaded": {
+            "Framebuffer": 0,
+            "Texture": 0,
+            "Buffer": 0,
+            "Program": 0
+          },
+          "reloaded": {
+            "label": "reload",
+            "x": -5.7,
+            "z": 21.9,
+            "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+            "buffer": [
+              1280,
+              720
+            ],
+            "geometries": 9,
+            "textures": 7,
+            "frame": 3,
+            "calls": 9,
+            "triangles": 59266,
+            "points": 0,
+            "lines": 0,
+            "gpu": {
+              "Framebuffer": 3,
+              "Texture": 11,
+              "Buffer": 44,
+              "Program": 8
+            }
+          }
+        }
+      ]
+    },
+    {
+      "quality": "high",
+      "firstObservedFrameMs": 436,
+      "elapsedMs": 15006,
+      "frames": 366,
+      "fps": 24.39,
+      "median": 33.4,
+      "p95": 66.7,
+      "p99": 83.3,
+      "samples": [
+        {
+          "label": "arrival",
+          "x": -5.7,
+          "z": 21.9,
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "buffer": [
+            1920,
+            1080
+          ],
+          "geometries": 9,
+          "textures": 7,
+          "frame": 5,
+          "calls": 9,
+          "triangles": 69446,
+          "points": 0,
+          "lines": 0,
+          "gpu": {
+            "Framebuffer": 3,
+            "Texture": 11,
+            "Buffer": 44,
+            "Program": 8
+          }
+        },
+        {
+          "label": "reveal",
+          "x": -2.85,
+          "z": 1.95,
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "buffer": [
+            1920,
+            1080
+          ],
+          "geometries": 9,
+          "textures": 7,
+          "frame": 189,
+          "calls": 9,
+          "triangles": 69446,
+          "points": 0,
+          "lines": 0,
+          "gpu": {
+            "Framebuffer": 3,
+            "Texture": 11,
+            "Buffer": 44,
+            "Program": 8
+          }
+        },
+        {
+          "label": "floor chart",
+          "x": -2.85,
+          "z": -7.33,
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "buffer": [
+            1920,
+            1080
+          ],
+          "geometries": 9,
+          "textures": 7,
+          "frame": 286,
+          "calls": 9,
+          "triangles": 69446,
+          "points": 0,
+          "lines": 0,
+          "gpu": {
+            "Framebuffer": 3,
+            "Texture": 11,
+            "Buffer": 44,
+            "Program": 8
+          }
+        },
+        {
+          "label": "seated",
+          "x": 2.26,
+          "z": -9.98,
+          "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+          "buffer": [
+            1920,
+            1080
+          ],
+          "geometries": 9,
+          "textures": 7,
+          "frame": 291,
+          "calls": 9,
+          "triangles": 69446,
+          "points": 0,
+          "lines": 0,
+          "gpu": {
+            "Framebuffer": 3,
+            "Texture": 11,
+            "Buffer": 44,
+            "Program": 8
+          }
+        }
+      ],
+      "cycles": [
+        {
+          "unloaded": {
+            "Framebuffer": 0,
+            "Texture": 0,
+            "Buffer": 0,
+            "Program": 0
+          },
+          "reloaded": {
+            "label": "reload",
+            "x": -5.7,
+            "z": 21.9,
+            "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+            "buffer": [
+              1920,
+              1080
+            ],
+            "geometries": 9,
+            "textures": 7,
+            "frame": 3,
+            "calls": 9,
+            "triangles": 69446,
+            "points": 0,
+            "lines": 0,
+            "gpu": {
+              "Framebuffer": 3,
+              "Texture": 11,
+              "Buffer": 44,
+              "Program": 8
+            }
+          }
+        },
+        {
+          "unloaded": {
+            "Framebuffer": 0,
+            "Texture": 0,
+            "Buffer": 0,
+            "Program": 0
+          },
+          "reloaded": {
+            "label": "reload",
+            "x": -5.7,
+            "z": 21.9,
+            "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+            "buffer": [
+              1920,
+              1080
+            ],
+            "geometries": 9,
+            "textures": 7,
+            "frame": 2,
+            "calls": 9,
+            "triangles": 69446,
+            "points": 0,
+            "lines": 0,
+            "gpu": {
+              "Framebuffer": 3,
+              "Texture": 11,
+              "Buffer": 44,
+              "Program": 8
+            }
+          }
+        },
+        {
+          "unloaded": {
+            "Framebuffer": 0,
+            "Texture": 0,
+            "Buffer": 0,
+            "Program": 0
+          },
+          "reloaded": {
+            "label": "reload",
+            "x": -5.7,
+            "z": 21.9,
+            "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+            "buffer": [
+              1920,
+              1080
+            ],
+            "geometries": 9,
+            "textures": 7,
+            "frame": 2,
+            "calls": 9,
+            "triangles": 69446,
+            "points": 0,
+            "lines": 0,
+            "gpu": {
+              "Framebuffer": 3,
+              "Texture": 11,
+              "Buffer": 44,
+              "Program": 8
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

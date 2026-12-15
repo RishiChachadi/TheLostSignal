@@ -1,0 +1,62 @@
+{
+  "chrome": "157.0.8103.78",
+  "samples": [
+    {
+      "preset": "low",
+      "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+      "buffer": [
+        816,
+        459
+      ],
+      "fps": 60,
+      "median": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "geometries": 1,
+      "textures": 3,
+      "frame": 185,
+      "calls": 1,
+      "triangles": 720,
+      "points": 0,
+      "lines": 0
+    },
+    {
+      "preset": "standard",
+      "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+      "buffer": [
+        960,
+        540
+      ],
+      "fps": 60,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "geometries": 1,
+      "textures": 3,
+      "frame": 390,
+      "calls": 1,
+      "triangles": 720,
+      "points": 0,
+      "lines": 0
+    },
+    {
+      "preset": "high",
+      "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+      "buffer": [
+        960,
+        540
+      ],
+      "fps": 60,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "geometries": 1,
+      "textures": 3,
+      "frame": 593,
+      "calls": 1,
+      "triangles": 720,
+      "points": 0,
+      "lines": 0
+    }
+  ]
+}

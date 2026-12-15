@@ -1,0 +1,23 @@
+# Singularity architectural kit
+
+The main hall is approximately 32.6 × 22.8 m inside its structural envelope and 15.25 m high at the crown. `layout.ts` owns its navigation dimensions, furniture placement, entrance geometry, glazing curve and collision charts. X increases east, Y up, and Z south. The passage starts beyond the south end of the observatory floor. Its collision and hall slab meet at Z 14.4.
+
+| Module | Construction |
+| --- | --- |
+| Structural ribs and vault | Indexed annular ribs sweep deeply around the enclosure. Tapered footings merge into the ribs. Tiled curved vault panels span a continuous backer with recessed joints. |
+| Panorama | Curved glazing panels rise from a bowed sill to the same profile as the vault. Shallow silver bars and deeper ivory mullions follow the panel boundaries. |
+| Galleries and rails | Curved slab sections use swept rectangular bands. Tapered brackets tie the slabs into the side walls. Metal uprights, a brass cap and glass infill continue along the gallery edges and panoramic rail. |
+| Floors | Curved ivory tiles meet narrow grout joints. Brass radial charts and linear inlays identify the circulation axis. Smooth vertex tinting suggests light coming through the window. |
+| Doors | Four sealed apertures use arched ivory frames, brushed-metal details, dark faces and original atlas labels. The three experiments use separate label colours. |
+| Furnishings | Fluted circular pedestals carry the supported ring assembly and yoke-mounted telescope. The curved cushioned bench uses four visible legs and backrest supports. The two consoles share the same enclosure and switch cluster. |
+| Lighting | Neutral ambient fill, warm directional accretion light, small groups of local luminaires and radial contact decals. Recessed light strips are geometry with an unlit material. |
+| Batching | Materials share indexed geometry across static modules. Low samples an ivory albedo map in Lambert. Standard and High add material roughness variation and finer curved profiles. Glazing has a single low-opacity pass with depth writes disabled. |
+
+## Structural audit
+
+- **Foundations and ceilings.** The five ribs descend to chamfered footings and are embedded into the vault shoulder. The crown ring ties back to neighboring ribs. The rear and side panels run to the vault arc. The passage closes under the ceiling and behind its sealed dial. Metre-scaled projection keeps stone grain comparable across slab and wall pieces. The panel test checks index winding and UV orientation.
+- **Windows and railings.** The same front curve drives panes, sill, hundreds of vertex positions and collision samples. Guard collision spans the full width across overlapping samples. The solid sill and viewport remain collision boundaries beyond the guard. Adjacent panes share edges and the structural bays meet the vault. Upper galleries are supported by wall brackets and enclosed by glass rails. There is no route from the floor onto the galleries.
+- **Floor and furniture.** The passage and hall share an exact 0 m floor elevation. Bases and instrument seats share the floor datum. The floor and player volumes are independent of rendered triangles. The guard, door panels, bench and instruments have dedicated bounds. Targets use the shared two-metre inspection ray with occluders. Jump tests exercise the arrival seam and north limit.
+- **Closed chambers.** Three dark doors and the Event Horizon Walk plate use matching wall volumes. Each face is fully backed by the perimeter wall. There is no transition zone or traversable room behind any door.
+
+The kit uses original generated geometry, local shader code and no downloaded meshes. Lighting avoids shadow maps and reflection buffers. The benchmark records live resource counts for the scene and its load/unload cycles.

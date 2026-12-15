@@ -46,3 +46,7 @@ The components under `src/game/rendering/celestial/` are world-agnostic and docu
 - **Atmospheric Planets**: Reuse `GasGiant` and `createGasGiantTexture` with custom zonal profiles and limb/terminator color uniforms for rocky-haze or ice worlds.
 - **Auroras**: Layer additive ribbon meshes referencing `AuroraRibbonSpec` with vertex-phase UV flow in `useFrame` (gated by reduced motion).
 - **Black Holes & Large-Scale Luminous Phenomena**: Reuse the stationary celestial dome, analytical ray-plane shadow/glow math, and `SingularityHorizonSpec` contracts (an accretion disc shader + luminous slit sphere cleanly fits the existing zero-raymarch single-pass pattern without full-screen gravitational distortion passes).
+
+## M12.1 · World 04 development renderer
+
+The Singularity uses the shared seeded cosmic-dust generator and a dedicated world-space lens shader. Remapping the background direction before sampling the star atlas allows the same pass to shade the shadow, deflected stars, nebulae and two lensed images of the foreground accretion disk. One far, opaque draw follows the interior’s opaque batches. The glazing composites after that draw and every atlas is released with the scene. See the [black hole rendering notes](BLACK_HOLE_RENDERING.md) for approximations and future lookup-table options.
