@@ -3,7 +3,7 @@ import { createServer } from 'vite'
 import { chromium } from 'playwright'
 import { strict as assert } from 'node:assert'
 
-const folder = 'docs/screenshots/milestone-11.4/'
+const folder = process.env.ANOMALY_EVIDENCE_DIR ? process.env.ANOMALY_EVIDENCE_DIR + '/' : 'docs/screenshots/milestone-11.4/'
 const server = await createServer({ server: { host: '127.0.0.1', port: 5181, strictPort: true } })
 await server.listen()
 const browser = await chromium.launch({
@@ -151,7 +151,7 @@ try {
       await page.keyboard.press('m')
       await page.evaluate(() => Object.assign(streetPose, { x: 0.53, z: -272.33, yaw: -1.381, pitch: -0.077 }))
       await page.waitForTimeout(1300)
-      assert.equal(await page.evaluate(() => sounds.filter((ctx) => ctx.state === 'running').length), 1)
+      await page.waitForFunction(() => sounds.filter((ctx) => ctx.state === 'running').length === 1)
       await page.keyboard.press('e')
       await page.waitForFunction(() =>
         localStorage.getItem('lost-signal:anomaly-preview:v1')?.includes('anomaly-records'),

@@ -45,6 +45,9 @@ export function ambience(ctx = new AudioContext()) {
   const traction = play(67, 2, 0.0001, 0, true)
   const metal = play(3021, 7, 0.0001)
   const hum = play(156, 2, 0.0001, 0, true)
+  const lineHum = play(55, 2, 0.0001, 0, true)
+  const shopTone = play(164.81, 1, 0.0001, 0, true)
+  const shopOvertone = play(246.94, 1, 0.0001, 0, true)
   let nextBell = 0,
     note = 0,
     nextTrain = 0
@@ -62,7 +65,12 @@ export function ambience(ctx = new AudioContext()) {
       weather.gain.setTargetAtTime(level, t, 0.32)
       const station = Math.min(1, Math.max(0, (-z - 98) / 13))
       const roof = z > -151 && z < -101 && x > -0.32
-      const turn = Math.sin(railway.angle(z))
+      const turn = Math.max(0, Math.sin(railway.angle(z)))
+      const listener = Math.max(0, 1 - Math.hypot(x + 3.6, z + 53.1) / 7.4)
+      const relay = Math.max(0, 1 - Math.hypot(x + 2.6, z + 8.9) / 9)
+      lineHum.gain.setTargetAtTime(.027 * relay + .018 * tunnel + .019 * station * turn, t, .42)
+      shopTone.gain.setTargetAtTime(.023 * listener ** 2 * (.87 + .13 * Math.sin(t * .43)), t, .68)
+      shopOvertone.gain.setTargetAtTime(.011 * listener ** 2, t, .8)
       traction.gain.setTargetAtTime(station * (0.021 + 0.054 * turn), t, 0.48)
       hum.gain.setTargetAtTime(station * 0.018 * (1 - turn), t, 0.41)
       metal.gain.setTargetAtTime(roof ? 0.113 : 0.001, t, 0.22)

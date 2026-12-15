@@ -69,7 +69,13 @@ class Batch {
           ao *= 1 - 0.54 * Math.exp(-Math.abs(y - 0.21) * 4)
         }
       }
-      this.c.push(tint.r * r * ao, tint.g * a * ao, tint.b * b * ao)
+      // Broad finish variation in metres, baked into the existing colour attribute.
+      const runoff = .5 + .5 * Math.sin(x * 2.73 + z * 6.8 + .61 * Math.sin(z * 2.9))
+      const mineral = .5 + .5 * Math.sin(.83 * x + 2.1 * y + 1.7 * z)
+      const weather = finish === 'stone'
+        ? 1 - .095 * runoff ** 3 * Math.abs(normal.x + normal.z) - .052 * mineral
+        : finish === 'metal' ? 1 - .038 * mineral : 1
+      this.c.push(tint.r * r * ao * weather, tint.g * a * ao * weather, tint.b * b * ao * weather)
     }
     for (const index of g.index!.array) this.i.push(offset + index)
   }

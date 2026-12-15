@@ -51,6 +51,7 @@ interface ViewProps {
   restorationPhase?: WorldRuntimeState['restorationPhase']
   poseRef: { x: number; y: number; z: number }
   comfortRef: RefObject<HTMLDivElement | null>
+  photoMode: boolean
   onAnomalyState: (state: AnomalyState) => void
   onGuidanceAvailable: () => void
   onAmbientMix: (mix: number, ambientHum: boolean, coldInterior?: boolean) => void
@@ -63,7 +64,7 @@ interface ViewProps {
 
 function PlayerView({
   activeWorld, player, playerMotion, input, preview, playing, operating, seatedView, debug, resetVersion,
-  hasTriggerTransmission, anomalyState, doorOpen, worldDiscoveries, restorationPhase, poseRef, comfortRef, onAnomalyState, onGuidanceAvailable,
+  hasTriggerTransmission, anomalyState, doorOpen, worldDiscoveries, restorationPhase, poseRef, comfortRef, photoMode, onAnomalyState, onGuidanceAvailable,
   onAmbientMix, onWorldWalk, onFootstep, onTarget, onInspect, onDebug,
 }: ViewProps) {
   const ray = useRef(new Ray()).current
@@ -199,7 +200,7 @@ function PlayerView({
     const height = playerMotion.y + activeWorld.metadata.movement.eyeHeight
     if (frame) {
       const opacity = frame.place(camera, player, height, delta, reducedMotion.matches)
-      if (comfortRef.current) comfortRef.current.style.opacity = String(opacity)
+      if (comfortRef.current) comfortRef.current.style.opacity = String(photoMode ? 0 : opacity)
     } else {
       camera.position.set(player.x, height, player.z)
       camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
@@ -373,31 +374,31 @@ export function WorldCanvas({
   poseRef.current.z = view.player.z
   return (
     <>
-    <Canvas
-      dpr={dpr}
-      flat={Boolean(activeWorld.createViewFrame)}
-      gl={receiverRenderConfig}
-      shadows={quality === 'high' ? staticPracticalShadows : false}
-      camera={{ near: env.near, far: env.far, fov: env.fov }}
-      frameloop={hidden ? 'never' : view.playing || view.operating ? 'always' : 'demand'}
-    >
-      <CanvasLifecycle canvas={canvas} worldName={activeWorld.metadata.name} onReady={onReady} onFailure={onFailure} />
-      <CaptureBridge captureRef={captureRef} worldId={activeWorld.metadata.id} />
-      <Scene
-        quality={quality}
-        operating={view.operating}
-        instrument={instrument}
-        onFocusControl={onFocusControl}
-        anomalyState={view.anomalyState}
-        doorOpen={view.doorOpen}
-        lampFluctuateId={lampFluctuateId}
-        worldDiscoveries={view.worldDiscoveries}
-        restorationPhase={view.restorationPhase}
-        playerPoseRef={poseRef.current}
-      />
-      <PlayerView activeWorld={activeWorld} poseRef={poseRef.current} comfortRef={comfortRef} {...view} />
-    </Canvas>
-    {activeWorld.createViewFrame && view.playing && <div ref={comfortRef} className="gravity-comfort" aria-hidden="true" />}
+      <Canvas
+        dpr={dpr}
+        flat={Boolean(activeWorld.createViewFrame)}
+        gl={receiverRenderConfig}
+        shadows={quality === 'high' ? staticPracticalShadows : false}
+        camera={{ near: env.near, far: env.far, fov: env.fov }}
+        frameloop={hidden ? 'never' : view.playing || view.operating ? 'always' : 'demand'}
+      >
+        <CanvasLifecycle canvas={canvas} worldName={activeWorld.metadata.name} onReady={onReady} onFailure={onFailure} />
+        <CaptureBridge captureRef={captureRef} worldId={activeWorld.metadata.id} />
+        <Scene
+          quality={quality}
+          operating={view.operating}
+          instrument={instrument}
+          onFocusControl={onFocusControl}
+          anomalyState={view.anomalyState}
+          doorOpen={view.doorOpen}
+          lampFluctuateId={lampFluctuateId}
+          worldDiscoveries={view.worldDiscoveries}
+          restorationPhase={view.restorationPhase}
+          playerPoseRef={poseRef.current}
+        />
+        <PlayerView activeWorld={activeWorld} poseRef={poseRef.current} comfortRef={comfortRef} {...view} />
+      </Canvas>
+      {activeWorld.createViewFrame && view.playing && <div ref={comfortRef} className="gravity-comfort" aria-hidden="true" />}
     </>
   )
 }

@@ -6,6 +6,7 @@ export function houses(k: Kit) {
     const mid = (a + b) / 2,
       width = a - b,
       h = type === 2 ? 8.7 : 5.84
+    const narrow = width < 8.3
     const plaster = [0xcab9a5, 0xe4d6c0, 0x988e7c, 0xafaaa0][type]
     // Positive offsets project from the facade towards the road.
     const at = (u: number, y: number, z: number): P => [s * (x - u), y, z]
@@ -33,7 +34,7 @@ export function houses(k: Kit) {
       for (let i = 0; i <= count; i++) block(u, y + 0.39, z - d / 2 + (i * d) / count, 0.022, 0.79, 0.022, iron)
     }
     function windowBay(y: number, z: number, d: number, warm: boolean, balcony = false) {
-      const height = 1.49
+      const height = type === 0 && y > 3 ? 1.12 : type === 2 ? 1.62 : narrow ? 1.35 : 1.49
       block(0.002, y - 0.12, z + 0.063, 0.006, height + 0.48, d + 0.36, 0x222126, 'shade')
       if (!k.low) block(0.006, y - 0.036, z + 0.034, 0.006, height + 0.36, d + 0.27, 0x332e27, 'shade')
       block(0.046, y, z, 0.11, height + 0.18, d + 0.2, trim)
@@ -90,7 +91,15 @@ export function houses(k: Kit) {
       block(-0.18, 1.53, (l + r) / 2, 0.36, 2.55, r - l - 0.008, plaster, 'stone')
     }
     block(-0.18, (h + 2.8) / 2, mid, 0.36, h - 2.8, width - 0.01, plaster, 'stone')
-    block(0.01, 2.94, mid, 0.097, 0.095, width, trim)
+    if (type !== 1) block(0.01, 2.94, mid, 0.097, 0.095, width, trim)
+    if (type === 1 || type === 3) {
+      const dado = type === 1 ? 0.79 : .63
+      for (const [l, r] of [[b, door - 1.09], [door + 1.09, a]]) {
+        block(.018, dado / 2 + .18, (l + r) / 2, .042, dado, r - l - .013, 0x8b8980, 'stone')
+        for (let i = 1; i <= 3; i++)
+          block(.04, .22 + i * dado / 4, (l + r) / 2, .009, .018, r - l - .018, 0x606562, 'stone')
+      }
+    }
     block(0.009, 0.26, mid, 0.042, 0.12, width, trim)
     if (type === 3 && s === -1) {
       block(0.61, 3.13, door, 1.44, 0.08, 4.61, 0x226060, 'metal', [0, 0, s * 0.45])
@@ -157,7 +166,7 @@ export function houses(k: Kit) {
     for (let j = 4.32; j < h; j += 2.88) {
       if (stairHouse && j < 6) windowBay(j, -26.17, 1.51, false)
       else windowBay(j, mid + width * 0.235, type === 2 ? 2.55 : 1.87, type === 1 || (type === 2 && j > 6), type === 2)
-      windowBay(j, mid - width * 0.22, 2.01, type === 1 || type === 3, type === 2)
+      windowBay(j, mid - width * 0.22, narrow ? 1.25 : 2.01, type === 1 || type === 3, type === 2 && j < 6)
     }
     if (type === 1 || type === 0) {
       const u = a - 0.64
@@ -179,6 +188,7 @@ export function houses(k: Kit) {
     const ac = stairHouse ? -33.39 : type === 1 ? b + 0.98 : type === 0 ? a - 0.87 : mid + 0.11
     block(0.27, 3.54, ac, 0.47, 0.63, 0.92, 0xc2b9a5)
     for (const j of [-0.33, 0.33]) {
+      k.rod(at(.055, 3.03, ac + j), at(.432, 3.19, ac + j), .021, iron)
       block(0.25, 3.195, ac + j, 0.57, 0.063, 0.058, iron)
       block(0.065, 3.5, ac + j, 0.14, 0.68, 0.059, iron)
     }
@@ -186,7 +196,11 @@ export function houses(k: Kit) {
     for (let j = 1; j <= (k.low ? 2 : 5); j++) k.ring(at(0.523, 3.54, ac + 0.105), 0.049 * j, 0.006, silver)
     for (let j = -3; j <= 3; j++) block(0.517, 3.54 + j * 0.064, ac - 0.32, 0.023, 0.024, 0.19, trim)
     k.cable(at(0.25, 3.24, ac - 0.23), at(0.02, 3.15, ac - 0.56), 0.19, 0.035, 7, silver)
-    if (type === 2 || type === 3) {
+    if (type === 3 && narrow) {
+      block(-2.37, h + .24, mid, 5.47, .162, width + .22, 0x514e4b, 'metal', [0, 0, -s * .103])
+      block(-2.48, h + .072, mid, 5.1, .16, width, plaster, 'stone')
+      k.rod(at(.36, h-.02, b), at(.36, h-.02, a), .071, iron, 10)
+    } else if (type === 2 || type === 3) {
       block(-2.5, h, mid, 5.6, 0.26, width + 0.29, trim, 'stone')
       block(0.12, h + 0.23, mid, 0.19, 0.48, width + 0.16, plaster, 'stone')
     } else {

@@ -21,13 +21,14 @@ function residences(q: Quality) {
         const x = s * (row ? 15 + row * 5 + 3 * Math.sin(i) : 12.6 + 4 * Math.sin(i * 0.63))
         const h = row === 0 ? 4 * Math.cos(i * 1.2) : row === 1 ? 9 + 4 * Math.cos(i) : -13 + 2 * Math.sin(i)
         if (Math.abs(x) < 13 && ((z < -333 && z > -392) || (z > -282 && z < -266))) continue
-        list.push(transform(x, h, z, ((row ? i % 4 : 0) * Math.PI) / 2, s === 1 ? -0.46 : Math.PI + 0.43))
+        list.push(transform(x, h, z, ((row ? i % 4 : 0) * Math.PI) / 2, s === 1 ? -0.46 : Math.PI + 0.43, .89+.13*Math.sin(i*1.13), .83+.27*Math.cos(i*.87), .94+.11*Math.cos(i*2.8)))
       }
     }
   for (let i = 0; i < 14; i++) {
     // Inverted roofs above the platform and a second inverted street below the open rail bed.
     const z = -232 - i * 7.7
-    list.push(transform((i % 2 ? 1 : -1) * (8 + 3 * Math.sin(i * 1.8)), 17 + 3 * (i % 3), z, Math.PI, -1.07))
+    if (i < 3 || i % 3 !== 0)
+      list.push(transform((i % 2 ? 1 : -1) * (13 + 4 * Math.sin(i * 1.8)), 17 + 3 * (i % 3), z, Math.PI, -1.07))
     if (i < 7) list.push(transform(-6 + 4 * Math.sin(i * 1.8), -13, z, 0, -1.24))
   }
   return list
@@ -41,7 +42,7 @@ function apartments(q: Quality) {
         const x = s * (31 + bank * 7 + 3 * Math.sin(i * 0.7))
         const a = (i + bank) % 4
         for (let tier = 0; tier < 3; tier++) {
-          if (i > 15 && tier !== 1) continue
+          if ((i > 15 && tier !== 1) || (i % 5 === 3 && tier === 2)) continue
           list.push(
             transform(
               x,
@@ -49,14 +50,14 @@ function apartments(q: Quality) {
               z,
               (a * Math.PI) / 2,
               0.18 * s,
-              7,
-              13 + (i % 4) * 1.7,
-              10.3,
+              4.8 + ((i + bank) % 4) * 1.19,
+              9.3 + ((i * 3 + bank) % 5) * 2.27,
+              8.3 + ((i + tier) % 3) * 1.23,
             ),
           )
         }
       }
-      if (i < 16)
+      if (i < 16 && (i+bank) % 4 !== 0)
         list.push(transform((i % 2 ? 1 : -1) * (14 + bank * 4), 30 + bank * 8, z, Math.PI / 2, 0, 7, 13, 10.1))
     }
   }
@@ -144,9 +145,9 @@ function city(q: Quality) {
   const homes = residences(q)
   const bridges: T.Matrix4[] = []
   for (let i = 0; i < 16; i++) {
-    const z = -253 - i * 12
-    bridges.push(
-      transform(i % 2 ? 1 : -1, i % 3 === 0 ? -8 : 10 + (i % 2) * 6, z, 0, Math.PI / 2 + 0.23 * Math.cos(i)),
+    const z = -256 - i * 12
+    if (i % 4 !== 1) bridges.push(
+      transform(i % 2 ? 6 : -5, i % 3 === 0 ? -8 : 13 + (i % 2) * 7, z, 0, Math.PI / 2 + 0.23 * Math.cos(i)),
     )
     if (i % 2 === 0) bridges.push(transform(20, 1, z, Math.PI / 2, Math.PI / 2))
   }

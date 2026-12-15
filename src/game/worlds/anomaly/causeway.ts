@@ -203,10 +203,10 @@ function reveal(k: Kit) {
   for (let i = 0; i < 9; i++) {
     const side = i % 2 ? 1 : -1,
       z = -230 - i * 5
-    house(k, side * (10 + (i % 3) * 3) - 4, 6 + (i % 3) * 3, z, side, i + 4)
+    house(k, side * (14 + (i % 3) * 4) - 3, 7 + (i % 3) * 4, z, side, i + 4)
     house(k, side * (8 + (i % 4) * 3) - 4, -11 - (i % 3) * 3, z - 5, side, i + 2)
   }
-  for (const z of [-243, -257, -268]) {
+  for (const z of [-243, -268]) {
     k.box([-3, 13, z], [36, 0.36, 1.87], iron)
     for (const d of [-0.88, 0.88]) {
       k.box([-3, 14.1, z + d], [36, 0.07, 0.071], silver)

@@ -297,6 +297,15 @@ function shop(k: Kit, lot: (typeof shops)[number], i: number) {
   for (const y of [0.18, 1.037, 2.43]) panel(0.02, y, z, 0.126, 0.093, d, trim)
   panel(0.068, 1.56, z, 0.09, 0.64, 0.044, silver)
   if (food) {
+    // A refrigerated case just behind the first bay, with shallow trays and separators.
+    const displayZ = z + d * .29
+    panel(-.55, .26, displayZ, .78, .44, d * .26, 0xb8c2b9)
+    panel(-.903, .78, displayZ, .067, .67, d * .26, 0x7f9c91)
+    for (const h of [.472, .745, .997]) {
+      panel(-.59, h, displayZ, .73, .043, d * .24, 0xcddad0)
+      for (let i = -3; i <= 3; i++)
+        panel(-.61, h+.10, displayZ+i*d*.031, .27, .14, d*.027, colors[(i+9)%7], 'glow', 0, .7)
+    }
     panel(0.422, 2.851, z, 1.186, 0.29, d, cream, 'stone')
     panel(1.018, 2.877, z, 0.037, 0.21, d - 0.105, 0xd4ece4, 'glow')
     panel(0.467, 2.678, z, 0.15, 0.056, d - 0.38, 0xedfff9, 'glow')

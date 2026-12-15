@@ -97,7 +97,7 @@ export function plants(k: Kit, x: number, z: number, y: number, h: number, seed:
     const a = i * 2.4 + seed,
       l = (0.16 + 0.133 * Math.sin(i * 7) ** 2) * (1 - (i / count) * 0.59)
     const p: P = [x + Math.sin(a) * l, top - h * 0.74 * (1 - i / count), z + Math.cos(a) * l]
-    k.rod([x, Math.max(base, p[1] - 0.24), z], p, 0.009, 0x586335, 4, 0.48)
+    k.rod([x, Math.max(base, p[1] - h * .34), z], p, 0.009, 0x586335, 4, 0.48)
     for (let j = 0; j < (k.low ? 4 : 9); j++) {
       const t = a + j * 2.41,
         v = 0.07 * Math.sin(j * 4 + seed) + 0.035
@@ -117,7 +117,7 @@ export function plants(k: Kit, x: number, z: number, y: number, h: number, seed:
       k.batches.metal.add(
         leaf,
         [p[0] + Math.cos(t) * 0.068, p[1] + v / 2, p[2] + Math.sin(t) * 0.068],
-        [0.11, 0.015, 0.042],
+        [(.071 + .035 * Math.sin(i + j * 2.3) ** 2) * (seed % 3 === 0 ? 1.25 : 1), .016, seed % 3 === 1 ? .025 : .046],
         [0x425e34, 0x608049, 0x214f35, 0x79893e][(i + j) % 4],
         'metal',
         new T.Quaternion().setFromEuler(new T.Euler(0, -t, v * 6, 'YXZ')),
@@ -139,7 +139,10 @@ export function drinks(k: Kit, z: number) {
       k.box([3.1, 1.18 + j * 0.078, face + sign * 0.022], [0.36 - j * 0.06, 0.034, 0.01], 0xdedbc4)
   }
   k.box([2.692, 1.425, z], [0.06, 0.818, 1.088], trim)
-  k.box([2.651, 1.425, z], [0.043, 0.784, 1.049], 0xe1f9ff, 'glow', undefined, 1.7)
+  k.box([2.681, 1.425, z], [.022, .784, 1.049], 0xabc5d0, 'glow', undefined, 1.22)
+  for (const side of [-1, 1])
+    k.box([2.596, 1.426, z + side * .531], [.167, .813, .035], iron)
+  k.box([2.587, 1.814, z], [.19, .038, 1.029], 0xd4e4de, 'glow')
   for (let i = 0; i < 3; i++) {
     const y = 1.068 + i * 0.25
     k.box([2.614, y, z], [0.116, 0.06, 1.04], 0x426182, 'glow')
@@ -150,7 +153,7 @@ export function drinks(k: Kit, z: number) {
       const can = (v: number, h: number, r: number, color: number) =>
         k.rod([2.615, y + v, u], [2.615, y + v + h, u], r, color, 10, 1, 'glow')
       can(0.03, bottle ? 0.141 : 0.114, 0.034, c)
-      can(0.055, 0.016, 0.035, 0xe0ddcb)
+      can(0.057, 0.025, 0.035, c === 0xe7d8af ? 0x374a56 : 0xe0ddcb)
       can(0.103, 0.008, 0.035, 0xf5eecb)
       if (bottle) can(0.17, 0.03, 0.02, 0xf6f4e6)
       k.box([2.554, y, u], [0.012, 0.018, 0.046], 0xbaefff, 'glow')

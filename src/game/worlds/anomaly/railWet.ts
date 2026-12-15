@@ -39,7 +39,10 @@ export function wetRail(shader: WebGLProgramParametersWithUniforms) {
  bool span=p.y< -212.;
  float grain=fleck(floor(p*183.));
  float pool=puddle(p*vec2(1.6,2.2))+.31*puddle(p*5.1)+grain*.123;
- float wet=smoothstep(.61,.92,pool);
+ float shelter=1.-smoothstep(.51,1.24,abs(coord.x-2.63));
+ float roof=span?smoothstep(-259.,-255.,p.y)*(1.-smoothstep(-226.,-223.,p.y))
+                :smoothstep(-151.,-147.,p.y)*(1.-smoothstep(-116.,-113.,p.y));
+ float wet=smoothstep(.60,.94,pool-.19*roof*shelter);
  bool rail=coord.y<-.7;
  bool steel=coord.y>-.83&&rail;
  float edge=pow(clamp(1.-abs(view.y),0.,1.),3.);

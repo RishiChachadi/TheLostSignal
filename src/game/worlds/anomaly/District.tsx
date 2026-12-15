@@ -17,7 +17,7 @@ import { houses } from './houses'
 import { props, utilities } from './props'
 import { Kit, iron, dark, type Finish } from './kit'
 import { WetStreet } from './WetStreet'
-import { street } from './layout'
+import { lights, street } from './layout'
 import type { WorldSceneProps } from '../types'
 
 const surfaces = { stone: { maps: { map: cast }, roughness: 1 }, wood: { maps: { map: timber }, roughness: 1 } }
@@ -49,7 +49,12 @@ function pavement(k: Kit) {
   }
 }
 export function buildStreet(quality: WorldSceneProps['quality'], connected = false) {
-  const k = new Kit(quality)
+  const k = new Kit(quality, connected ? [...lights,
+    [0, 2.89, 6.85, 1, .76, .49, 4.1],
+    [0, 2.89, 9.7, 1, .83, .63, 3.9],
+    [0, 2.89, 12.65, .64, .79, 1, 3.4],
+    [0, 2.89, 14.7, .59, .75, 1, 2.6],
+  ] : lights)
   houses(k)
   limits(k, connected)
   props(k)

@@ -87,7 +87,7 @@ export function App() {
                 player={game.player} playerMotion={game.playerMotion} input={game.input}
                 dpr={game.dpr} quality={game.settings.quality}
                 preview={phase === 'entry' || (phase === 'archive' && game.session.archiveReturn === 'entry')}
-                playing={playing} operating={operating} seatedView={game.seatedView} instrument={instrument} onFocusControl={handleFocusControl}
+                playing={playing} photoMode={game.photoMode} operating={operating} seatedView={game.seatedView} instrument={instrument} onFocusControl={handleFocusControl}
                 hasTriggerTransmission={instrument.recovered}
                 anomalyState={game.anomalyState} doorOpen={game.doorOpen} lampFluctuateId={game.lampFluctuateId}
                 worldDiscoveries={activeDiscoveries} restorationPhase={game.restorationPhase}

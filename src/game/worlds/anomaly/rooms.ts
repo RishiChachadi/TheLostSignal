@@ -16,7 +16,7 @@ export class Studio {
   parts: T.BufferGeometry[] = []
   constructor(
     readonly low: boolean,
-    readonly warmth = 1,
+    readonly daylight = false,
   ) {}
   add(g: T.BufferGeometry, p: P, c: number, rot?: P) {
     if (rot) g.rotateX(rot[0]).rotateY(rot[1]).rotateZ(rot[2])
@@ -34,7 +34,8 @@ export class Studio {
       const key = Math.max(0, -0.43 * nx + 0.72 * ny + 0.48 * nz)
       const glow = 1.32 / (0.67 + (x - 0.45) ** 2 + (y - 2.13) ** 2 + (z + 1.52) ** 2)
       const l = (0.42 + 0.62 * key + glow) * (0.57 + 0.43 * Math.min(1, Math.max(y, 0) * 2))
-      colors.push(color.r * l * this.warmth, color.g * l * 0.89, color.b * l * 0.76)
+      const windowLight = this.daylight ? .65 / (.8 + (z + 3.3) ** 2) : 0
+      colors.push(color.r * (l + windowLight * .63), color.g * (l * .87 + windowLight), color.b * (l * .76 + windowLight * 1.4))
     }
     g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
     this.parts.push(g)
@@ -84,35 +85,33 @@ function sitter(s: Studio, x: number, z: number, dir: number, coat: number, list
     0.55 + (child ? 0.117 : 0) + (y - 0.55) * unit,
     z + v,
   ]
-  const skin = 0xc68155,
-    hair = listener ? 0x241c20 : 0x382320
-  s.box(p(0, 0.495, 0), [0.44, 0.084, 0.42], walnut)
+  const skin = listener ? 0x9e7661 : 0xa98269
+  const hair = 0x282426
+  s.box(p(0, 0.495, 0), [0.44, 0.064, 0.42], walnut)
+  s.box(p(-.19, .723, 0), [.032, .41, .371], walnut, [0, 0, dir * .09])
   for (const j of [-1, 1])
-    for (const v of [-0.16, 0.16]) s.rod(p(0.16 * j, 0.5, v), [x + j * 0.188, 0.04, z + v], 0.025, walnut)
-  s.ball(p(0, 0.621, 0), [0.215, 0.132, 0.209], 0x293340)
+    for (const v of [-0.16, 0.16]) s.rod(p(0.16 * j, 0.5, v), [x + j * 0.188, 0.04, z + v], 0.019, walnut)
+  s.ball(p(0, 0.621, 0), [0.19, 0.112, 0.178], 0x30363c)
   for (const j of [-1, 1]) {
-    s.rod(p(0.02, 0.605, j * 0.105), p(0.42, 0.58, j * 0.105), 0.1, 0x36414a, 0.084)
-    s.rod(p(0.42, 0.58, j * 0.105), p(0.45, 0.146, j * 0.11), 0.084, 0x36414a, 0.062)
-    s.ball(p(0.51, 0.129, j * 0.11), [0.138, 0.072, 0.08], ink)
+    s.rod(p(0.02, 0.605, j * 0.105), p(0.38, 0.565, j * 0.105), 0.089, 0x36414a, 0.068)
+    s.rod(p(0.38, 0.565, j * 0.105), p(0.41, 0.146, j * 0.11), 0.068, 0x36414a, 0.049)
+    s.ball(p(0.48, 0.109, j * 0.11), [0.122, 0.051, 0.068], ink)
   }
-  s.ball(p(0.035, 0.879, 0), [0.183, 0.339 * unit, 0.221 * unit], coat, [0, 0, -dir * 0.18])
-  s.rod(p(0.087, 1.076, 0), p(0.131, 1.248, 0), 0.084, skin)
-  s.ball(p(0.081, 1.105, 0), [0.135, 0.056, 0.145], coat)
-  s.ball(p(0.156, 1.331, 0), [0.131, 0.171, 0.129], skin, [0, 0, -dir * 0.19])
-  s.ball(p(0.28, 1.299, 0), [0.022, 0.025, 0.019], skin)
-  s.ball(p(0.113, 1.41, 0), [0.164, 0.154, 0.151], hair)
-  s.ball(p(0.034, 1.329, 0), [0.094, 0.14, 0.133], hair)
-  for (let i = 0; i < 10; i++)
-    s.ball(
-      p(0.112 + 0.108 * Math.sin(i * 2.4), 1.426 + 0.034 * Math.cos(i), 0.1 * Math.cos(i * 2.4)),
-      [0.069, 0.092, 0.069],
-      hair,
-    )
+  s.ball(p(.025, .852, 0), [.139, .269 * unit, .177 * unit], coat, [0, 0, -dir * .14])
+  s.ball(p(.059, .992, 0), [.135, .153 * unit, .184 * unit], coat, [0, 0, -dir * .14])
+  s.rod(p(.082, 1.064, 0), p(.114, 1.21, 0), .049 * unit, skin, .047 * unit)
+  s.ball(p(.144, 1.283, 0), [.103 * unit, .129 * unit, .083 * unit], skin, [0, 0, -dir * .25])
+  s.ball(p(.207, 1.257, 0), [.052 * unit, .064 * unit, .063 * unit], skin)
+  s.ball(p(.232, 1.271, 0), [.035 * unit, .022 * unit, .021 * unit], skin)
+  s.ball(p(.108, 1.344, 0), [.107 * unit, .091 * unit, .092 * unit], hair, [0, 0, -dir * .25])
+  s.ball(p(.066, 1.277, 0), [.071 * unit, .10 * unit, .088 * unit], hair)
+  for (const j of [-1, 1])
+    s.ball(p(.128, 1.274, j * .079 * unit), [.024, .035, .013], skin)
   if (listener) {
-    s.ring(p(0.111, 1.395, 0), 0.173, 0.018, ink, [0, Math.PI / 2, 0])
+    s.ring(p(0.111, 1.302, 0), 0.121, 0.012, ink, [0, Math.PI / 2, 0])
     for (const j of [-1, 1]) {
-      s.rod(p(0.111, 1.355, 0.111 * j), p(0.111, 1.355, 0.199 * j), 0.085, ink, 0.071, 24)
-      s.rod(p(0.111, 1.355, 0.197 * j), p(0.111, 1.355, 0.207 * j), 0.059, brass, 0.059, 24)
+      s.rod(p(0.111, 1.278, 0.078 * j), p(0.111, 1.278, 0.113 * j), 0.060, ink, 0.054, 24)
+      s.rod(p(0.111, 1.278, 0.111 * j), p(0.111, 1.278, 0.12 * j), 0.050, brass, 0.050, 24)
     }
     const cord = [
       p(0.114, 1.286, 0.187),
@@ -122,17 +121,17 @@ function sitter(s: Studio, x: number, z: number, dir: number, coat: number, list
       p(0.63, 0.834, 0.08),
     ]
     cord.slice(1).forEach((b, i) => s.rod(cord[i], b, 0.006, ink))
-  } else if (dir < 0) s.ball(p(-0.049, 1.403, 0), [0.092, 0.093, 0.096], hair)
+  } else if (dir < 0) s.ball(p(.008, 1.291, 0), [.064, .066, .075], hair)
   for (const j of [-1, 1]) {
     const shoulder = p(0.054, 1.037, j * 0.171 * unit),
       elbow = p(0.159, 0.818, j * 0.242 * unit)
-    s.ball(shoulder, [0.098, 0.108, 0.092], coat)
-    s.rod(shoulder, elbow, 0.093, coat, 0.075)
-    s.ball(elbow, [0.077, 0.076, 0.077], coat)
+    s.ball(shoulder, [0.075, 0.078, 0.078], coat)
+    s.rod(shoulder, elbow, 0.072, coat, 0.053)
+    s.ball(elbow, [0.054, 0.052, 0.052], coat)
     if (j === 1 && listener) continue
     const hand = p(0.497, 0.91, j * 0.172)
-    s.rod(elbow, hand, 0.077, coat, 0.052)
-    s.ball(hand, [0.077, 0.042, 0.041], skin)
+    s.rod(elbow, hand, 0.052, coat, 0.032)
+    s.ball(hand, [0.063, 0.026, 0.033], skin)
   }
 }
 
@@ -222,9 +221,9 @@ function recordShop(s: Studio) {
   return { moving: arm.finish(), pivot: [-0.009, 0.818, -0.584] as P }
 }
 function home(s: Studio) {
-  shell(s, 5, 0xffe6ae)
+  shell(s, 5, 0xc8bcab)
   // Daylight through gauze blinds and a chest of drawers.
-  s.box([0, 1.67, -3.618], [3.83, 1.91, 0.09], 0xf5ffff)
+  s.box([0, 1.67, -3.618], [3.83, 1.91, 0.09], 0xe8f4ff)
   for (let i = -4; i <= 4; i++) s.box([i * 0.471, 1.67, -3.536], [0.031, 1.98, 0.08], oak)
   for (const x of [-1.89, 1.89]) {
     for (let i = 0; i < 8; i++)
@@ -249,12 +248,14 @@ function home(s: Studio) {
       -j,
     ])
   s.rod([1.12, 0.854, -3.03], [1.12, 1.18, -3.03], 0.106, ivory, 0.174)
+  s.box([0, 1.4, -3.46], [3.8, .081, .082], 0xd3cbb8)
+  s.box([0, 2.58, -3.43], [3.83, .26, .16], 0xc5bb9e)
   pendant(s, -0.22, -1.21)
   s.box([0, 0.203, -1.29], [3.77, 0.338, 2.52], 0xa7623b)
   const start = s.parts.length
-  sitter(s, -0.95, -1.02, 1, 0x568178)
-  sitter(s, 0.95, -1.02, -1, 0xc45538)
-  sitter(s, -0.207, -1.839, 1, 0xd7a12b, false, true)
+  sitter(s, -0.95, -1.02, 1, 0x52625c)
+  sitter(s, 0.95, -1.02, -1, 0x884f3c)
+  sitter(s, -0.207, -1.839, 1, 0xbda173, false, true)
   s.box([0, 0.775, -1.26], [1.41, 0.072, 1.059], 0xca8643)
   for (const x of [-0.6, 0.6]) for (const z of [-0.85, -1.68]) s.box([x, 0.405, z], [0.08, 0.743, 0.08], walnut)
   for (const x of [-0.495, 0.496, 0.15]) {
@@ -262,6 +263,11 @@ function home(s: Studio) {
     s.rod([x, 0.816, z], [x, 0.922, z], 0.062, ivory, 0.123, 18)
     s.ball([x, 0.919, z], [0.108, 0.041, 0.102], 0xfff9d3)
     s.rod([x - 0.158, 0.817, z + 0.183], [x - 0.158, 0.968, z + 0.183], 0.047, 0x6d9893)
+  }
+  for (const x of [-.46, .42]) {
+    s.box([x, .817, -1.13], [.36, .009, .27], 0xaf9983)
+    for (let i = 0; i < 2; i++)
+      s.rod([x + .14 + i * .023, .824, -1.21], [x + .147 + i * .023, .824, -.991], .005, walnut)
   }
   for (const part of s.parts.slice(start)) part.translate(0, 0.326, 0.33)
   const dish = new Studio(s.low)
@@ -302,12 +308,34 @@ function study(s: Studio) {
   s.box([-0.27, 0.61, -1.105], [0.295, 0.037, 0.235], ivory, [0, 0.36, 0.22])
 }
 export function makeRoom(kind: Pane['kind'], low: boolean) {
-  const s = new Studio(low, kind === 'family' ? 1.19 : 1)
+  const s = new Studio(low, kind === 'family')
   const motion = kind === 'records' ? recordShop(s) : kind === 'family' ? home(s) : null
-  if (kind === 'space') study(s)
+  if (kind === 'space') {
+    study(s)
+    for (const z of [-2.37, -.95])
+      s.box([0, .116, z], [1.95, .009, .036], 0xc49f74)
+    s.box([-.83, .568, -2.37], [.59, 1.1, .44], walnut)
+    for (const y of [.515, .926]) {
+      s.box([-.83, y, -2.37], [.55, .041, .423], oak)
+      for (let i = 0; i < 6; i++)
+        s.box([-.99 + i * .064, y + .12, -2.33], [.05, .175 + .012 * (i % 3), .247], palette[(i * 3 + 1) % 8])
+    }
+    for (const x of [-.57, -.10])
+      s.ball([x, .80, -1.415], [.193, .329, .119], 0x335254, [-.17, 0, 0])
+    s.ball([-.33, .535, -1.102], [.379, .097, .339], 0x496568)
+    s.box([-.66, .737, -1.213], [.199, .024, .52], 0x938680)
+    s.rod([.49, .615, -.998], [.49, .701, -.998], .036, ivory, .034, 16)
+  }
   if (kind === 'sea') {
     for (const x of [-1.428, 1.428]) s.box([x, 1.51, -0.23], [0.064, 1.77, 0.52], 0xe6e4d3)
     s.box([0, 0.697, -0.234], [2.92, 0.051, 0.52], 0xf3dfb4)
+    for (const x of [-1.43, 1.43])
+      s.box([x, 1.5, -1.58], [.087, 1.84, 2.2], 0xaaa99d)
+    s.box([0, .66, -1.56], [2.94, .079, 2.18], 0xc4baa6)
+    s.box([0, 2.43, -1.56], [2.94, .084, 2.18], 0xaeb3ae)
+    for (const x of [-1.04, -.36, .36, 1.04])
+      s.box([x, .94, -.55], [.026, .48, .021], 0x766e63)
+    s.box([0, 1.18, -.55], [2.87, .041, .043], 0x766e63)
     s.box([0, 2.412, -0.234], [2.92, 0.07, 0.52], 0xb0b1af)
   }
   const body = s.finish()

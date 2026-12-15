@@ -49,7 +49,9 @@ void main(){
  float grain=texture2D(asphalt,uv).r*(1.-.35*repair);
  float grit=texture2D(asphalt,p*1.37).r;
  float basin=noise(p*vec2(1.65,2.2))*.66+noise(p*6.)*.21+noise(p*17.)*.13;
- float wet=smoothstep(.57,.656,basin+.16*grain);
+ float gutter=smoothstep(1.4,2.18,abs(p.x));
+ float arcade=smoothstep(-79.,-78.,p.y)*(1.-smoothstep(-70.,-69.,p.y))*smoothstep(2.16,2.75,p.x);
+ float wet=smoothstep(.535,.693,basin+.13*grain+.045*gutter-.19*arcade);
  float line=1.-smoothstep(.044,.061+fwidth(p.x),abs(abs(p.x)-1.94));
  line*=(smoothstep(-44.,-43.91,p.y)+1.-smoothstep(-49.1,-49.,p.y))*smoothstep(.023,.159,grain+grit*.42+.044*(noise(p*38.)-.5));
  vec3 paint=mix(vec3(.87,.92,1.),vec3(5.7,5.55,5.),line);
@@ -82,7 +84,7 @@ void main(){
  vec3 sky=vec3(.058,.088,.13);
  #ifdef DETAILED
  vec2 st=reflected.xy/reflected.w;
- vec2 jitter=(n+vec2(grit-.11,grain-.11)*.32)*vec2(.116,.29)*gloss;
+ vec2 jitter=(n+vec2(grit-.11,grain-.11)*.32)*vec2(.075,.192)*gloss;
  sky=texture2D(tDiffuse,clamp(st+jitter,.002,.998)).rgb;
  #ifdef HIGH
  sky=(sky*2.+texture2D(tDiffuse,clamp(st+jitter*.68,.002,.998)).rgb+
@@ -90,9 +92,9 @@ void main(){
  #endif
  #endif
  float fresnel=.029+.22*pow(1.-view.y,3.);
- vec3 col=base*illumination+shine+sky*(fresnel+.37*wet)*(.15+grain*2.+grit*3.);
+ vec3 col=base*illumination+shine*.83+sky*(fresnel+.31*wet)*(.15+grain*2.+grit*3.);
  float stone=hash(floor(p*312.));
- col*=1.+(stone-.5)*.42*(1.-wet*.64)*(1.-smoothstep(6.,17.,dist));
+ col*=1.+(stone-.5)*.27*(1.-wet*.64)*(1.-smoothstep(6.,17.,dist));
  col=mix(col,vec3(.051,.065,.073),1.-exp(-.00043*dist*dist));
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>

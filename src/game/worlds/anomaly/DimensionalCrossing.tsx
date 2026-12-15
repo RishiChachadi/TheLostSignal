@@ -38,9 +38,9 @@ void main(){
  vec2 f=fract(s)-.5;float star=hash(floor(s));
  c+=vec3(.88,.865,.95)*smoothstep(.91,1.,star)*exp(-45.*dot(f,f));
  }
- float r=length(d-normalize(vec3(-.102,1.,-.025)));
- c+=vec3(1.,.52,.26)*(.092/(.058+r))*exp(-3.7*r)*(.62+n);
- c+=vec3(1.,.78,.48)*exp(-21.*r);
+ float r=length(d-normalize(vec3(.042,1.,.056)));
+ c+=vec3(1.,.52,.26)*(.117/(.087+r))*exp(-2.95*r)*(.62+n);
+ c+=vec3(1.,.78,.48)*exp(-17.*r);
  gl_FragColor=vec4(mix(city,c,amount),1.);
 }`
 // Static etching on the shut diaphragm. No destination view or offscreen pass.
