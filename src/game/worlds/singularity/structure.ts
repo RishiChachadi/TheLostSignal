@@ -8,13 +8,16 @@ import {
   windowFront, windowPosts, windowTop,
 } from './layout'
 import { annulus, band, connector, panel } from './kit'
+import { floorUV } from './floorFinish'
 
-export const ivory = '#e2d7bf'
-export const recess = '#817b72'
-export const brass = '#cda66b'
-export const silver = '#9e9c91'
-export const dark = '#363438'
-export const light = '#ffd7a0'
+export const ivory = '#e2e0d8'
+export const limestone = '#bdbcb4'
+export const recess = '#91938f'
+export const brass = '#b19a69'
+export const bronze = '#62513a'
+export const silver = '#a0a8a7'
+export const dark = '#20272b'
+export const light = '#ffe6c2'
 const origin: Triplet = [0, 0, 0]
 const full = Math.PI * 2
 const panelProjection = { metres: [2.4, 2.4] as const }
@@ -22,6 +25,7 @@ const panelProjection = { metres: [2.4, 2.4] as const }
 export function createKit() {
   return {
     stone: new StaticGeometry(panelProjection),
+    floor: new StaticGeometry(),
     trim: new StaticGeometry(),
     metal: new StaticGeometry(),
     glow: new StaticGeometry(),
@@ -32,67 +36,57 @@ export function createKit() {
 
 export type Kit = ReturnType<typeof createKit>
 
-function floorChart(k: Kit, x: number, z: number, detail: number) {
-  for (const [r, w] of [[1.13, 0.026], [2.15, 0.047], [2.25, 0.016], [3.65, 0.035], [3.88, 0.011]]) {
-    band(k.trim, (t, u, v) => [x + (r + u * w) * Math.cos(-t * full), .006 + v * .003,
-      z + (r + u * w) * Math.sin(-t * full)], 32 + detail * 16, brass)
+function floor(k: Kit) {
+  const random = randomGenerator(6091)
+  const addTile = (point: (u: number, v: number) => Triplet, profile: number, tint: string) => {
+    const tile = panel(point, profile, 1)
+    const positions = tile.getAttribute('position')
+    const uv = tile.getAttribute('uv')
+    for (let i = 0; i < positions.count; i++) uv.setXY(i, ...floorUV(positions.getX(i), positions.getZ(i)))
+    k.floor.add(tile, origin, tint)
   }
-  for (let mark = 0; mark < 24; mark++) {
-    const a = mark * full / 24
-    k.trim.box([x + Math.sin(a) * 3.19, .008, z + Math.cos(a) * 3.19],
-      [.019, .005, mark % 6 ? .21 : .44], brass, [0, a, 0])
+  k.stone.box([0, -.25, -1.98], [hallHalfWidth * 2, .46, rear + 18.36], '#676967')
+  const columns = 10
+  const rows = 14
+  const stride = hallHalfWidth * 2 / columns
+  const colours = ['#f1f1ed', '#fcfbf5', '#f8f7f2', '#eeefec', '#f6f5ef']
+  for (let col = 0; col < columns; col++) {
+    const x0 = -hallHalfWidth + stride * col
+    for (let row = 0; row < rows; row++) {
+      addTile((u, v) => {
+        const x = x0 + .008 + (stride - .016) * u
+        const z = rear + (windowFront(x) - .09 - rear) * ((row + v) / rows)
+        return [x, 0, z + (.5 - v) * .014]
+      }, 4, colours[Math.floor(random() * colours.length)])
+    }
+  }
+  const length = passageEnd - rear
+  k.stone.box([entryX, -.202, (rear + passageEnd) / 2], [entryWidth + .66, .40, length], '#73756e')
+  for (let i = 0; i < 5; i++) {
+    addTile((u, v) => [entryX + (u - .5) * entryWidth, 0, rear + (i + 1 - v) * length / 5 + (v - .5) * .017],
+      1, colours[i])
   }
 }
 
-function floor(k: Kit, detail: number) {
-  const random = randomGenerator(6091)
-  k.stone.box([0, -0.25, -1.98], [hallHalfWidth * 2, 0.46, rear + 18.36], '#a89c88')
-  const columns = 10
-  const rows = 14
-  const stride = (hallHalfWidth * 2) / columns
-  for (let col = 0; col < columns; col++) {
-    const x0 = -hallHalfWidth + stride * col
-    const x1 = x0 + stride
-    for (let row = 0; row < rows; row++) {
-      const colours = ['#d9cdb6', '#e1d5bd', '#ded1b8', '#e8dcc4', '#d7cbb4', '#e1d8c4']
-      const colour = colours[Math.floor(random() * colours.length)]
-      const tile = panel((u, v) => {
-        const x = x0 + .009 + (x1 - x0 - .018) * u
-        const z = rear + (windowFront(x) - 0.09 - rear) * ((row + v) / rows)
-        return [x, 0, z + (0.5 - v) * .016]
-      }, 4, 3)
-      k.stone.add(tile, origin, colour)
-      const points = tile.getAttribute('position')
-      const coloursAttribute = tile.getAttribute('color')
-      const tint = new Color(colour)
-      for (let i = 0; i < points.count; i++) {
-        const x = points.getX(i)
-        const z = points.getZ(i)
-        const lightX = x + .34 * (z + 16)
-        const pool = Math.exp(-((lightX - 3.2) ** 2 / 34 + (z + 10.4) ** 2 / 104))
-        const bands = Math.exp(-((lightX + 2.1) ** 2) / .34)
-          + Math.exp(-((lightX - 4.3) ** 2) / .53)
-        const luminance = .87 + .28 * pool - .17 * bands * pool
-        coloursAttribute.setXYZ(i, tint.r * luminance, tint.g * luminance, tint.b * luminance)
-      }
-    }
-  }
-  const thresholdLength = passageEnd - rear
-  k.stone.box([entryX, -0.20, (rear + passageEnd) / 2], [entryWidth + .66, .4, thresholdLength], '#a9a08e')
-  for (let i = 0; i < 5; i++) {
-    const width = thresholdLength / 5
-    k.stone.box([entryX, -0.04, rear + (i + .5) * width], [entryWidth, .08, width - .017], i % 2 ? '#c9bda4' : '#bdb19c')
-  }
-  for (const x of [-1.25, -1.12, 1.12, 1.25]) {
-    k.trim.box([x, .006, -3.2], [.032, .009, 20.3], brass)
-  }
-  floorChart(k, 0, 2.1, detail)
-  floorChart(k, 0, -7.75, detail)
-  for (const edge of [-1, 1]) {
-    k.trim.box([entryX + edge * (entryWidth / 2 - .16), .006, 19.08], [.05, .006, 9.3], brass)
-    k.trim.box([entryX + edge * .53, .006, 13.4], [.035, .006, 2.35], brass)
-  }
+function profiledRib(k: Kit, z: number, start: number, end: number, segments: number) {
+  // Radial cross section from the inner cove to the outer shoulder. The face is cut into successive depths.
+  const section = [
+    [0, -.23], [.07, -.32], [.16, -.32], [.20, -.25], [.29, -.25], [.35, -.39],
+    [.60, -.39], [.74, -.28], [.74, .28], [.60, .39], [.35, .39], [.29, .25],
+    [.20, .25], [.16, .32], [.07, .32], [0, .23],
+  ] as const
+  section.forEach(([radius, depth], i) => {
+    const [nextRadius, nextDepth] = section[(i + 1) % section.length]
+    const inner = i === 3 || i === 11
+    const shoulder = i >= 6 && i <= 8
+    k.stone.add(panel((u, v) => {
+      const angle = start + u * (end - start)
+      const r = ribRadius + radius + (nextRadius - radius) * v
+      return [r * Math.cos(angle), ribSpring + r * Math.sin(angle), z + depth + (nextDepth - depth) * v]
+    }, segments, 1), origin, inner ? '#6b6f6c' : shoulder ? limestone : ivory)
+  })
 }
+
 
 function vault(k: Kit, detail: number) {
   const segments = 12
@@ -104,7 +98,7 @@ function vault(k: Kit, detail: number) {
         const y = vaultSpring + vaultRadius * Math.sin(a)
         const z = rear + (windowFront(x) - rear) * ((j + .006 + .988 * v) / 5)
         return [x, y, z]
-      }, 4 + detail, 2), origin, i % 3 === 0 ? '#cfc5b1' : '#e3dbcc')
+      }, 4 + detail, 2), origin, i % 3 === 0 ? '#c5c6bf' : '#d8d9d2')
     }
   }
   // A continuous tile backer closes the recessed hairlines in the ceiling.
@@ -117,20 +111,23 @@ function vault(k: Kit, detail: number) {
   k.stone.add(panel((u, v) => {
     const x = hallHalfWidth * (1 - 2 * u)
     return [x, passageHeight + (windowTop(x) - passageHeight) * v, rear + 0.02]
-  }, 48, 3), origin, '#b9b0a1')
+  }, 48, 3), origin, '#b9bdb7')
 
   const start = -Math.asin(ribSpring / ribRadius)
   const end = Math.PI - start
   for (const z of ribs) {
-    annulus(k.stone, [0, ribSpring, z], ribRadius, .53, .63, start, end, 45 + detail * 10, ivory)
-    annulus(k.trim, [0, ribSpring, z - .32], ribRadius + .06, .065, .042, start, end, 45 + detail * 10, brass)
-    annulus(k.trim, [0, ribSpring, z + .32], ribRadius + .06, .065, .042, start, end, 45 + detail * 10, silver)
-    annulus(k.glow, [0, ribSpring, z], ribRadius - .015, .021, .037,
-      .28, Math.PI - .28, 28 + detail * 10, light)
+    profiledRib(k, z, start, end, 36 + detail * 10)
+    for (const direction of [-1, 1]) {
+      annulus(k.metal, [0, ribSpring, z + .282 * direction], ribRadius + .231, .026, .026,
+        start, end, 34 + detail * 8, silver)
+    }
+    annulus(k.glow, [0, ribSpring, z], ribRadius - .012, .013, .024,
+      .41, Math.PI - .41, 28 + detail * 5, '#f3dec0')
     for (const side of [-1, 1]) {
       k.stone.chamferBox([side * ribBaseX, .12, z], [1.03, .24, .73], .028, ivory)
-      k.trim.box([side * ribBaseX, .254, z], [.91, .028, .64], brass)
-      k.stone.chamferBox([side * (ribBaseX + .12), .68, z], [.82, 1.09, .64], .068, ivory,
+      k.stone.chamferBox([side * ribBaseX, .275, z], [.98, .105, .67], .028, limestone)
+      k.metal.box([side * ribBaseX, .206, z], [.95, .037, .655], '#515958')
+      k.stone.chamferBox([side * (ribBaseX + .12), .68, z], [.82, 1.09, .66], .084, ivory,
         [0, 0, side * .29])
     }
   }
@@ -228,8 +225,10 @@ function galleries(k: Kit, detail: number) {
       return [side * (galleryEdge(z) + inset * (hallHalfWidth - galleryEdge(z))), y, z]
     }
     band(k.stone, (t, w, d) => g(t, w, galleryElevation - .47 * d), 52 + detail * 4, ivory)
-    band(k.trim, (t, w, d) => g(t, w * .034, galleryElevation - .1 - .065 * d), 52, brass)
-    band(k.glow, (t, w, d) => g(t, .02 + w * .018, galleryElevation - .455 - .031 * d), 52, light)
+    band(k.stone, (t, w, d) => g(t, -.018 + w * .047, galleryElevation - .075 - .16 * d), 48, '#efeee6')
+    band(k.stone, (t, w, d) => g(t, -.010 + w * .026, galleryElevation - .270 - .14 * d), 48, '#75807e')
+    band(k.metal, (t, w, d) => g(t, -.013 + w * .023, galleryElevation - .334 - .030 * d), 48, silver)
+    band(k.glow, (t, w, d) => g(t, .051 + w * .018, galleryElevation - .472 - .016 * d), 48, '#ead8b8')
     band(k.trim, (t, w, d) => g(t, w * .025, galleryElevation + .96 + .055 * d), 52, brass)
     band(k.metal, (t, w, d) => g(t, w * .017, galleryElevation + .18 + .026 * d), 52, silver)
     k.glass.add(panel((t, v) => g(t, .009, galleryElevation + .19 + .78 * v), 52, 1), origin, '#9cb2c6')
@@ -244,29 +243,49 @@ function galleries(k: Kit, detail: number) {
         side * (hallHalfWidth + (Math.abs(x) - hallHalfWidth) * t),
         galleryElevation - .36 - (1.53 * (1 - t) ** 2 + .09) * (1 - u),
         z + side * (v - .5) * (.59 - .29 * t),
-      ], 11, ivory)
+      ], 10, limestone)
+      band(k.stone, (t, u, v) => [
+        side * (hallHalfWidth + (Math.abs(x) - hallHalfWidth) * t),
+        galleryElevation - .365 - (1.52 * (1 - t) ** 2 + .08) * (1 - u),
+        z + side * (.29 + v * .05) * (1 - t * .48),
+      ], 9, ivory)
+      k.stone.chamferBox([side * 11.06, 3.33, z], [.24, .65, .61], .045, '#a4a9a2')
     }
     for (let i = 0; i < 8; i++) {
       const z = -13.35 + i * 3.73
-      k.stone.box([side * 11.18, 3.62, z], [.43, .31, .47], ivory)
-      k.glow.box([side * 10.948, 3.61, z], [.014, .035, .22], light)
+      k.stone.chamferBox([side * 11.16, 3.78, z], [.34, .24, .56], .047, limestone)
+      k.panel.box([side * 10.979, 3.78, z], [.024, .093, .32], dark)
+      k.glow.box([side * 10.963, 3.79, z], [.012, .025, .20], light)
+      if (i < 7) {
+        const lip = side * 11.09
+        k.stone.box([lip, 1.48, z + 1.79], [.108, 2.90, 2.71], '#b4b7b0')
+        k.stone.box([lip - side * .059, .14, z + 1.79], [.043, .22, 2.68], '#858d88')
+        k.stone.box([lip - side * .053, 5.88, z + 1.79], [.08, 2.11, 2.13], '#858b85')
+        k.stone.box([lip - side * .102, 5.88, z + 1.79], [.039, 1.88, 1.88], '#b6b9af')
+      }
     }
   }
 }
 
 function passage(k: Kit, detail: number) {
-  wallBoxes.forEach(([p, size], i) => {
-    k.stone.box(p, size, i < 2 ? '#ada697' : '#b7a794')
+  wallBoxes.slice(0, -1).forEach(([p, size], i) => {
+    k.stone.box(p, size, i < 2 ? '#666e6d' : '#a8ada5')
   })
   // Burial into the gallery-side structure keeps both vault and passage closed.
   k.stone.box([entryX, passageHeight + .19, (rear + passageEnd) / 2],
     [entryWidth + .7, .38, passageEnd - rear + .47], recess)
   k.stone.box([entryX, passageHeight + .23, rear], [entryWidth + .74, .46, .54], ivory)
   for (const z of [14.65, 16.78, 19, 21.35, 23.4]) {
-    annulus(k.stone, [entryX, 1.49, z], 1.56, .17, .18, 0, Math.PI, 18 + detail * 5, ivory)
-    annulus(k.glow, [entryX, 1.49, z - .099], 1.575, .019, .018, .18, Math.PI - .18, 18, light)
+    annulus(k.stone, [entryX, 1.49, z], 1.56, .17, .28, 0, Math.PI, 20 + detail * 4, ivory)
+    annulus(k.stone, [entryX, 1.49, z + .148], 1.595, .047, .029, 0, Math.PI, 20 + detail * 4, '#7d8580')
+    annulus(k.glow, [entryX, 1.49, z], 1.553, .012, .052, .35, Math.PI - .35, 18, light)
     for (const side of [-1, 1]) {
-      k.stone.box([entryX + side * 1.64, .75, z], [.17, 1.5, .18], ivory)
+      k.stone.box([entryX + side * 1.64, .75, z], [.17, 1.5, .27], ivory)
+      k.stone.box([entryX + side * 1.639, .20, z], [.20, .40, .34], limestone)
+      if (z < 23.2) {
+        k.stone.box([entryX + side * 1.65, .87, z + .85], [.073, 1.61, 1.34], '#939b94')
+        k.stone.box([entryX + side * 1.606, .86, z + .85], [.037, 1.45, 1.12], '#bbc0b7')
+      }
     }
   }
   const dialZ = passageEnd - .28
@@ -274,20 +293,29 @@ function passage(k: Kit, detail: number) {
   for (const [r, w] of [[1.20, .083], [1.32, .028], [1.40, .04]]) {
     annulus(k.trim, [entryX, 1.53, dialZ - .065], r, w, .04, 0, full, 44, brass)
   }
-  k.stone.chamferBox([entryX + .42, 1.68, baffleZ - .3], [3.34, 3.37, .13], .049, '#dbccb1')
-  annulus(k.trim, [entryX + .42, 1.62, baffleZ + .313], 1.02, .044, .06, 0, full, 42, brass)
-  annulus(k.panel, [entryX + .42, 1.62, baffleZ + .27], 0, 1.02, .088, 0, full, 42, '#5b5149')
-  annulus(k.trim, [entryX + .42, 1.62, baffleZ + .32], .66, .035, .025, 0, full, 36, silver)
-  annulus(k.glow, [entryX + .42, 1.62, baffleZ + .34], .64, .019, .03, .25, 1.22, 18, light)
-  for (const x of [entryX - .88, entryX + 1.72]) {
-    k.trim.box([x, 1.69, baffleZ + .287], [.032, 2.74, .023], brass)
+  const x = entryX + .42
+  k.stone.chamferBox([x, .115, baffleZ], [3.35, .23, .55], .048, limestone)
+  k.stone.chamferBox([x, 1.74, baffleZ], [3.32, 3.16, .48], .102, ivory)
+  k.stone.chamferBox([x, 3.33, baffleZ], [3.32, .13, .55], .048, '#c4c8bd')
+  for (const side of [-1, 1]) {
+    const z = baffleZ + side * .24
+    k.panel.chamferBox([x, 1.64, z], [2.67, 2.70, .069], .031, '#384346')
+    annulus(k.stone, [x, 1.67, z + side * .04], 1.08, .115, .076, 0, full, 48, limestone)
+    annulus(k.trim, [x, 1.67, z + side * .074], 1.02, .048, .026, 0, full, 48, brass)
+    annulus(k.metal, [x, 1.67, z + side * .076], .63, .027, .023, 0, full, 48, silver)
+    annulus(k.glow, [x, 1.67, z + side * .081], .642, .014, .019, .22, 1.16, 18, light)
+    for (const angle of [0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
+      const dx = Math.cos(angle)
+      const dy = Math.sin(angle)
+      connector(k.metal, [x + dx * .69, 1.67 + dy * .69, z + side * .058],
+        [x + dx * .93, 1.67 + dy * .93, z + side * .058], .025, .027, brass)
+    }
   }
-  k.stone.chamferBox([entryX + .42, 3.33, baffleZ], [3.35, .13, .62], .05, ivory)
 }
 
 export function buildStructure(k: Kit, quality: Quality) {
   const detail = quality === 'low' ? 0 : quality === 'standard' ? 1 : 2
-  floor(k, detail)
+  floor(k)
   vault(k, detail)
   panoramicWindow(k, detail)
   observationRail(k)
