@@ -192,3 +192,9 @@ Started from verified commit `b430cca89dc9a7a26f6bcb38667aaf161284774f`. Checkpo
 The concept’s wrapping outer window is adapted into a bowed north panorama with repeatable longitudinal ribs and two scenic side galleries. The enclosed south arrival and dial screen stage the vista through normal walking. Three west apertures identify future experiments and a closed east aperture marks the Event Horizon Walk. The black hole uses an authored world-space ray remap and procedural disk atlas. No concept image supplies pixels to the renderer. The colour and exposure prioritize the atmosphere of the hall.
 
 The preview remains outside the registered worlds and save IDs. M12.2–M12.5 integration, experiment mechanics, walk and Void require their own scope. High remains an Omen playtest target. [Evidence and concept comparison](screenshots/milestone-12.1/README.md)
+
+### M12.1A · Observatory artistic refinement
+
+Baseline `d84c674` was preserved in matched native Chrome plates. The glazing bows to the same perimeter and the hall, chamber doors, benches, instruments and traversal remain on the same coordinates. A stepped architectural section, quieter ivory/champagne materials and baked light gradients give the gallery depth while preserving its scenic status. The arrival screen has one full instrument face on each side.
+
+Thin raised floor trim lost coverage at grazing distances, with some coincident trim pieces near intersections. A single anisotropically filtered atlas now combines the same astronomical plan and contact shading. We revised the stone grain after a first render showed excessive repetition across large surfaces. The lens remains anchored in the same space and renderer, with a higher centre, a wider apparent radius and clearer grazing illumination. Owner review is pending. [Matched plates, video and measurements](screenshots/milestone-12.1a/README.md)

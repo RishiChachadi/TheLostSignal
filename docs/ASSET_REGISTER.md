@@ -211,3 +211,13 @@ The passage shell, merchandise additions, window furnishings, revised original s
 | Stone micrograin, contact occlusion and chamber labels | Original 128² RGBA8 stone grain, 64² RGBA8 radial alpha and 768 × 512 system-type canvas atlas | Three local textures, approximately 2.1 MiB including mipmaps where used |
 | Singularity ambience | Original Web Audio patch with eight sustained oscillators and proximity envelopes, controlled by the shared station audio session | No decoded audio asset. One active audio context with two chapter submix gains |
 | Screenshots and recordings | Actual Chrome/WebGL2 captures, local review evidence only | 0 runtime bytes |
+
+## M12.1A · Observatory finishes
+
+| Asset | Source and derivatives | Runtime cost |
+| --- | --- | --- |
+| Brass floor charts and contact lighting | Original Canvas2D redraw of both M12.1 charts and passage lines, with baked radial contact and aperture illumination | One mipmapped 1024 × 2048 RGBA atlas on Low (~10.7 MiB) or 1536 × 2560 (~20.0 MiB) on Standard and High. Replaces the separate contact map and draw, with one floor batch |
+| Ivory stone grain | Original seeded 128² pore height field, with colour and a finite-difference tangent-space normal derivative. The existing textured concrete and paving are retained for other worlds. Their more pronounced aggregate and paving joints were unsuitable for the polished ivory finish | 0.083 MiB for colour including mipmaps. Standard and High add 0.083 MiB for the normal |
+| Ribs, reveal screen, instrument refinements | Original indexed curves, coaxial optical sleeves and curved profiles built from the existing kit. The supplied Gemini references remain composition studies | Geometry remains in the existing material batches. No new runtime models, images or services |
+| Accretion and stars | Original revision of the procedural filament and star atlases. Scientific inspiration is cited in the renderer notes | Same texture count. Filament memory increases by approximately 0.33 MiB at all presets |
+| Walkthrough audio | Recording of the opt-in M12.1 Web Audio graph during actual gameplay, captured with a browser audio stream tap | Evidence only. The playable ambience uses the existing oscillator graph |

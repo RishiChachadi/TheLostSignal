@@ -235,3 +235,7 @@ Run the Anomaly integration spec on the production preview. The old-save fixture
 Use `npm run dev` for the Singularity observatory and celestial laboratory. The playtest and resource scripts create loopback-only Vite servers on their documented ports. Run `node scripts/singularity/review.mjs benchmark` with native Chrome and confirm the unmasked WebGL renderer in the output. The sustained Low sample targets 300 seconds, and the 1920 × 1080 High sample on Intel is a compatibility observation. Revisit the 1080p High target on the owner’s RTX 5060 laptop when available. An Intel result provides no measured RTX estimate.
 
 Run `ARTIFACT_PREVIEW=1 PLAYWRIGHT_CHROME=1 PLAYWRIGHT_NATIVE_GL=1 npm run test:e2e -- tests/singularity.spec.ts` for the isolated preview. Run production Playwright without `ARTIFACT_PREVIEW` to exercise the existing journey and prove URL exclusion. Review the [M12.1 evidence](screenshots/milestone-12.1/README.md) for device, captures and results.
+
+## M12.1A matched observatory review
+
+The refinement uses `node scripts/singularity/review.mjs benchmark` with the M12.1 route and viewport sizes. The same driver exports the review stills with `plates` and the walkthrough with `film`. `SINGULARITY_EVIDENCE` selects the output directory for a baseline worktree. Run native Chrome with GPU access and confirm the adapter from the raw report. The contact and floor marking textures are static and no new render target is allocated. [Matched evidence and verification record](screenshots/milestone-12.1a/README.md)

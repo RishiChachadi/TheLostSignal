@@ -127,6 +127,24 @@ test('holds shader time under reduced motion and stops frames while hidden', asy
   expect(await read()).toEqual(frozen)
 })
 
+test('releases and recreates the isolated celestial canvas through repeated preview loads', async ({ page }) => {
+  test.skip(!dev, 'Requires the Vite development-only entry')
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await open(page, '&stage=celestial')
+  for (const quality of ['low', 'standard', 'high']) {
+    await page.getByRole('button', { name: 'Pause' }).click()
+    await page.getByRole('button', { name: 'Unload preview' }).click()
+    await expect(page.locator('canvas')).toHaveCount(0)
+    expect(await page.evaluate(() => window.singularityAudit)).toBeUndefined()
+    await page.getByLabel('Quality').selectOption(quality)
+    await page.getByRole('button', { name: 'Enter preview' }).click()
+    await expect.poll(() => page.evaluate(() => window.singularityAudit?.info.render.calls)).toBe(1)
+    expect(await page.evaluate(() => window.singularityAudit?.info.memory.geometries)).toBe(1)
+  }
+  expect(errors).toEqual([])
+})
+
 test('keeps ambience gesture-owned and closes its context on mute and unload', async ({ page }) => {
   test.skip(!dev, 'Requires the Vite development-only entry')
   await page.addInitScript(() => {

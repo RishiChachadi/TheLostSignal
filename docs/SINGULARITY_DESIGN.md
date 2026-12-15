@@ -17,3 +17,11 @@ The playable hall uses a longitudinal barrel vault and bowed end wall, whereas t
 ## Future integration
 
 A later integration milestone owns the actual Anomaly-to-Singularity transition and save registration. Keep the named arrival point, bench and laboratory scene independent of experiment completion. The experiment interiors and Event Horizon Walk require separate milestones. The Void remains sealed. When it opens, it is a real-time automated cinematic journey without manual walking controls.
+
+## M12.1A artistic refinement
+
+The same arrival, route and bench now use cooler ivory, muted brass and charcoal instrumentation. The two faces of the arrival screen carry an instrument dial set into an ivory frame, with a chamfered plinth and a visible seam around the face panel. The passage arches lead through darker side recesses. From the return route, the screen reads as the back of the same facility instrument.
+
+The bench now points higher through a broader clear section of the glazing. The apparent shadow is approximately one-third wider at the same viewing distance. Its angle changes as the player walks through the hall because the centre and accretion plane remain fixed in scene space. The armillary’s engraved divisions and bearings and the telescope’s objective cell, collars and yoke provide the scale cues near the panorama. The opt-in M12.1 ambience remains part of the experience.
+
+The reference has deeper overhanging balcony loops, heavier multi-storey sculptural transitions and more glazing wrapping along the sides. The refinement preserves the approved axial layout and makes its main sections read through stepped stone profiles, shadowed reveals and a stronger celestial composition. [Matched M12.1A review](screenshots/milestone-12.1a/README.md)

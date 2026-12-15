@@ -21,3 +21,11 @@ The main hall is approximately 32.6 × 22.8 m inside its structural envelope and
 - **Closed chambers.** Three dark doors and the Event Horizon Walk plate use matching wall volumes. Each face is fully backed by the perimeter wall. There is no transition zone or traversable room behind any door.
 
 The kit uses original generated geometry, local shader code and no downloaded meshes. Lighting avoids shadow maps and reflection buffers. The benchmark records live resource counts for the scene and its load/unload cycles.
+
+## M12.1A finish
+
+- Vault ribs use stepped cross-sections for a shadow cove, chamfer and outer shoulder. Stone planes, slightly recessed channels and thin silver inserts follow the same structural axes. The outer tile backer extends radially behind the inner panels to keep it clear of the visible ceiling.
+- The original bowed glazing remains. Four deeper post assemblies carry the visual load, with narrower metal intermediate frames and lateral rails at the sill and upper rows. Both primary viewing axes land between the posts. The existing full-width guard and glazing collision curves still protect the edge.
+- Under the two nontraversable galleries, tapered brackets land on wall shoes. The gallery fascia has an ivory lip, a dark reveal and a recessed emitter. Wall fields and closed chamber liners receive baked vertex occlusion.
+- The same two astronomical floor charts use a single mipmapped colour atlas with continuous world-planar UVs across every floor tile. Routed brass widths and tick hierarchies are legible at ordinary distances. Baked translucent pools provide grounding beneath four separate bench feet and under the original instrument stands. Geometry uses the original floor height and grout spacing.
+- Light gradients use fixed vertex colours, the floor atlas, sky fill and a small passage lamp. The floor stays Lambert across presets. Low stone uses a single colour map. Standard and High stone add a subtle tangent-space normal derivative. The trays keep a satin metal response and clear glazing uses a single transparent pass.

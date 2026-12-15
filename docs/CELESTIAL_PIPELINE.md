@@ -50,3 +50,7 @@ The components under `src/game/rendering/celestial/` are world-agnostic and docu
 ## M12.1 · World 04 development renderer
 
 The Singularity uses the shared seeded cosmic-dust generator and a dedicated world-space lens shader. Remapping the background direction before sampling the star atlas allows the same pass to shade the shadow, deflected stars, nebulae and two lensed images of the foreground accretion disk. One far, opaque draw follows the interior’s opaque batches. The glazing composites after that draw and every atlas is released with the scene. See the [black hole rendering notes](BLACK_HOLE_RENDERING.md) for approximations and future lookup-table options.
+
+## M12.1A · Larger apparent lens and disk structure
+
+The observatory refinement raises and widens the fixed celestial subject. Mipmapped filament colours and density use more radial frequency variation at the same texture binding count. The Low branch keeps its simpler sky and disk evaluation. Background-only points in the lens cone skip emission texture reads, and fully shadowed pixels bypass the sky sample. [Refinement and physical assumptions](BLACK_HOLE_RENDERING.md#m121a-framing-and-emission)

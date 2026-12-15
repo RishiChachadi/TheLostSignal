@@ -1,4 +1,3 @@
-import { Color } from 'three'
 import { StaticGeometry, randomGenerator } from '../../rendering/staticGeometry'
 import type { Quality } from '../../state/settings'
 import type { Triplet } from '../receiver/layout'

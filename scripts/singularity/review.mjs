@@ -1,6 +1,8 @@
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { strict as assert } from 'node:assert'
 import { encodeFilm } from './film.mjs'
 
@@ -54,6 +56,24 @@ async function setup(viewport = { width: 1440, height: 810 }, reducedMotion = 'r
     }
     window.singularityGL = () => Object.fromEntries(Object.entries(objects).map(([kind, set]) => [kind, set.size]))
   })
+  if (mode === 'film') {
+    await page.addInitScript(() => {
+      const connect = AudioNode.prototype.connect
+      const taps = new WeakMap()
+      AudioNode.prototype.connect = function (destination, ...ports) {
+        if (destination === this.context.destination) {
+          let tap = taps.get(this.context)
+          if (!tap) {
+            tap = this.context.createMediaStreamDestination()
+            taps.set(this.context, tap)
+            window.singularitySoundtrack = tap.stream
+          }
+          connect.call(this, tap)
+        }
+        return connect.call(this, destination, ...ports)
+      }
+    })
+  }
   await page.goto(url + stage)
   await page.waitForFunction(() => window.singularityAudit?.info.render.calls > 0)
   return { context, page }
@@ -189,6 +209,14 @@ try {
       await play(page, quality)
       await aim(page, ...hero)
       await capture(page, `1${index + 1}-quality-${quality}`)
+      if (index < 2 && !output.endsWith('/before')) {
+        await aim(page, [0, 8.8], [.75, .02, -11.0])
+        await capture(page, `18-inlay-grazing-${quality}`)
+      }
+    }
+    if (!output.endsWith('/before')) {
+      await aim(page, [.42, -.92], [0, .02, -4.3])
+      await capture(page, '20-inlay-close')
     }
     await aim(page, [2.15, -7.08], [0.45, 3.4, -18.1])
     await capture(page, '14-cinematic')
@@ -196,6 +224,10 @@ try {
     await play(lab.page, 'high')
     await aim(lab.page, [5, -66], [9, 12, -147])
     await capture(lab.page, '19-celestial-close')
+    if (!output.endsWith('/before')) {
+      await aim(lab.page, [5, -66], [9, 29, -147])
+      await capture(lab.page, '19b-celestial-close-natural')
+    }
   } else if (mode === 'benchmark') {
     const results = []
     for (const quality of ['low', 'standard', 'high']) {
@@ -250,6 +282,7 @@ try {
     }
   } else if (mode === 'film') {
     const { context, page } = await setup({ width: 1280, height: 720 }, 'no-preference')
+    await page.getByRole('button', { name: 'Enable ambience' }).click()
     await play(page, 'high')
     await page.addStyleTag({ content: '.singularity-toolbar, .reticle, .prompt { visibility: hidden }' })
     const cdp = await context.newCDPSession(page)
@@ -257,6 +290,16 @@ try {
     cdp.on('Page.screencastFrame', ({ data, sessionId }) => {
       frames.push(Buffer.from(data, 'base64'))
       void cdp.send('Page.screencastFrameAck', { sessionId })
+    })
+    await page.evaluate(() => {
+      const recorder = new MediaRecorder(window.singularitySoundtrack, { mimeType: 'audio/webm;codecs=opus' })
+      const packets = []
+      recorder.ondataavailable = event => packets.push(event.data)
+      recorder.start()
+      window.finishSingularityAudio = () => new Promise(resolve => {
+        recorder.onstop = async () => resolve(Array.from(new Uint8Array(await new Blob(packets).arrayBuffer())))
+        recorder.stop()
+      })
     })
     const start = Date.now()
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 86, maxWidth: 1280, maxHeight: 720 })
@@ -276,8 +319,17 @@ try {
     await page.waitForFunction(() => singularityAudit.seat.current !== null)
     await page.waitForTimeout(3500)
     await cdp.send('Page.stopScreencast')
-    assert.ok(frames.length > 100)
-    await encodeFilm(frames, `${output}/arrival-to-observation.webm`, Date.now() - start)
+    const duration = Date.now() - start
+    const audio = await page.evaluate(() => window.finishSingularityAudio())
+    assert.ok(frames.length > 100 && audio.length > 3000)
+    const temporary = await mkdtemp(join(tmpdir(), 'singularity-audio-'))
+    try {
+      const audioPath = join(temporary, 'ambience.webm')
+      await writeFile(audioPath, Uint8Array.from(audio))
+      await encodeFilm(frames, `${output}/arrival-to-observation.webm`, duration, audioPath)
+    } finally {
+      await rm(temporary, { recursive: true })
+    }
   } else {
     throw new Error(`Unknown review mode: ${mode}`)
   }
