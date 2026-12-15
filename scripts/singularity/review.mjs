@@ -4,7 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { strict as assert } from 'node:assert'
 import { encodeFilm } from './film.mjs'
 
-const output = 'docs/screenshots/milestone-12.1'
+const output = process.env.SINGULARITY_EVIDENCE ?? 'docs/screenshots/milestone-12.1a/after'
 const mode = process.argv[2] ?? 'plates'
 const selectedPlate = process.argv[3]
 const native = process.env.SINGULARITY_SOFTWARE !== '1'
@@ -24,7 +24,7 @@ const url = `http://127.0.0.1:${port}/?preview=singularity&audit=1`
 const errors = []
 await mkdir(output, { recursive: true })
 
-async function setup(viewport = { width: 1440, height: 810 }, reducedMotion = 'reduce') {
+async function setup(viewport = { width: 1440, height: 810 }, reducedMotion = 'reduce', stage = '') {
   const context = await browser.newContext({ viewport, reducedMotion })
   const page = await context.newPage()
   page.on('pageerror', error => errors.push(error.message))
@@ -54,8 +54,8 @@ async function setup(viewport = { width: 1440, height: 810 }, reducedMotion = 'r
     }
     window.singularityGL = () => Object.fromEntries(Object.entries(objects).map(([kind, set]) => [kind, set.size]))
   })
-  await page.goto(url)
-  await page.waitForFunction(() => window.singularityAudit?.info.render.calls >= 8)
+  await page.goto(url + stage)
+  await page.waitForFunction(() => window.singularityAudit?.info.render.calls > 0)
   return { context, page }
 }
 
@@ -65,7 +65,7 @@ async function play(page, quality) {
   const canResume = page.getByRole('button', { name: /Enter preview|Resume/ })
   const began = Date.now()
   await canResume.click()
-  await page.waitForFunction(() => window.singularityAudit?.info.render.calls >= 8)
+  await page.waitForFunction(() => window.singularityAudit?.info.render.calls > 0)
   await page.waitForFunction(previous => window.singularityAudit?.info.render.frame > previous + 2, previous)
   return Date.now() - began
 }
@@ -162,10 +162,24 @@ try {
     await page.getByRole('status').filter({ hasText: 'Sit at the observation bench' }).waitFor()
     await page.keyboard.press('e')
     await page.getByRole('status').filter({ hasText: 'Stand' }).waitFor()
+    const seatedTarget = await page.evaluate(() => singularityAudit.seat.current.target)
+    await aim(page, null, [9, 12, -147])
     await capture(page, '08-seated')
+    if (selectedPlate !== '08-seated') {
+      await aim(page, null, seatedTarget)
+      await capture(page, '08b-seated-natural')
+    }
     await page.keyboard.press('e')
     await aim(page, [-9.01, -5.38], [-10.8, .76, -6.51])
     await capture(page, '09-materials')
+    await aim(page, [-5.63, 11.9], [-5.28, 1.74, 9.45])
+    await capture(page, '15-arrival-return')
+    await aim(page, [-5.25, 1.25], [0, 10.3, -6.1])
+    await capture(page, '16-arches')
+    await aim(page, [-7.6, 4.8], [-10.82, 4.06, -2.1])
+    await capture(page, '17-gallery')
+    await aim(page, [0, 8.8], [.75, .02, -11.0])
+    await capture(page, '18-inlay-grazing')
     await aim(page, [-4.08, 7.11], [-10.7, 2.88, -3.2])
     await capture(page, '10-chambers')
     await aim(page, [5.72, -.02], [10.7, 2.2, -3.94])
@@ -178,6 +192,10 @@ try {
     }
     await aim(page, [2.15, -7.08], [0.45, 3.4, -18.1])
     await capture(page, '14-cinematic')
+    const lab = await setup({ width: 960, height: 540 }, 'reduce', '&stage=celestial')
+    await play(lab.page, 'high')
+    await aim(lab.page, [5, -66], [9, 12, -147])
+    await capture(lab.page, '19-celestial-close')
   } else if (mode === 'benchmark') {
     const results = []
     for (const quality of ['low', 'standard', 'high']) {
@@ -222,7 +240,7 @@ try {
         const unloaded = await page.evaluate(() => singularityGL())
         await page.getByLabel('Quality').selectOption(quality)
         await page.getByRole('button', { name: 'Enter preview' }).click()
-        await page.waitForFunction(() => window.singularityAudit?.info.render.calls >= 8)
+        await page.waitForFunction(() => window.singularityAudit?.info.render.calls > 0)
         cycles.push({ unloaded, reloaded: await snapshot(page, 'reload') })
       }
       results.push({ quality, firstObservedFrameMs, ...measured, samples, cycles })
