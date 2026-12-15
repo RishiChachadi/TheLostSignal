@@ -1,0 +1,36 @@
+.singularity-preview {
+  background: #08090e;
+  touch-action: none;
+}
+.singularity-menu,
+.singularity-toolbar {
+  position: absolute;
+  z-index: 5;
+}
+.singularity-toolbar {
+  inset: 1rem 1rem auto auto;
+  display: flex;
+  gap: .45rem;
+}
+.singularity-menu {
+  inset: auto auto clamp(1rem, 6vh, 4rem) clamp(1rem, 6vw, 5rem);
+  display: grid;
+  justify-items: start;
+  gap: .7rem;
+  max-width: min(90vw, 34rem);
+  padding: 1.25rem 1.5rem;
+  background: #121517ed;
+  color: #efe4cf;
+  border: 1px solid #a68a603d;
+}
+.singularity-menu h1 { margin: 0; font-size: clamp(1.4rem, 4vw, 2.6rem); }
+.singularity-menu p,
+.singularity-menu small { margin: 0; font-size: .8rem; }
+.singularity-preview :is(button, select):not(.primary) {
+  color: #f3e5cf;
+  background: #1b1c1dea;
+  border: 1px solid #9d825883;
+  padding: .38rem .64rem;
+}
+.singularity-menu select { margin-left: .7rem; }
+.singularity-menu a { color: #e9cfab; }
