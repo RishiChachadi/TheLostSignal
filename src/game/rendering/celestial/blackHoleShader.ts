@@ -82,7 +82,7 @@ export const blackHoleFragment = /* glsl */ `
       if (b < 3.40) {
         float tilt = dot(axis, discNormal);
         float inclination = clamp(abs(tilt), 0.055, 0.62);
-        float nearSide = tilt < 0.0 ? 1.0 : -1.0;
+        float nearSide = tilt < 0.0 ? -1.0 : 1.0;
         float across = p.x / max(0.05, b);
         float latitude = nearSide * p.y / max(0.05, b);
         float azimuth = atan(p.y, p.x + 0.00001);

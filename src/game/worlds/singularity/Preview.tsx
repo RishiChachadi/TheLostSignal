@@ -10,6 +10,8 @@ import { defaults, loadSettings, renderScale, type Quality } from '../../state/s
 import { DEFAULT_MOVEMENT_CONFIG } from '../registry'
 import type { SpawnPoint, WorldCollisionData, WorldInspectable } from '../types'
 import { DragLook, JumpButton, MoveStick } from '../../../ui/TouchControls'
+import { Observatory } from './Observatory'
+import { arrival, collision, targets } from './layout'
 import { GraphicsBoundary } from '../../../ui/GraphicsBoundary'
 import { findInspectable } from '../../interactions/inspect'
 import { transition, initialSession } from '../../state/session'
@@ -308,7 +310,10 @@ function PreviewStage({
 }
 
 export function Preview() {
-  return <PreviewStage title="Celestial laboratory" />
+  if (parameters.get('stage') === 'celestial') return <PreviewStage title="Celestial laboratory" />
+  return <PreviewStage title="The Singularity" spawn={arrival} collision={collision} targets={targets}>
+    {quality => <Observatory quality={quality} />}
+  </PreviewStage>
 }
 
 export function aimAtHole(player: { x: number; z: number; yaw: number; pitch: number }, height: number) {
