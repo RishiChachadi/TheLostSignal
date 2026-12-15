@@ -27,7 +27,7 @@ export const blackHoleFragment = /* glsl */ `
       asin(clamp(latitude, -1.0, 1.0)) * 0.31830989 + 0.5);
     vec4 cloud = texture2D(dust, uv * vec2(2.0, 1.0) + vec2(0.33, 0.14));
     float cloudBand = exp(-pow((latitude + 0.08) * 3.0, 2.0));
-    vec3 nebula = mix(vec3(0.014, 0.021, 0.039), vec3(0.049, 0.022, 0.042), cloud.a);
+    vec3 nebula = mix(vec3(0.012, 0.025, 0.057), vec3(0.064, 0.030, 0.047), cloud.a);
     nebula *= cloudBand * cloud.r * (0.38 + 0.62 * cloud.g) * (1.0 - 0.65 * cloud.b);
     #if DETAIL >= 1
       vec4 wisp = texture2D(dust, uv * vec2(6.0, 3.1) + vec2(0.19, 0.65));
@@ -37,19 +37,19 @@ export const blackHoleFragment = /* glsl */ `
   }
 
   vec3 emission(float radial, float azimuth, float boost) {
-    float flow = azimuth * 0.15915494 - drift * (1.25 - radial * 0.72);
+    float flow = azimuth * 0.15915494 - drift * (1.30 - radial * 0.83);
     vec3 strands = texture2D(filaments, vec2(flow, radial)).rgb;
-    float textureLevel = 0.65 + 0.55 * strands.r;
+    float textureLevel = 0.47 + 0.83 * strands.r + 0.14 * strands.g;
     #if DETAIL >= 1
-      textureLevel *= 0.68 + 0.58 * strands.g;
+      textureLevel *= 0.74 + 0.48 * strands.g;
     #endif
     #if DETAIL >= 2
-      textureLevel *= 0.61 + 0.65 * strands.b
-        + 0.35 * texture2D(filaments, vec2(flow - 0.17, radial * 0.78 + 0.12)).g;
+      textureLevel *= 0.70 + 0.53 * strands.b
+        + 0.27 * texture2D(filaments, vec2(flow - 0.12, radial * 0.84 + 0.06)).g;
     #endif
-    vec3 amber = vec3(0.85, 0.29, 0.115);
-    vec3 gold = vec3(1.0, 0.68, 0.36);
-    vec3 ivory = vec3(1.0, 0.91, 0.75);
+    vec3 amber = vec3(0.71, 0.245, 0.10);
+    vec3 gold = vec3(1.0, 0.62, 0.34);
+    vec3 ivory = vec3(1.0, 0.94, 0.82);
     vec3 tone = mix(ivory, gold, smoothstep(0.08, 0.58, radial));
     tone = mix(tone, amber, smoothstep(0.41, 1.0, radial));
     return tone * textureLevel * boost;
@@ -73,9 +73,9 @@ export const blackHoleFragment = /* glsl */ `
       float b = length(p);
       float px = max(0.001, clamp(fwidth(b), 0.0, 0.025));
       shadow = 1.0 - smoothstep(1.0 - px, 1.0 + px, b);
-      float deflection = (0.40 / (0.24 + b * b)) * (1.0 - smoothstep(3.0, 6.0, b));
+      float deflection = (0.32 / (0.28 + b * b)) * (1.0 - smoothstep(3.0, 6.0, b));
       #if DETAIL >= 1
-        deflection += 0.23 * exp(-8.0 * abs(b - 1.06));
+        deflection += 0.17 * exp(-7.0 * abs(b - 1.09));
       #endif
       viewDir = normalize(ray - impact * (shadowRadius / distanceToHole) * deflection);
 
@@ -86,18 +86,20 @@ export const blackHoleFragment = /* glsl */ `
         float across = p.x / max(0.05, b);
         float latitude = nearSide * p.y / max(0.05, b);
         float azimuth = atan(p.y, p.x + 0.00001);
-        float boost = 0.84 + 0.39 * across;
+        float boost = 0.82 + 0.33 * across;
         // The far side folds above the shadow. The underside is compressed towards the critical curve.
         float upper = max(0.0, -latitude);
         float lower = max(0.0, latitude);
-        float spread = 0.17 + 0.44 * upper + 0.15 * lower;
+        float spread = 0.16 + 0.47 * upper + 0.21 * lower;
         float start = 1.03 + 0.09 * upper + 0.025 * across;
         float warpRadius = b + 0.13 * abs(p.x) * abs(p.x);
         float arc = (warpRadius - start) / spread;
         float arcMask = smoothstep(-0.012, 0.08, arc) * (1.0 - smoothstep(0.45, 1.10, arc));
         arcMask *= 0.52 + 0.66 * upper + 0.23 * lower;
-        light += emission(clamp(arc, 0.0, 1.0), azimuth, boost) * arcMask
-          * (1.63 - 0.83 * clamp(arc, 0.0, 1.0));
+        if (arcMask > 0.001) {
+          float radial = clamp(arc, 0.0, 1.0);
+          light += emission(radial, azimuth, boost) * arcMask * (1.57 - .84 * radial);
+        }
 
         // Flatten the direct annulus by the world-space inclination and hide its far half.
         float shifted = p.y * nearSide - 0.13 * (1.0 - smoothstep(0.1, 2.75, abs(p.x)));
@@ -107,7 +109,9 @@ export const blackHoleFragment = /* glsl */ `
         float gas = smoothstep(0.47, 0.83, directR) * (1.0 - smoothstep(1.8, 3.23, directR));
         gas *= smoothstep(-0.26, 0.17, directY + b * 0.072);
         gas *= 1.0 - 0.58 * smoothstep(1.07, 2.64, directR);
-        light += emission(dr, atan(directY, p.x + 0.00001), boost) * gas * 1.95;
+        if (gas > .001) {
+          light += emission(dr, atan(directY, p.x + 0.00001), boost) * gas * (1.91 - .36 * dr);
+        }
 
         float rim = 1.0 - smoothstep(0.007, 0.027 + px, abs(b - 1.016));
         light += vec3(0.88, 0.62, 0.36) * rim * (0.15 + 0.17 * upper) * boost;
@@ -117,7 +121,8 @@ export const blackHoleFragment = /* glsl */ `
         #endif
       }
     }
-    vec3 colour = mix(sky(viewDir), vec3(0.00008, 0.00006, 0.00009), shadow) + light;
+    vec3 umbra = vec3(0.00008, 0.00006, 0.00009);
+    vec3 colour = light + (shadow >= .999 ? umbra : mix(sky(viewDir), umbra, shadow));
     gl_FragColor = vec4(colour, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

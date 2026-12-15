@@ -4,7 +4,7 @@ import type { Quality } from '../../state/settings'
 import type { Triplet } from '../receiver/layout'
 import {
   baffleZ, entryWidth, entryX, galleryEdge, galleryElevation, hallHalfWidth, passageEnd, passageHeight,
-  railFront, railHeight, rear, ribs, ribBaseX, ribRadius, ribSpring, southInstrumentBays, vaultRadius, vaultSpring, wallBoxes,
+  railFront, railHeight, rear, ribs, ribBaseX, ribRadius, ribSpring, southInstrumentBays, structuralWindowPosts, vaultRadius, vaultSpring, wallBoxes,
   windowFront, windowPosts, windowTop,
 } from './layout'
 import { annulus, band, connector, panel } from './kit'
@@ -104,8 +104,8 @@ function vault(k: Kit, detail: number) {
   // A continuous tile backer closes the recessed hairlines in the ceiling.
   k.stone.add(panel((u, v) => {
     const a = u * Math.PI
-    const x = vaultRadius * Math.cos(a)
-    return [x, vaultSpring + (vaultRadius + .10) * Math.sin(a), rear + (windowFront(x) - rear) * v]
+    const x = (vaultRadius + .17) * Math.cos(a)
+    return [x, vaultSpring + (vaultRadius + .17) * Math.sin(a), rear + (windowFront(x) - rear) * v]
   }, 48 + 12 * detail, 3), origin, recess)
 
   k.stone.add(panel((u, v) => {
@@ -180,14 +180,20 @@ function panoramicWindow(k: Kit, detail: number) {
       return at(x, .64 + (windowTop(x) - .64) * v)
     }, 6, 4), origin, '#bdcdea')
   }
-  windowPosts.forEach((x, i) => {
-    const wide = i === 0 || i === 4 || i === 8 || i === windowPosts.length - 1
-    const sections = wide ? [.31, .40] : [.055, .099]
+  windowPosts.forEach(x => {
+    const wide = structuralWindowPosts.includes(x)
+    const sections = wide ? [.33, .47] : [.050, .15]
     band(wide ? k.stone : k.metal, (t, u, v) => {
       const px = x + (u - .5) * sections[0]
       return at(px, .52 + (windowTop(px) - .52) * t, (v - .31) * sections[1])
     }, 9, wide ? ivory : silver)
-    if (wide) connector(k.trim, at(x + .08, .64, .24), at(x + .08, windowTop(x + .08), .24), .025, .021, brass)
+    if (wide) {
+      for (const side of [-1, 1]) {
+        const stem = x + side * .097
+        connector(k.metal, at(stem, .64, .326), at(stem, windowTop(stem), .326), .027, .024, '#858c89')
+      }
+      k.stone.chamferBox(at(x, .83, .17), [.49, .38, .53], .045, limestone)
+    }
   })
   const profile = (y: (x: number) => number, height: number, depth: number, colour: string, batch: StaticGeometry) => {
     band(batch, (t, u, v) => {
@@ -198,8 +204,10 @@ function panoramicWindow(k: Kit, detail: number) {
   profile(() => -.03, .68, .38, ivory, k.stone)
   profile(() => .65, .047, .47, brass, k.trim)
   profile(x => windowTop(x) - .11, .145, .31, ivory, k.stone)
-  for (const level of [.24, .47, .69, .85]) {
-    profile(x => .70 + (windowTop(x) - .70) * level, .063, .105, silver, k.metal)
+  for (const level of [.065, .53, .71, .86]) {
+    const rail = (x: number) => .70 + (windowTop(x) - .70) * level
+    profile(rail, .055, .105, '#707b7d', k.metal)
+    profile(x => rail(x) + .034, .012, .119, silver, k.metal)
   }
 }
 

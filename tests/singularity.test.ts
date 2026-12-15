@@ -3,13 +3,15 @@ import { Ray, Vector3 } from 'three'
 import {
   blackHoleCenter, celestialTiers, createAccretionAtlas, createBlackHoleRenderer, createStarAtlas,
 } from '../src/game/rendering/celestial/blackHoleAssets'
-import { canStand3D } from '../src/game/core/collision'
+import { canStand3D, supportFloorY } from '../src/game/core/collision'
 import { createPlayerMotion, stepPlayer } from '../src/game/core/player'
 import { findInspectable } from '../src/game/interactions/inspect'
 import { isWorldId, worldList } from '../src/game/worlds/registry'
 import {
-  armillary, arrival, bench, collision, entrances, hallHalfWidth, railFront, targets, telescope, windowFront,
+  armillary, arrival, bench, collision, entrances, galleryElevation, hallHalfWidth, passageEnd,
+  railFront, structuralWindowPosts, targets, telescope, windowFront, windowPosts,
 } from '../src/game/worlds/singularity/layout'
+import { floorUV } from '../src/game/worlds/singularity/floorFinish'
 import { panel } from '../src/game/worlds/singularity/kit'
 
 describe('Singularity rendering', () => {
@@ -18,7 +20,7 @@ describe('Singularity rendering', () => {
       const resource = createBlackHoleRenderer(quality)
       const { material, geometry } = resource
       expect(material.uniforms.center.value.toArray()).toEqual([...blackHoleCenter])
-      expect(material.uniforms.shadowRadius.value).toBe(18)
+      expect(material.uniforms.shadowRadius.value).toBe(23.8)
       expect(material.uniforms.drift.value).toBe(0)
       expect(material.defines.DETAIL).toBe(celestialTiers[quality].detail)
       expect(material.uniforms.stars.value.image.width).toBe(celestialTiers[quality].atlasWidth)
@@ -42,6 +44,26 @@ describe('Singularity rendering', () => {
       a.dispose()
       b.dispose()
     }
+  })
+
+  it('projects the shadow center between window frames from the hero and seated poses', () => {
+    const [hx, , hz] = blackHoleCenter
+    for (const [x, z] of [[-1.1, -2.15], [bench.x, bench.z]]) {
+      let projectedX = x
+      for (let i = 0; i < 4; i++) {
+        const fraction = (windowFront(projectedX) - z) / (hz - z)
+        projectedX = x + (hx - x) * fraction
+      }
+      expect(Math.min(...windowPosts.map(post => Math.abs(projectedX - post)))).toBeGreaterThan(1)
+      expect(Math.min(...structuralWindowPosts.map(post => Math.abs(projectedX - post)))).toBeGreaterThan(4)
+    }
+  })
+
+  it('uses a single world-aligned and upright floor texture projection from hall to passage', () => {
+    expect(floorUV(-12, -19)).toEqual([0, 1])
+    expect(floorUV(12, 24)).toEqual([1, 0])
+    expect(floorUV(0, 2.1)[0]).toBe(floorUV(0, -7.75)[0])
+    expect(floorUV(0, 2.1)[1]).toBeLessThan(floorUV(0, -7.75)[1])
   })
 
   it('orients upward floor panels and generates increasing metre UVs', () => {
@@ -83,6 +105,22 @@ describe('Observatory access', () => {
       expect(canStand3D(side * (hallHalfWidth - .52), .49, z, collision)).toBe(false)
     }
     expect(canStand3D(0, 0, -4, collision)).toBe(true)
+  })
+
+  it('keeps the side walls and span of the panorama guarded and supports a walk back through the arrival seam', () => {
+    for (const x of [-10.4, -7.5, -2, 0, 2, 7.5, 10.4]) {
+      expect(canStand3D(x, .51, railFront(x), collision)).toBe(false)
+    }
+    for (const side of [-1, 1]) {
+      for (const z of [-12, 0, 12]) expect(canStand3D(side * hallHalfWidth, .51, z, collision)).toBe(false)
+      expect(supportFloorY(side * 9.4, 4.6, galleryElevation, collision.floors)).toBe(0)
+    }
+    expect(canStand3D(arrival.x, 0, passageEnd, collision)).toBe(false)
+    const player = { ...arrival, z: 13.1, yaw: Math.PI }
+    const motion = createPlayerMotion(player)
+    for (let i = 0; i < 180; i++) stepPlayer(player, motion, 0, 1, false, 1 / 60, collision)
+    expect(player.z).toBeGreaterThan(20.5)
+    expect(motion.grounded).toBe(true)
   })
 
   it('inspects the bench from nearby and points the seated eye at the fixed lens', () => {

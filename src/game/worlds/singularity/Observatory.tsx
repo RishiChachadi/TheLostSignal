@@ -17,13 +17,15 @@ function stoneMaps(detailed: boolean) {
   const normal = new Uint8Array(width ** 2 * 4)
   const random = randomGenerator(948)
   const height = new Float32Array(width ** 2)
+  const pores = Float32Array.from({ length: width ** 2 }, () => random() - .5)
   const index = (x: number, y: number) => (y + width) % width * width + (x + width) % width
   for (let y = 0; y < width; y++) {
     for (let x = 0; x < width; x++) {
-      const mottling = Math.sin((2 * x + y) * Math.PI / 32) * Math.cos(y * Math.PI / 32)
-      const mineral = Math.sin((x + y) * Math.PI / 8) * Math.cos(y * Math.PI / 16)
-      const texture = .44 * mottling + .18 * mineral + (random() - .5) * .28
-      const value = Math.round(243 + 16 * texture)
+      const grain = pores[index(x, y)]
+      const neighbourhood = pores[index(x - 1, y)] + pores[index(x + 1, y)]
+        + pores[index(x, y - 1)] + pores[index(x, y + 1)]
+      const texture = .38 * grain + .14 * neighbourhood
+      const value = Math.round(245 + 12 * texture)
       height[index(x, y)] = texture
       colour.set([value, value, value - 1, 255], index(x, y) * 4)
     }
@@ -63,7 +65,8 @@ function bakeOcclusion(geometry: BufferGeometry) {
     const side = Math.max(0, (wall - .61) / .39)
     const below = Math.min(1, Math.max(0, (galleryElevation + .14 - y) / 1.0))
     const alcove = z < rear && z > -15 && y > .08 ? side ** 1.7 * below : 0
-    const rib = Math.min(...ribs.map(rib => Math.abs(z - rib)))
+    let rib = Infinity
+    for (const axis of ribs) rib = Math.min(rib, Math.abs(z - axis))
     const vault = y > 5 ? Math.exp(-rib * rib * 1.7) * .12 : 0
     const aperture = Math.exp(-((z - windowFront(x) - .9) ** 2 / 32 + (x - 3.1) ** 2 / 105))
     const corridor = z > rear && y < 3.3 ? Math.min(1, Math.max(0, (z - rear) / 5)) : 0
@@ -113,7 +116,7 @@ function buildObservatory(quality: Quality) {
   const lit = { ...vertex, side: DoubleSide }
   const meshes = [
     { geometry: bakeOcclusion(kit.stone.finish()), material: low ? new MeshLambertMaterial({ ...lit, map })
-      : new MeshStandardMaterial({ ...lit, map, roughness: .73, normalMap, normalScale: new Vector2(.27, .27) }) },
+      : new MeshStandardMaterial({ ...lit, map, roughness: .73, normalMap, normalScale: new Vector2(.13, .13) }) },
     { geometry: kit.floor.finish(), material: new MeshLambertMaterial({ ...vertex, map: floor }) },
     { geometry: bakeOcclusion(kit.trim.finish()), material: new MeshStandardMaterial({ ...lit, roughness: .36, metalness: .38 }) },
     { geometry: bakeOcclusion(kit.metal.finish()), material: new MeshStandardMaterial({ ...lit, roughness: .46, metalness: .33 }) },
@@ -139,7 +142,7 @@ export const Observatory = memo(function Observatory({ quality }: { quality: Qua
   const scene = useMemo(() => buildObservatory(quality), [quality])
   useEffect(() => () => scene.dispose(), [scene])
   return <>
-    <hemisphereLight args={['#e5eef6', '#878c93', 1.05]} />
+    <hemisphereLight args={['#edf0f1', '#8d8c88', 1.08]} />
     <directionalLight color="#ffe1bf" intensity={1.43} position={[8, 7, -22]} />
     <directionalLight color="#e3edfa" intensity={1.15} position={[-9, 13, 7]} />
     <pointLight color="#ffe5ca" intensity={10} distance={8} position={[-5.7, 2.73, 19.4]} />

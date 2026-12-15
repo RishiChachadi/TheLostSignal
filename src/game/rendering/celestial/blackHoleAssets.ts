@@ -7,9 +7,9 @@ import { createCosmicDustTexture } from './celestialTextures'
 import { blackHoleFragment, blackHoleVertex } from './blackHoleShader'
 import type { Quality } from '../../state/settings'
 
-export const blackHoleCenter = [9, 12, -147] as const
-export const blackHoleShadowRadius = 18
-export const accretionNormal = [-0.287, 0.946, 0.149] as const
+export const blackHoleCenter = [9, 29, -147] as const
+export const blackHoleShadowRadius = 23.8
+export const accretionNormal = [-0.245, 0.922, 0.300] as const
 
 export const celestialTiers = {
   low: { detail: 0, atlasWidth: 1024, stars: 2800 },
@@ -36,18 +36,22 @@ export function createStarAtlas(quality: Quality) {
   for (let i = 0; i < stars; i++) {
     const longitude = random()
     const latitude = random()
-    if (Math.abs(latitude - 0.5 + 0.11 * Math.sin(longitude * Math.PI * 2)) > 0.17 && random() < 0.48) continue
+    const band = Math.abs(latitude - .49 + .12 * Math.sin(longitude * Math.PI * 2))
+    const population = (0.24 + .60 / (1 + 85 * band * band))
+      * (.82 + .18 * Math.cos((longitude - .14) * Math.PI * 8))
+    if (random() > population) continue
     const x = Math.floor(longitude * width)
     const y = Math.floor(latitude * height)
-    const intensity = 0.013 + random() ** 4 * 0.76
+    const intensity = .018 + random() ** 4.6 * .87
     const temperature = random()
-    const tint = [0.77 + 0.23 * temperature, 0.88 + 0.12 * (1 - temperature), 1 - temperature * 0.41]
-    const radius = intensity > 0.47 ? 2 : 0
+    const tint = [.75 + .25 * temperature, .90 + .1 * (1 - temperature), 1 - temperature * .39]
+    const dispersion = (.35 + 1.16 * intensity) * (.65 + .46 * random())
+    const radius = intensity > .12 ? Math.ceil(2 * dispersion) : 0
     for (let dy = -radius; dy <= radius; dy++) {
       if (y + dy < 0 || y + dy >= height) continue
       for (let dx = -radius; dx <= radius; dx++) {
         const offset = ((y + dy) * width + (x + dx + width) % width) * 4
-        const glow = intensity * Math.exp(-(dx * dx + dy * dy) * 1.55)
+        const glow = intensity * Math.exp(-.85 * (dx * dx + dy * dy) / (dispersion * dispersion))
         for (let channel = 0; channel < 3; channel++) {
           data[offset + channel] = Math.max(data[offset + channel], Math.round(255 * glow * tint[channel]))
         }
@@ -59,7 +63,7 @@ export function createStarAtlas(quality: Quality) {
 }
 
 export function createAccretionAtlas() {
-  const width = 256
+  const width = 512
   const height = 256
   const data = new Uint8Array(width * height * 4)
   const random = randomGenerator(50433)
@@ -68,14 +72,18 @@ export function createAccretionAtlas() {
     const r = y / height
     for (let x = 0; x < width; x++) {
       const a = x / width * Math.PI * 2
-      const warp = 0.16 * Math.sin(a * 3 + r * 7 + phase[0])
+      const curl = .25 * Math.sin(a * 3 + r * 8 + phase[0])
+        + .11 * Math.sin(a * 13 - r * 25 + phase[1])
+      const shear = a + .9 * Math.log(.27 + r)
+      const fine = Math.sin(198 * r + 4 * shear + curl)
+      const wake = .56 + .30 * Math.sin(5 * shear + 18 * r + phase[4])
       const offset = (y * width + x) * 4
-      data[offset] = Math.round(255 * (0.50 + 0.28 * Math.sin(95 * r + 3 * a + warp)
-        + 0.14 * Math.sin(149 * r - 7 * a + phase[1])))
-      data[offset + 1] = Math.round(255 * (0.5 + 0.3 * Math.sin(64 * r + 5 * a + phase[2])
-        + 0.18 * Math.sin(27 * r - 11 * a + phase[3])))
-      data[offset + 2] = Math.round(255 * (0.5 + 0.24 * Math.sin(221 * r + 9 * a + phase[4])
-        + 0.22 * Math.sin(182 * r - 15 * a + phase[5])))
+      data[offset] = Math.round(255 * (.50 + .22 * Math.sin(89 * r + 2 * shear + curl)
+        + .16 * Math.sin(134 * r - 5 * shear + phase[2]) + .09 * fine))
+      data[offset + 1] = Math.round(255 * (.48 + .29 * Math.sin(52 * r + shear * 9 + phase[3])
+        + .20 * Math.sin(24 * r - 13 * a + curl)))
+      data[offset + 2] = Math.round(255 * (.46 + .27 * fine * wake
+        + .19 * Math.sin(302 * r - 8 * shear + phase[5])))
       data[offset + 3] = 255
     }
   }

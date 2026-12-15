@@ -8,7 +8,7 @@ export const BlackHole = memo(function BlackHole({ quality, reduced }: { quality
   const drift = useRef(0)
   useEffect(() => () => resource.dispose(), [resource])
   useFrame((_, delta) => {
-    if (!reduced) drift.current += Math.min(delta, 0.08) * 0.009
+    if (!reduced) drift.current += Math.min(delta, 0.08) * 0.0065
     resource.material.uniforms.drift.value = drift.current
   })
   return <mesh geometry={resource.geometry} material={resource.material} renderOrder={90} dispose={null} />

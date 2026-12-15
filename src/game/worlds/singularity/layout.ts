@@ -13,7 +13,8 @@ export const galleryElevation = 4.8
 export const galleryEdge = (z: number) => 8.25 + 0.59 * Math.cos((z + 2) * 0.29)
 export const railFront = (x: number) => windowFront(x) + 1.45
 export const railHeight = 1.1
-export const windowPosts = [-11.4, -9.22, -6.85, -4.48, -2.1, 0.52, 4.12, 5.92, 7.37, 9.57, 11.4]
+export const windowPosts = [-11.4, -9.32, -7.1, -4.95, -2.78, 1.20, 4.70, 7.42, 9.55, 11.4]
+export const structuralWindowPosts = [-11.4, -4.95, 7.42, 11.4]
 export const southInstrumentBays = [0.9, 6.35] as const
 export const ribs = [-13.2, -6.1, 1.1, 8.3, 14.15] as const
 export const ribRadius = 10.82
