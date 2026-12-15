@@ -1,0 +1,78 @@
+{
+  "quality": "high",
+  "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+  "buffer": [
+    1920,
+    1080
+  ],
+  "dpr": 1,
+  "chrome": "157.0.8103.78",
+  "firstObservedFrameMs": 7223,
+  "elapsedMs": 88662,
+  "fps": 20.94,
+  "median": 49.9,
+  "p95": 66.8,
+  "p99": 83.4,
+  "samples": [
+    {
+      "label": "residential",
+      "z": 0.89,
+      "geometries": 26,
+      "textures": 19,
+      "frame": 10,
+      "calls": 93,
+      "triangles": 1020834,
+      "points": 0,
+      "lines": 15000,
+      "framebuffers": 4
+    },
+    {
+      "label": "commercial",
+      "z": -53.070399999999715,
+      "geometries": 56,
+      "textures": 29,
+      "frame": 762,
+      "calls": 39,
+      "triangles": 1128486,
+      "points": 0,
+      "lines": 43292,
+      "framebuffers": 4
+    },
+    {
+      "label": "station",
+      "z": -122.03981999999792,
+      "geometries": 56,
+      "textures": 29,
+      "frame": 1597,
+      "calls": 50,
+      "triangles": 327126,
+      "points": 0,
+      "lines": 14146,
+      "framebuffers": 4
+    },
+    {
+      "label": "separation",
+      "z": -227.04287999999175,
+      "geometries": 69,
+      "textures": 30,
+      "frame": 1772,
+      "calls": 34,
+      "triangles": 522098,
+      "points": 18299,
+      "lines": 14146,
+      "framebuffers": 4
+    },
+    {
+      "label": "first bend",
+      "z": -300.05503999998695,
+      "geometries": 69,
+      "textures": 30,
+      "frame": 2612,
+      "calls": 14,
+      "triangles": 522060,
+      "points": 18299,
+      "lines": 0,
+      "framebuffers": 4
+    }
+  ]
+}

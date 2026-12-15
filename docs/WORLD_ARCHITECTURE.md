@@ -68,3 +68,9 @@ The explicit `?preview=anomaly` branch in main.tsx is guarded by `import.meta.en
 The M11.3 preview keeps a single Canvas. District owns the street, four glimpses and railway batches. The street and station have distance cutoffs and share the mapped surfaces and halo texture. The scene builds CPU geometry on entry or quality change. This makes the first visit heavier even at the residential spawn. Escaping unloads the scene. The gravity lab replaces the district for its own URL.
 
 `stationLayout.ts` owns the route, dimensions, sign positions, collision and shortcut. `gravity.ts` maps chart positions and view orientation to world coordinates. `railKit.ts` sweeps static geometry with that map. The inspection ray works in world space. `anomaly-last-departure` uses the preview's existing versioned discovery store. Save and world registries, Cold Storage's threshold and all production scene controllers are unchanged. [Gravity model](DIRECTIONAL_GRAVITY.md)
+
+## World 03 · Production connection
+
+The lazy Anomaly definition registers one production arrival anchor and a return connection inside the new street passage. Cold Storage exposes its east connection once the restored reel and one of its existing supporting entries are present. The shared walk-zone and inspection system can activate either direction.
+
+The shared controller solves the player's hull in chart metres. The Anomaly supplies a view frame and world-space inspection function. The other worlds use the default camera placement. Each world entry resets height, vertical velocity and ground state using its named spawn. Reloads in The Anomaly restore its sheltered arrival anchor.

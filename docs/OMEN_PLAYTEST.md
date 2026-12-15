@@ -42,4 +42,10 @@ Use distinct labels in each sample. `signalBenchmark.download()` saves the frame
 
 ## Package on the development machine
 
-Run `npm run build` from the verified revision, then run `bash scripts/omen/package.sh /tmp/TheLostSignal-M10A.2-Windows.zip`. The ZIP includes only the production output, localhost launcher, benchmark helper, build ID and these instructions.
+Run `npm run build` from the verified revision, then run `bash scripts/omen/package.sh /tmp/TheLostSignal-M11.5-Windows.zip`. The ZIP includes only the production output, localhost launcher, benchmark helper, build ID and these instructions.
+
+## M11.5 chapter review
+
+Use the normal journey through The Receiver and Memory Tide. In Cold Storage, restore the reel and inspect the tape or desk, or sit at the overlook. Walk into the east departure tunnel. Follow the residential street through the shops and station to the sealed dial. Walk back to Cold Storage through the same passage.
+
+At 1080p High, collect a sustained five-minute benchmark that includes streets, window observation, the station curve and the crossing. Log frame pacing, render counts and time from each tunnel activation to regained walking control. Repeat the two-way tunnel travel ten times. Inspect the family daylight and listener from two angles, check the three turns both ways for comfort, try reduced motion and take a photo in a rotated section. Compare sound when walking, observing, pausing, reading the Archive and reversing the route. Keep recordings, captures and measurements private.

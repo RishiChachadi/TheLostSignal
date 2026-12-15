@@ -178,3 +178,9 @@ The approved image places a foreground shelter and a steep railway behind ordina
 Continued from synchronized station commit 44caecd with the original 1cbc8b5 prototype in its history. Checkpoint 7f34088 preserves the connected walk and first reveal. The station gate replaces the upper shutter. Two convex turns keep the path reversible without requiring jumps. The approved image suggests many routes. We keep the bridges and stairs outside the guards so the central path stays legible. The composition favours the right shelter and a narrow warm opening between suspended streets. The city is finite and the distant windows repeat.
 
 Four nearby rooms share their original archive records. A position-driven score leaves room to stop and return. There is no unlock condition. The etched dial marks a closed destination. The crossing remains exclusive to the development preview. [Evidence](screenshots/milestone-11.4/README.md)
+
+### M11.5 · Production chapter
+
+Baseline 89de25b walked on Low from the residential arrival to the end barrier without shortcuts. The largest functional gap was the isolated preview. The sweep found the main collision lane continuous. The strongest visual issues were the window figures and shallow sea, almost uniform road sheen, and limited negative space in the crossing. The commercial overlap yielded the highest sampled draw count at 101 calls on the baseline walk.
+
+Checkpoint 957cf22 records the verified bidirectional tunnel and production save integration. The art pass retains supported routes, original texture sources and room groups. It uses smaller and less saturated seated silhouettes, a directional ocean shader behind physical returns, a widened view toward the warm horizon, and fewer overlapping bridge and apartment runs. The sealed wall has an optional Archive entry. Its inspection carries no progression dependency.

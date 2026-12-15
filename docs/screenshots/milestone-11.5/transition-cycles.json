@@ -1,0 +1,146 @@
+[
+  {
+    "street": {
+      "geometries": 26,
+      "textures": 17,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "cold": {
+      "geometries": 25,
+      "textures": 8,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "toAnomaly": 5092,
+    "toColdStorage": 3176
+  },
+  {
+    "street": {
+      "geometries": 26,
+      "textures": 17,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "cold": {
+      "geometries": 25,
+      "textures": 8,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "toAnomaly": 4977,
+    "toColdStorage": 3167
+  },
+  {
+    "street": {
+      "geometries": 26,
+      "textures": 17,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "cold": {
+      "geometries": 25,
+      "textures": 8,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "toAnomaly": 4955,
+    "toColdStorage": 3702
+  },
+  {
+    "street": {
+      "geometries": 26,
+      "textures": 17,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "cold": {
+      "geometries": 25,
+      "textures": 8,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "toAnomaly": 5164,
+    "toColdStorage": 3262
+  },
+  {
+    "street": {
+      "geometries": 26,
+      "textures": 17,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "cold": {
+      "geometries": 25,
+      "textures": 8,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "toAnomaly": 5219,
+    "toColdStorage": 3183
+  },
+  {
+    "street": {
+      "geometries": 26,
+      "textures": 17,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "cold": {
+      "geometries": 25,
+      "textures": 8,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "toAnomaly": 5343,
+    "toColdStorage": 3175
+  },
+  {
+    "street": {
+      "geometries": 26,
+      "textures": 17,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "cold": {
+      "geometries": 25,
+      "textures": 8,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "toAnomaly": 5180,
+    "toColdStorage": 3172
+  },
+  {
+    "street": {
+      "geometries": 26,
+      "textures": 17,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "cold": {
+      "geometries": 25,
+      "textures": 8,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "toAnomaly": 5114,
+    "toColdStorage": 3315
+  },
+  {
+    "street": {
+      "geometries": 26,
+      "textures": 17,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "cold": {
+      "geometries": 25,
+      "textures": 8,
+      "framebuffers": 3,
+      "audioContexts": 1
+    },
+    "toAnomaly": 5305,
+    "toColdStorage": 3205
+  }
+]

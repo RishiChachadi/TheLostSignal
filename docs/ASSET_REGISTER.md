@@ -196,3 +196,7 @@ The [crossing reference](../concept-art/anomaly/04-dimensional-crossing.png) gui
 | Sky, drifting rain and dial | Original procedural fragment and point shaders. | One background, one dial and one particle batch. Up to 3,800 / 9,700 / 18,500 particles at 28 attribute bytes each before shelter filtering. |
 | Score | Original notes and synthesis in crossingScore.ts on the existing ambience graph. | 13 sustained oscillators after approach, one low-pass bus, three short-lived oscillators per pluck with at most 3.51 seconds of lifetime. No sample downloads or timers. |
 | Evidence | Local player screenshots and WebM with live synthesized sound. | Documentation only. See [renderer counters](screenshots/milestone-11.4/README.md). |
+
+## M11.5 · Production chapter
+
+The passage shell, merchandise additions, window furnishings, revised original seated figures and all new synth parts are project-authored. The surface treatments reuse existing local material maps. Patina is baked into the batch colour attribute. The marine shader uses a local sight ray behind the window returns and adds no render target. The production build includes the streetscape as a lazy chunk. The existing preview URL and gravity lab are development entries.

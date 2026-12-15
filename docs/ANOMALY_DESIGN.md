@@ -46,3 +46,7 @@ Walk straight through the ticket gates on platform 1. Follow the ribs into open 
 Stay on the gold line from the street, or use X on desktop or touch to start five metres before the upper gate. The rails separate while the player follows a continuous path through two more changes of orientation. Look right for the listener and breakfast table, left for the ocean and lamp. Either location for each scene records the same entry. Sound remains opt-in with M. At the dark dial, turn around or walk backwards. R returns to the residential view. The preview has no production entrance.
 
 [Route, weather and score](DIMENSIONAL_CROSSING_DESIGN.md) · [Owner review](screenshots/milestone-11.4/README.md)
+
+## M11.5 · Production journey
+
+The visitor enters through the residential passage from Cold Storage. The street, shops, station and crossing share their original route. Softer puddles and varied facades lead toward bright rooms with quieter figures. The suspended lattice opens toward a warmer horizon. Inspecting the last dial adds a short Archive entry. [Production route and saves](ANOMALY_INTEGRATION.md)

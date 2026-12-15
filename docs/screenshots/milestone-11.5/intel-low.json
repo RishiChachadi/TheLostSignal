@@ -1,0 +1,126 @@
+{
+  "quality": "low",
+  "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+  "buffer": [
+    1088,
+    612
+  ],
+  "dpr": 1,
+  "chrome": "157.0.8103.78",
+  "firstObservedFrameMs": 6470,
+  "elapsedMs": 305026,
+  "fps": 56.19,
+  "median": 16.7,
+  "p95": 33.3,
+  "p99": 33.4,
+  "samples": [
+    {
+      "label": "residential",
+      "z": 0.89,
+      "geometries": 26,
+      "textures": 16,
+      "frame": 5,
+      "calls": 47,
+      "triangles": 309786,
+      "points": 0,
+      "lines": 1700,
+      "framebuffers": 3
+    },
+    {
+      "label": "commercial",
+      "z": -53.02074000000532,
+      "geometries": 55,
+      "textures": 26,
+      "frame": 1466,
+      "calls": 21,
+      "triangles": 340510,
+      "points": 0,
+      "lines": 4771,
+      "framebuffers": 3
+    },
+    {
+      "label": "station",
+      "z": -125.00251999999867,
+      "geometries": 55,
+      "textures": 26,
+      "frame": 2785,
+      "calls": 46,
+      "triangles": 242192,
+      "points": 0,
+      "lines": 3071,
+      "framebuffers": 3
+    },
+    {
+      "label": "station bend",
+      "z": -172.03158000000016,
+      "geometries": 69,
+      "textures": 27,
+      "frame": 3851,
+      "calls": 35,
+      "triangles": 562228,
+      "points": 3754,
+      "lines": 3071,
+      "framebuffers": 3
+    },
+    {
+      "label": "separation",
+      "z": -227.04393999999198,
+      "geometries": 69,
+      "textures": 27,
+      "frame": 4984,
+      "calls": 24,
+      "triangles": 321574,
+      "points": 3754,
+      "lines": 3071,
+      "framebuffers": 3
+    },
+    {
+      "label": "first bend",
+      "z": -299.0101199999853,
+      "geometries": 69,
+      "textures": 27,
+      "frame": 7169,
+      "calls": 14,
+      "triangles": 321556,
+      "points": 3754,
+      "lines": 0,
+      "framebuffers": 3
+    },
+    {
+      "label": "east overlook",
+      "z": -357.0168999999733,
+      "geometries": 69,
+      "textures": 27,
+      "frame": 8509,
+      "calls": 17,
+      "triangles": 322652,
+      "points": 3754,
+      "lines": 0,
+      "framebuffers": 3
+    },
+    {
+      "label": "second bend",
+      "z": -421.01771999996515,
+      "geometries": 69,
+      "textures": 27,
+      "frame": 10828,
+      "calls": 14,
+      "triangles": 321556,
+      "points": 3754,
+      "lines": 0,
+      "framebuffers": 3
+    },
+    {
+      "label": "final terrace",
+      "z": -497.0214399999465,
+      "geometries": 71,
+      "textures": 27,
+      "frame": 12582,
+      "calls": 12,
+      "triangles": 284532,
+      "points": 3754,
+      "lines": 0,
+      "framebuffers": 3
+    }
+  ]
+}

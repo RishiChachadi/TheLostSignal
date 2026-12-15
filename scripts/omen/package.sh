@@ -2,7 +2,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-archive="$(realpath -m "${1:-/tmp/TheLostSignal-M10A.1R-Windows.zip}")"
+archive="$(realpath -m "${1:-/tmp/TheLostSignal-M11.5-Windows.zip}")"
 staging="$(mktemp -d)"
 trap 'rm -rf "$staging"' EXIT
 

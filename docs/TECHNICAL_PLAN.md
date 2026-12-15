@@ -225,3 +225,7 @@ Run the following from the project root with native Chrome. Each script owns por
 | `node scripts/anomaly/crossing-benchmark.mjs low` | 116 seconds from X to the terminal barrier. Substitute standard or high for a 41 second sample starting at the hero view. |
 
 Before measuring, close competing graphics workloads. Confirm the renderer and buffer dimensions in the [saved samples](screenshots/milestone-11.4/README.md). The first observed frame includes development startup. Hero resource counters precede timed walking. Stage counters are sampled as each marker passes. Frame intervals use requestAnimationFrame. On the Omen, run High at 1920 × 1080, record the power profile and repeat the full walk before adjusting quality. Intel High is a compatibility check only.
+
+### M11.5 · Production Anomaly
+
+Run the Anomaly integration spec on the production preview. The old-save fixture begins at the Cold Storage departure with its restoration and overlook entries recorded. The tests then use ordinary game input to traverse the thresholds and districts. For the art gallery, use `node scripts/anomaly/chapter-review.mjs` with native Chrome. Use `node scripts/anomaly/chapter-benchmark.mjs low` for the connected five-minute chapter sample. Standard and High use the same first urban and station section, then jump to the crossing approach. The benchmark uses the development renderer for detailed counters. Transition travel is measured separately in production. See [the evidence report](screenshots/milestone-11.5/README.md).
