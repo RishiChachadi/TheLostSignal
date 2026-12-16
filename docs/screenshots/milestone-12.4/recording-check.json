@@ -1,0 +1,27 @@
+{
+  "programs": [],
+  "stream_groups": [],
+  "streams": [
+    {
+      "codec_name": "vp9",
+      "codec_type": "video",
+      "width": 960,
+      "height": 600,
+      "r_frame_rate": "20/1",
+      "nb_read_frames": "1840"
+    }
+  ],
+  "format": {
+    "duration": "92.000000",
+    "size": "19619116"
+  },
+  "sha256": "4cf67dbcac2c53551d459d65334a6c58f3fd6eb2362ee50b849a197c5abec159",
+  "capture": {
+    "duration": 91997.97921199999,
+    "sourceFrames": 2713,
+    "encodedFrames": 1840,
+    "rate": 20
+  },
+  "strictDecodeExit": 0,
+  "strictDecodeErrors": ""
+}

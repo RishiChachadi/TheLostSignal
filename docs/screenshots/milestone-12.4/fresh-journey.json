@@ -1,0 +1,26 @@
+{
+  "elapsedToReadinessMs": 497665,
+  "anomalyArrivalToReadinessMs": 310999,
+  "savedWorlds": [
+    "receiver",
+    "memory-tide",
+    "cold-storage",
+    "anomaly",
+    "singularity"
+  ],
+  "savedDiscoveries": {
+    "memory-tide": [
+      "boat-released",
+      "memory-courtyard-fragment"
+    ],
+    "cold-storage": [
+      "cold-restoration-bench",
+      "cold-mountain-overlook"
+    ],
+    "anomaly": [
+      "anomaly-records",
+      "anomaly-threshold"
+    ]
+  },
+  "consoleErrors": []
+}

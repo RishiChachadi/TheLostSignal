@@ -315,3 +315,10 @@ PLAYWRIGHT_CHROME=1 PLAYWRIGHT_NATIVE_GL=1 timeout -k 10 360s npm run test:e2e -
 Set `ANOMALY_EVIDENCE_DIR` for fresh-route screenshots and `SINGULARITY_PRODUCTION_EVIDENCE` for laboratory shots. The browser driver reads the existing player-enabled diagnostics and uses normal inputs for every movement and interaction. It writes no debug pose or progress shortcuts on the fresh route. Targeted tests seed the arrival or terminal save to isolate the chapter.
 
 Set `SINGULARITY_PRODUCTION_BENCH=low` and select the case named **runs the production laboratory, seat and hall route** for the sustained native sample. Use `standard` or `high` for individual round trips. Record renderer and power state, close other graphics workloads, and leave screenshot and video capture off. Each completed preset writes its own JSON report by atomic replacement. [Evidence and test results](screenshots/milestone-12.4/README.md)
+
+The opt-in production recording starts from a terminal-platform save and walks through both the dial interaction and the final readiness action. Keep the supplied destination separate from the tracked evidence folder. The driver saves timestamped JPEGs before transcoding so a media failure can be retried independently.
+
+```sh
+PLAYWRIGHT_CHROME=1 PLAYWRIGHT_NATIVE_GL=1 SINGULARITY_PRODUCTION_FILM=playtest.local/m124/production-film-raw timeout -k 10 215s npm run test:e2e -- tests/singularity-production.spec.ts --trace off -g 'records the production dial'
+timeout -k 5 140s node scripts/singularity/encode-production.mjs playtest.local/m124/production-film-raw docs/screenshots/milestone-12.4/production-walkthrough.webm
+```

@@ -1,0 +1,19 @@
+{
+  "quality": "standard",
+  "renderer": "ANGLE (Intel, Mesa Intel(R) HD Graphics 4400 (HSW GT2), OpenGL ES 3.2)",
+  "browser": "157.0.8103.78",
+  "metrics": {
+    "ms": 224980,
+    "frames": 10551,
+    "fps": 46.9,
+    "median": 16.7,
+    "p95": 33.4,
+    "p99": 49.9
+  },
+  "views": {
+    "observatory": "X 46.31 · Z -3.86 · Y 1.70\nYaw 1.55 · Pitch 0.13\n17 draw calls · 165,316 triangles · 1280 × 720 · DPR 1.00",
+    "disk": "X 81.01 · Z -30.04 · Y 1.70\nYaw 0.56 · Pitch 0.20\n28 draw calls · 218,862 triangles · 1280 × 720 · DPR 1.00",
+    "hall": "X 39.24 · Z -47.85 · Y 1.70\nYaw 1.57 · Pitch 0.20\n20 draw calls · 99,994 triangles · 1280 × 720 · DPR 1.00"
+  },
+  "errors": []
+}

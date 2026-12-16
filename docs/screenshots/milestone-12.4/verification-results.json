@@ -1,0 +1,80 @@
+{
+  "typecheck": "passed",
+  "vitest": {
+    "passed": 155,
+    "files": 24
+  },
+  "build": {
+    "passed": true,
+    "files": 50,
+    "identicalToFrozenTestBuild": true
+  },
+  "production": {
+    "freshSave": [
+      "1 tests/anomaly-world.spec.ts:140:1 › walks all four Anomaly districts in production and restores a safe anchor from rotated gravity (8.7m)"
+    ],
+    "chapterAndTouch": [
+      "1 tests/singularity-production.spec.ts:120:1 › runs the production laboratory, seat and hall route (3.4m)",
+      "2 tests/singularity-production.spec.ts:225:3 › production touch › uses touch look and Inspect to return through the sheltered dial (22.3s)"
+    ],
+    "core": [
+      "1 tests/anomaly-world.spec.ts:464:1 › opens the production Archive with one copy of each imported record and preserves the saved world (7.9s)",
+      "2 tests/receiver.spec.ts:11:1 › looks while walking with pointer lock and handles resize, pause, reset and settings (21.4s)",
+      "3 tests/receiver.spec.ts:164:1 › turns while strafing along a corridor wall without releasing pointer lock (10.7s)",
+      "4 tests/receiver.spec.ts:497:1 › can read the archive and retry after losing WebGL (14.6s)",
+      "5 tests/receiver.spec.ts:615:1 › migrates M04.1 saves, persists transformed reloads, and supports progress reset with confirmation (19.6s)"
+    ],
+    "transitionAndDiagnosticExclusion": [
+      "1 tests/singularity-production.spec.ts:84:1 › revisits both dials and keeps one canvas and audio context through production transitions (52.3s)",
+      "2 tests/singularity.spec.ts:33:1 › ignores Singularity diagnostic URLs in the production build (4.4s)"
+    ],
+    "recording": [
+      "1 tests/singularity-production.spec.ts:277:1 › records the production dial crossing and walk to transit readiness (1.6m)"
+    ]
+  },
+  "development": {
+    "firstGroup": [
+      "2 tests/singularity.spec.ts:49:1 › reuses locomotion, short-range inspection, seat look, photo, resize and preview teardown (12.3s)",
+      "3 tests/singularity.spec.ts:110:1 › holds shader time under reduced motion and stops frames while hidden (2.3s)",
+      "4 tests/singularity.spec.ts:133:1 › releases and recreates the isolated celestial canvas through repeated preview loads (3.1s)",
+      "5 tests/singularity.spec.ts:151:1 › keeps ambience gesture-owned and closes its context on mute and unload (2.7s)",
+      "6 tests/singularity.spec.ts:183:3 › touch preview › responds to the touch stick, drag look and jump (2.8s)",
+      "7 tests/singularity.spec.ts:207:3 › touch preview › offers photography through the touch toolbar (2.1s)",
+      "8 tests/singularity.spec.ts:229:1 › operates all labs, restores capture, persists only optional preview discoveries (12.1s)"
+    ],
+    "remainingGroup": [
+      "1 tests/singularity.spec.ts:310:3 › touch instruments › opens and dismisses each desk with taps (4.8s)",
+      "2 tests/singularity.spec.ts:325:1 › freezes a live exposure on hide and closes the lab audio graph (3.2s)",
+      "3 tests/singularity.spec.ts:378:1 › rests on the walk, photographs the lens and returns to the standing pose (2.6s)",
+      "4 tests/singularity.spec.ts:406:1 › aligns, cancels, repeats and leaves the preview boundary with keyboard and mouse (9.1s)",
+      "5 tests/singularity.spec.ts:453:3 › touch transit › skips mechanical motion and permits repeat activation by touch (2.9s)"
+    ],
+    "expectedSkip": "Production diagnostic URL exclusion runs only against the production build"
+  },
+  "nativeBenchmarks": {
+    "low": {
+      "ms": 300035.7999999998,
+      "frames": 17960,
+      "fps": 59.86,
+      "median": 16.7,
+      "p95": 16.8,
+      "p99": 16.8
+    },
+    "standard": {
+      "ms": 199401.89999999944,
+      "frames": 11131,
+      "fps": 55.82,
+      "median": 16.7,
+      "p95": 33.3,
+      "p99": 33.4
+    },
+    "high": {
+      "ms": 218169.10000000056,
+      "frames": 5755,
+      "fps": 26.38,
+      "median": 33.4,
+      "p95": 50.1,
+      "p99": 66.7
+    }
+  }
+}

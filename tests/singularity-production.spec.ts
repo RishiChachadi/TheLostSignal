@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { PROGRESS_KEY } from '../src/game/state/progress'
-import { aim, aimAt, enterWithDrag, installDragMode } from './receiver-controls'
+import { aim, aimAt, enterWithDrag, installDragMode, readPose } from './receiver-controls'
 import { followWalk, goTo, inspectTransit, reachObservatory } from './production-singularity-controls'
+import { recordProductionSegment } from './production-singularity-film'
 import { seatPoint, walk } from '../src/game/worlds/singularity/horizon'
 import { openRooms } from '../src/game/worlds/singularity/labs'
 import type { Quality } from '../src/game/state/settings'
@@ -207,6 +208,10 @@ test('runs the production laboratory, seat and hall route', async ({ page }) => 
         await page.getByRole('button', { name: 'Exit photography' }).click()
       }
       await page.getByRole('button', { name: 'Stand up' }).click()
+      // Seated look does not publish a walking pose. Wait for its first
+      // diagnostics update before computing the next relative mouse drag.
+      const seatedYaw = Math.atan2(seatPoint[0] - 9, seatPoint[2] + 147)
+      await expect.poll(async () => Math.abs((await readPose(page)).yaw - seatedYaw)).toBeLessThan(.02)
       await aimAt(page, 9, 29, -147)
       views.disk = await diagnostics(page).innerText()
     }
@@ -266,5 +271,40 @@ test.describe('production touch', () => {
     } finally {
       await cdp.detach()
     }
+  })
+})
+
+test('records the production dial crossing and walk to transit readiness', async ({ page }) => {
+  const destination = process.env.SINGULARITY_PRODUCTION_FILM
+  test.skip(!production || !destination, 'Opt-in production recording')
+  test.setTimeout(170_000)
+  await seed(page, 'low', 'anomaly')
+  await page.goto('/')
+  await enterWithDrag(page)
+  await goTo(page, .35, -500.88, .22)
+  await aim(page, 0, .35)
+  await expect(page.locator('.prompt')).toContainText('Cross into The Singularity')
+  await page.addStyleTag({ content: '.debug { opacity: 0 !important }' })
+  await recordProductionSegment(page, destination!, async () => {
+    await page.waitForTimeout(800)
+    await page.keyboard.press('KeyE')
+    await expect(page.locator('canvas')).toHaveAttribute('aria-label', 'First-person view of The Singularity', { timeout: 25_000 })
+    await expect(diagnostics(page)).toHaveAttribute('data-world', 'singularity')
+    await reachObservatory(page)
+    await goTo(page, -2.55, -3.9)
+    await aimAt(page, 7, 6, -16)
+    await page.waitForTimeout(750)
+    await goTo(page, 8.4, -3.9, .35)
+    await goTo(page, 16.4, -3.9, .4)
+    await followWalk(page, false, async station => {
+      if (station === 30) await aimAt(page, 1.2, 7.4, -5)
+      if (station === 96) await aimAt(page, 9, 29, -147)
+    })
+    await inspectTransit(page)
+    await page.getByRole('button', { name: 'Begin the last experiment' }).click()
+    await expect(page.getByRole('dialog')).toContainText('Step away to keep exploring')
+    await page.waitForTimeout(2600)
+    await page.getByRole('button', { name: 'Step away' }).click()
+    await page.waitForTimeout(1500)
   })
 })
