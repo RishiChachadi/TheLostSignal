@@ -11,7 +11,7 @@ import { buildFurnishings, buildSigns } from './furnishings'
 import { buildStructure, createKit } from './structure'
 import { createFloorFinish } from './floorFinish'
 
-function stoneMaps(detailed: boolean) {
+export function stoneMaps(detailed: boolean) {
   const width = 128
   const colour = new Uint8Array(width ** 2 * 4)
   const normal = new Uint8Array(width ** 2 * 4)

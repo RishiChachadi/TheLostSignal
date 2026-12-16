@@ -1,4 +1,4 @@
-import { doorCeiling, eastDoor, foundations, guards as rails, plinth, promenade, shell, vestibule } from './horizon'
+import { seatBoxes, equipment, seatPoint, doorCeiling, eastDoor, foundations, guards as rails, plinth, promenade, shell, vestibule } from './horizon'
 import { labLayout, openRooms } from './labs'
 import type { Box, Triplet } from '../receiver/layout'
 import type { SpawnPoint, WorldCollisionData, WorldInspectable } from '../types'
@@ -111,16 +111,21 @@ const instrumentBounds: readonly Box[] = [
   [[armillary.x, 1.43, armillary.z], [1.72, 2.86, 1.72]],
   [[telescope.x, 1.34, telescope.z - 0.17], [1.4, 2.68, 1.62]],
 ]
-const blockers = [...wallBoxes, ...windowBounds, ...guards, ...bases, ...shell, ...vestibule, ...foundations, ...labs.flatMap(l => l.blockers)]
+const blockers = [...wallBoxes, ...windowBounds, ...guards, ...bases, ...shell, ...vestibule, ...foundations, ...equipment, ...labs.flatMap(l => l.blockers)]
 export const collision: WorldCollisionData = {
   floors: [hallFloor, passageFloor, ...labs.flatMap(l => l.floors), ...promenade],
-  obstacles: [...blockers, ...labs.map(l => l.consoleBox), ...instrumentBounds, ...benchBounds, ...rails, ...plinth].map(obstacle),
+  obstacles: [...blockers, ...labs.map(l => l.consoleBox), ...instrumentBounds, ...benchBounds, ...seatBoxes, ...rails, ...plinth].map(obstacle),
   ceilings: [doorCeiling, { ...passageFloor, minZ: rear - 0.24, bottomY: passageHeight }, ...labs.map(l => l.ceiling)],
   occluders: blockers.map(boxBounds),
 }
 
 export const targets: readonly WorldInspectable[] = [
   ...labs.map(l => l.target),
+  {
+    id: 'horizon-bench', name: 'Sit at the meridian bench', message: '',
+    bounds: boxBounds([[seatPoint[0], .46, seatPoint[2]], [1.05, .81, 2.36]]),
+    seat: { position: seatPoint, target: blackHoleCenter, label: 'On the Event Horizon Walk' },
+  },
   {
     id: 'armillary-sphere',
     name: 'Inspect armillary sphere',

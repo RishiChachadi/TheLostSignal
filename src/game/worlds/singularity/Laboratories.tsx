@@ -14,6 +14,8 @@ function aperture(x: number, z: number) {
   return new Box3(new Vector3(x - .35, 0, z - 1.63), new Vector3(x + .35, 3.3, z + 1.63))
 }
 
+const east = aperture(16, -3.9)
+
 function build(r: Room, quality: Quality, instruments: Instruments) {
   const shop = chamber(r, quality)
   if (r.id === 'relativity') orrery(shop, instruments.relativity)
@@ -37,11 +39,11 @@ export const Laboratories = memo(function Laboratories({ quality, instruments, r
     const { frustum, matrix } = view
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     const { x, z } = camera.position
-    hall.current!.visible = x > -14.6
+    hall.current!.visible = x > -14.6 && (x < 16 || (z > -33 && (z < -12 || frustum.intersectsBox(east))))
     for (const { root, r, door, inner, updates } of labs) {
       const here = inside(r, x, z)
       if (here && frustum.intersectsBox(inner)) hall.current!.visible = true
-      root.visible = here || (x >= -10.65 && frustum.intersectsBox(door) && frustum.intersectsBox(inner)
+      root.visible = here || (x < 16 && x >= -10.65 && frustum.intersectsBox(door) && frustum.intersectsBox(inner)
         && Math.abs(z - r.door) < 2 + (x + 10.65) * 1.12)
       if (running && here && !skip.current) {
         instruments[r.id].advance(dt)
@@ -52,7 +54,7 @@ export const Laboratories = memo(function Laboratories({ quality, instruments, r
   })
   return <>
     <Lighting />
-    <Horizon />
+    <Horizon quality={quality} />
     <group ref={hall}><Observatory quality={quality} /></group>
     {labs.map(({ root, r }) => <primitive key={r.id} object={root} />)}
   </>

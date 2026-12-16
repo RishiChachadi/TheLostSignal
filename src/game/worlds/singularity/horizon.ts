@@ -2,17 +2,18 @@ import type { Box, Triplet } from '../receiver/layout'
 import type { FloorBounds } from '../../core/collision'
 
 export const eastDoor = -3.9
-const radius = 28
-const bendEnd = 10 + Math.PI * radius
-export const length = bendEnd + 9
+const lead = 45
+const radius = 22
+const bendEnd = lead + Math.PI * radius
+export const length = bendEnd + 6
 export const hallZ = eastDoor - 2 * radius
-export const hallX = 17
+export const hallX = 16 + lead - 6
 export const endX = hallX - 40
 export const dialX = hallX - 18
-export const arches = [4, 13, 24, 38, 49, 58, 71, 82, 90, 97, 103]
-export const hallRibs = [12, 4, -5, -13, -19]
-export const lookouts = [31, 65]
-export const bearing = (s: number) => Math.min(Math.PI, Math.max(0, (s - 10) / radius))
+export const arches = [5, 16, 23, 37, 48, 57, 67, 76, 92, 101, 109, 116]
+export const hallRibs = [5, 13, 22, 30, 36].map(d => hallX - d)
+export const lookouts = [30, 84]
+export const bearing = (s: number) => Math.min(Math.PI, Math.max(0, (s - lead) / radius))
 export function width(s: number) {
   const bay = Math.min(...lookouts.map(p => Math.abs(s - p)))
   return Math.min(3.18, 1.52 + .38 * s) + 1.42 * Math.cos(Math.min(1, bay / 7) * Math.PI / 2) ** 2
@@ -21,7 +22,7 @@ export function width(s: number) {
 // Station in metres, positive lateral offset to the right facing the last hall.
 export function walk(s: number, lateral = 0, y = 0): Triplet {
   const a = bearing(s)
-  return [26 + (radius + lateral) * Math.sin(a) + Math.min(0, s - 10) - Math.max(0, s - bendEnd),
+  return [16 + lead + (radius + lateral) * Math.sin(a) + Math.min(0, s - lead) - Math.max(0, s - bendEnd),
     y, eastDoor - radius + (radius + lateral) * Math.cos(a)]
 }
 
@@ -29,7 +30,7 @@ export const vestibule: Box[] = [-1, 1].map(side => [[13.7, 1.57, eastDoor + sid
 export const shell: Box[] = [
   [[endX - .32, 8.5, hallZ], [.64, 17, 24]],
   ...[-1, 1].flatMap((side): Box[] => [
-    [[-3, 8.5, hallZ + side * 11.8], [40, 17, .6]],
+    [[hallX - 20, 8.5, hallZ + side * 11.8], [40, 17, .6]],
     [[hallX - .3, 8.5, hallZ + side * 7.38], [.6, 17, 9.24]],
   ]),
   [[hallX - .3, 11.4, hallZ], [.6, 11.2, 5.52]],
@@ -65,3 +66,10 @@ for (let i = 0; i < 54; i++) {
   promenade.push({ minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) })
 }
 export const doorCeiling = { minX: 10.64, maxX: 16, minZ: eastDoor - 1.6, maxZ: eastDoor + 1.6, bottomY: 2.57 }
+
+export const benchS = lookouts[1]
+export const seatPoint = walk(benchS, -2.65, 1.23)
+export const seatBoxes: Box[] = [-.9, -.3, .3, .9].map(d =>
+  [walk(benchS + d, -2.65, .38), [.85, .76, .72]])
+export const scopes = [[30, 3.4], [81, 2.94], [103, -2.24]]
+export const equipment: Box[] = scopes.map(([s, l]) => [walk(s, l, .94), [.88, 1.88, .88]])

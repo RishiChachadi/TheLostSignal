@@ -1,28 +1,41 @@
-import { useEffect, useMemo } from 'react'
-import { DoubleSide, MeshLambertMaterial } from 'three'
-import { StaticGeometry } from '../../rendering/staticGeometry'
-import { band } from './kit'
-import { arches, bearing, eastDoor, hallZ, length, shell, vestibule, walk, width } from './horizon'
+import { memo, useEffect, useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { Box3, Frustum, Matrix4, Vector3 } from 'three'
+import type { Quality } from '../../state/settings'
+import { eastDoor, hallX, hallZ } from './horizon'
+import { exterior, sanctuaryShell } from './exterior'
+import { masonry } from './masonry'
+import { promenade } from './promenade'
 
-function blockout() {
-  const stone = new StaticGeometry()
-  for (const [p, size] of [...shell, ...vestibule]) stone.box(p, size, '#c2bdb3')
-  stone.box([13.7, -.2, eastDoor], [4.6, .4, 3.45], '#ddd7c8')
-  stone.box([13.7, 3.29, eastDoor], [4.6, .3, 3.62], '#ddd7c8')
-  stone.box([-3, -.25, hallZ], [40, .5, 24], '#dbd9cf')
-  band(stone, (u,v,w) => walk(length*u, width(length*u)*(v*2-1), -.5*w), 162, '#d2d2c4')
-  for (const side of [-1,1]) band(stone, (u,v,w) =>
-    walk(length*u, side*(width(length*u)-v*.09), 1+w*.07),162,'#b19a69')
-  for (const s of arches) band(stone,(u,v,w) => {
-    const a = u * 2 * Math.PI
-    const [x,,z] = walk(s, (6+v*.46)*Math.cos(a))
-    return [x+w*.5*Math.cos(bearing(s)),5+(6+v*.46)*Math.sin(a),z-w*.5*Math.sin(bearing(s))]
-  }, 48, '#efebe1')
-  return { geometry: stone.finish(), material: new MeshLambertMaterial({vertexColors:true,side:DoubleSide}) }
-}
+const ramp = new Box3(new Vector3(hallX-.9,0,hallZ-3),new Vector3(hallX+.3,6,hallZ+3))
 
-export function Horizon() {
-  const {geometry,material} = useMemo(blockout, [])
-  useEffect(() => () => { geometry.dispose(); material.dispose() }, [geometry,material])
-  return <mesh geometry={geometry} material={material} dispose={null}/>
+function build(quality:Quality) {
+  const shop=masonry(quality)
+  const bridge=promenade(shop)
+  const envelope=exterior(shop)
+  const shell=sanctuaryShell(shop)
+  const frustum=new Frustum(), matrix=new Matrix4()
+  const door=new Box3(new Vector3(10.5,0,eastDoor-1.62),new Vector3(16,3.3,eastDoor+1.62))
+  return { bridge,envelope,shell,frustum,matrix,door,dispose:shop.dispose }
 }
+export const Horizon = memo(function Horizon({ quality }: {quality:Quality}) {
+  const scene=useMemo(()=>build(quality),[quality])
+  useEffect(()=>()=>scene.dispose(),[scene])
+  const {bridge,envelope,shell,frustum,matrix,door}=scene
+  useFrame(({camera})=>{
+    camera.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    const {x,z}=camera.position
+    const inside=x<hallX-.7 && Math.abs(z-hallZ)<12
+    const outside=x>11 || z < -24
+    bridge.visible=inside ? frustum.intersectsBox(ramp) : outside || (z<14.4 && x>-14 &&
+      (frustum.intersectsBox(door) || z<8))
+    shell.visible=inside || bridge.visible
+    envelope.visible=outside && !inside
+  })
+  return <>
+    <primitive object={bridge}/>
+    <primitive object={envelope}/>
+    <primitive object={shell}/>
+  </>
+})
