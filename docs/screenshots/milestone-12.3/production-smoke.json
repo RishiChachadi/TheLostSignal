@@ -1,0 +1,25 @@
+{
+  "production-core": {
+    "exit": 0,
+    "passed": [
+      "1 tests/receiver.spec.ts:11:1 › looks while walking with pointer lock and handles resize, pause, reset and settings (13.4s)",
+      "2 tests/receiver.spec.ts:164:1 › turns while strafing along a corridor wall without releasing pointer lock (2.9s)",
+      "3 tests/receiver.spec.ts:459:1 › supports simultaneous thumbstick movement and touch look, then pause and resume (3.3s)",
+      "4 tests/receiver.spec.ts:497:1 › can read the archive and retry after losing WebGL (3.1s)",
+      "5 tests/receiver.spec.ts:574:1 › opens and adjusts the instrument with touch and leaves without movement (10.9s)",
+      "6 tests/receiver.spec.ts:615:1 › migrates M04.1 saves, persists transformed reloads, and supports progress reset with confirmation (8.6s)",
+      "7 tests/receiver.spec.ts:873:1 › ships notices and excludes private content and external requests from production (2.1s)",
+      "8 tests/singularity.spec.ts:33:1 › keeps the Singularity URL and save IDs out of the production journey (3.1s)"
+    ],
+    "summary": "8 passed (59.3s)"
+  },
+  "production-transitions": {
+    "exit": 0,
+    "passed": [
+      "1 tests/anomaly-world.spec.ts:33:1 › connects the restored Cold Storage tunnel and Anomaly in both directions (2.1m)",
+      "2 tests/multi-world.spec.ts:268:1 › handles failed and interrupted lazy world transitions without corrupting state (21.5s)",
+      "3 tests/multi-world.spec.ts:431:1 › crosses Receiver and Memory Tide thresholds continuously via walkZone with atmospheric veil and accessible KeyE preserved (24.7s)"
+    ],
+    "summary": "3 passed (3.0m)"
+  }
+}

@@ -234,3 +234,15 @@ All derivatives in this section are original project work generated locally. The
 | singularity/suspension.ts, pendulums.ts | Shared rods, bearings and bobs. Two feathered 960-vertex ribbons and a 7.5 KiB ring of physical positions. No trail render target. |
 | singularity/ambience.ts | Six additional stereo-panned oscillators in the gesture-owned graph, two per instrument. Live clock impulses, equipment hum and velocity-shaped harmonics. No sample data. |
 | celestial/blackHoleShader.ts | Revised early-out and radial taper on the existing analytical sky. Same three atlases and single draw. |
+
+## M12.3 · Original procedural promenade and hall
+
+All new runtime assets were authored in this repository. The approved [walk](../concept-art/singularity/05-event-horizon.png) and [hall](../concept-art/singularity/06-last-experiment.png) paintings guide the composition. They contribute no runtime pixels, meshes or samples.
+
+| Source | Construction and runtime cost |
+| --- | --- |
+| singularity/masonry.ts, promenade.ts | Original pierced extruded stone webs, six annular courses, indexed floor, metal guard, bench, three scopes and light inserts. Twelve exterior and five interior ribs in three instanced material batches per set. Circular profiles use 52, 76 or 104 segments. The extension shares one additional copy of the existing seeded 128² stone map and optional normal, about 0.083 MiB each with mips. |
+| singularity/engravings.ts | Two original Canvas2D RGBA atlases. Deck 384 × 4096 and hall 768 × 1280 at Low, approximately 8 and 5 MiB with mips. Standard and High double both dimensions, approximately 32 and 20 MiB. One floor draw per space. No shadow map or reflection target. |
+| singularity/exterior.ts, sanctuary.ts | Original proxy glazing, domes, arcades, light diffusers, black disk and brass transit. One untextured disk draw, one pivot group for the rotating instrument, all other pieces merged by material and visibility group. [Measured scene costs](screenshots/milestone-12.3/README.md). |
+| singularity/ambience.ts | Nine original sine voices, nine stereo panners, per-voice level envelopes and one foundation bus added to the existing opt-in context. No sample files. |
+| scripts/singularity/walk.mjs | Development screenshots and a recording of the game image and live Web Audio graph. Evidence only, zero runtime cost. |

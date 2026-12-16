@@ -263,3 +263,39 @@ The walk driver supplies yaw and pitch between waypoints and uses normal forward
 Use `node scripts/singularity/review.mjs lab-active` to operate each desk and capture the advancing instruments and Archive. The per-shot checks compare elapsed simulation time or accumulated counts before and after the photograph. The benchmark writes a replacement JSON atomically after each measured segment. If interrupted, `node scripts/singularity/review.mjs lab-perf resume` preserves completed segments, checks Chrome version and adapter identity for a partial preset, and warms all rooms before continuing. Use a separate evidence directory for a fresh comparison when rendering or workload changes.
 
 The M12.2 runtime budgets, actual frame intervals and caveats are in the [measurement report](screenshots/milestone-12.2/README.md). All four production worlds still use their existing registry and discovery allowlists. The preview controls and rendering modules enter only through the existing development guard.
+
+## M12.3 · Event Horizon verification
+
+Run the Singularity on the development server only. In the preview, face the panorama and turn east. The laboratory archive can be empty. Walk out, look back, stop at the two bays, sit and photograph the lens. Enter the last hall, inspect, cancel, repeat, activate and return through the east passage. Confirm that the laboratory controls still work. Check touch, reduced motion, mute, pause, resize, tab hiding, position reset and preview unload.
+
+```sh
+npm run typecheck
+npm test
+npm run build
+ARTIFACT_PREVIEW=1 PLAYWRIGHT_CHROME=1 PLAYWRIGHT_NATIVE_GL=1 npm run test:e2e -- tests/singularity.spec.ts
+PLAYWRIGHT_CHROME=1 PLAYWRIGHT_NATIVE_GL=1 npm run test:e2e -- tests/singularity.spec.ts -g 'keeps the Singularity URL'
+node scripts/singularity/review.mjs walk-perf
+node scripts/singularity/review.mjs walk-plates
+node scripts/singularity/review.mjs walk-film
+```
+
+The walk scripts use the M12.2 review harness with Vite loading the same TypeScript plan as the preview. The automated visitor holds W and steers the view along the route. The full benchmark leaves recording off, turns audio on and includes backtracking. The Low interval lasts at least 300 seconds. Standard and High use one round trip each. The Low optical check operates the corrected detector at 5,000 hits/s for 84 seconds with resets before saturation. Follow the hardware procedure above for power and renderer checks.
+
+The report is replaced atomically after each complete segment. Use `node scripts/singularity/review.mjs walk-perf resume` to retain the existing samples after an interruption. Use a fresh `SINGULARITY_EVIDENCE` directory for a changed workload. The [evidence index](screenshots/milestone-12.3/README.md) records hardware, measurements and review limitations.
+
+### M12.3 production smoke selection
+
+Use the built preview with one worker. The first group includes the production-only Singularity URL case. The second exercises loading failure, interruption and crossings between existing worlds. Both commands use the native Intel Chrome path.
+
+```sh
+PLAYWRIGHT_CHROME=1 PLAYWRIGHT_NATIVE_GL=1 timeout -k 10 185s npm run test:e2e -- tests/receiver.spec.ts tests/singularity.spec.ts -g 'looks while walking|turns while strafing|supports simultaneous thumbstick|can read the archive|migrates M04|ships notices|keeps the Singularity URL|opens and adjusts the instrument'
+PLAYWRIGHT_CHROME=1 PLAYWRIGHT_NATIVE_GL=1 timeout -k 10 320s npm run test:e2e -- tests/multi-world.spec.ts tests/anomaly-world.spec.ts -g 'crosses Receiver and Memory|connects the restored|handles failed and interrupted'
+```
+
+The recording driver keeps JPEGs in process memory and the source audio in a temporary file. Preserve any completed WebM before attempting recovery. The [stream report](screenshots/milestone-12.3/recording-check.json) records its SHA-256 and decoded frame count. A read-only verification can be run independently of capture.
+
+```sh
+cd docs/screenshots/milestone-12.3
+timeout 20s ffprobe -v error -count_packets -show_streams -show_format last-experiment.webm
+timeout -k 5 95s ffmpeg -nostdin -v error -xerror -err_detect explode -progress pipe:1 -i last-experiment.webm -map 0:v:0 -map 0:a:0 -fps_mode passthrough -f null -
+```

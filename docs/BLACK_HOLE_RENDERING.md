@@ -29,3 +29,7 @@ The emission atlas now packs three bands of seeded detail at 512 × 256. Logarit
 The old facing > 0.82 early-out restricted rays to a cone of about 35°. At the close review pose the 85.6-unit centre distance yields a cutoff near 2.51 shadow radii on the impact plane, inside the luminous direct annulus. This cut across both ends before the radial smoothstep could reach zero. The sky sphere covers the entire view, and the repeating azimuth, clamped radial mipmapped atlas supplies detail. There is no alpha-tested quad edge.
 
 The shader now derives the cone from the six-radius support of the stellar deflection. Emission still has a tighter 3.4-radius branch. The direct annulus fades smoothly from 1.56 to 3.18 in its own elliptical coordinates. Centre, shadow radius, drift and resource costs in draws and textures are unchanged. The effect remains an artistic approximation without general-relativistic ray tracing.
+
+## M12.3 · Exterior sightlines
+
+The promenade and the last hall use the unchanged M12.2 renderer and the same world-space centre, radius, taper, disk clock and star atlases. The visitor changes position and direction along the semicircle. The seated target is the same centre used in the observatory. The walk never scales the lens in response to a viewpoint. Its apparent size and the architecture suspended beside it are deliberately fictional. No survival conditions follow from this image.

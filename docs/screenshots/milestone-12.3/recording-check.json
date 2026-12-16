@@ -1,0 +1,53 @@
+{
+  "programs": [],
+  "stream_groups": [],
+  "streams": [
+    {
+      "codec_name": "vp9",
+      "width": 1280,
+      "height": 720,
+      "r_frame_rate": "24/1",
+      "nb_read_packets": "2560",
+      "tags": {
+        "DURATION": "00:01:46.670000000"
+      }
+    },
+    {
+      "codec_name": "vorbis",
+      "sample_rate": "48000",
+      "channels": 2,
+      "r_frame_rate": "0/0",
+      "nb_read_packets": "5008",
+      "tags": {
+        "DURATION": "00:01:46.670000000"
+      }
+    }
+  ],
+  "format": {
+    "duration": "106.670000",
+    "size": "29375716"
+  },
+  "file": "last-experiment.webm",
+  "sha256": "850589474473e8d02585dce0d14e531ff3a304d01662ebea4af1a61813662a72",
+  "capture": {
+    "elapsed_ms": 106676,
+    "source_frames": 3059,
+    "alignment_seconds": 92.684
+  },
+  "strict_decode": {
+    "ffmpeg_exit": 0,
+    "error_log_bytes": 0,
+    "decoded_frames": 2560,
+    "duration_us": 106666667,
+    "duplicate_frames": 0,
+    "dropped_frames": 0
+  },
+  "audio_analysis": {
+    "mono_sample_rate": 8000,
+    "samples": 853408,
+    "peak_dBFS": -24.08,
+    "rms_dBFS": -36.35,
+    "quietest_complete_second_dBFS": -55.67
+  },
+  "source_warning": "FFmpeg reported an Opus packet-header error on the temporary audio input during encoding. The final Vorbis stream passed strict decoding."
+}
