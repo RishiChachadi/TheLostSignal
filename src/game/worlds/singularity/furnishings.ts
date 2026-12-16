@@ -191,6 +191,7 @@ function door(k: Kit, { side, z, accent }: (typeof entrances)[number], n: number
       const base = 1.58 + 1.57 * Math.sin(a)
       return p(1.57 * Math.cos(a), base + (3.18 - base) * v, .17)
     }, n, 1), origin, limestone)
+    if (side === 1) return
     k.panel.box([-12.91, -.135, z], [3.06, .27, 3.18], limestone)
     k.panel.box([-12.8, 3.14, z], [3.4, .15, 3.35], dark)
     for (const edge of [-1, 1]) {

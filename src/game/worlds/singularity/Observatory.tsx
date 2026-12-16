@@ -6,7 +6,7 @@ import {
 } from 'three'
 import { randomGenerator } from '../../rendering/staticGeometry'
 import type { Quality } from '../../state/settings'
-import { openDoor, baffleZ, entrances, galleryElevation, hallHalfWidth, rear, ribs, windowFront } from './layout'
+import { baffleZ, entrances, galleryElevation, hallHalfWidth, rear, ribs, windowFront } from './layout'
 import { buildFurnishings, buildSigns } from './furnishings'
 import { buildStructure, createKit } from './structure'
 import { createFloorFinish } from './floorFinish'
@@ -97,7 +97,7 @@ function createSignAtlas() {
     c.fillText(title, 121, y + 67)
     c.fillStyle = '#c3b8a9'
     c.font = '20px monospace'
-    c.fillText(openDoor(entrances[slot].z) ? 'EXPERIMENT' : 'SEALED', 123, y + 99)
+    c.fillText(entrances[slot].side === 1 ? 'EXTERIOR' : 'EXPERIMENT', 123, y + 99)
   })
   const map = new CanvasTexture(canvas)
   map.colorSpace = SRGBColorSpace

@@ -1,3 +1,4 @@
+import { doorCeiling, eastDoor, foundations, guards as rails, plinth, promenade, shell, vestibule } from './horizon'
 import { labLayout, openRooms } from './labs'
 import type { Box, Triplet } from '../receiver/layout'
 import type { SpawnPoint, WorldCollisionData, WorldInspectable } from '../types'
@@ -45,10 +46,10 @@ export const entrances = [
   { side: -1, z: -10.0, title: 'RELATIVITY', accent: '#dcb174', index: '01' },
   { side: -1, z: -2.2, title: 'QUANTUM', accent: '#9cb2e0', index: '02' },
   { side: -1, z: 5.6, title: 'CHAOS', accent: '#86bdb1', index: '03' },
-  { side: 1, z: -3.9, title: 'EVENT HORIZON WALK', accent: '#d1a082', index: '↗' },
+  { side: 1, z: eastDoor, title: 'EVENT HORIZON WALK', accent: '#d1a082', index: '↗' },
 ] as const
 
-export const openDoor = (z: number) => openRooms.some(r => r.door === z)
+export const openDoor = (z: number) => z === eastDoor || openRooms.some(r => r.door === z)
 const labs = openRooms.map(labLayout)
 const west: Box[] = []
 let start = -18.25
@@ -67,7 +68,9 @@ const widthWest = entryX - halfPassage + hallHalfWidth
 const widthEast = hallHalfWidth - entryX - halfPassage
 export const wallBoxes: readonly Box[] = [
   ...west,
-  [[hallHalfWidth, 2.6, -1.15], [0.52, 5.2, 34.2]],
+  [[hallHalfWidth, 2.6, (-14.4 + eastDoor - 1.57) / 2], [.52, 5.2, eastDoor - 1.57 + 14.4]],
+  [[hallHalfWidth, 4.16, eastDoor], [.52, 2.08, 3.14]],
+  [[hallHalfWidth, 2.6, (rear + eastDoor + 1.57) / 2], [.52, 5.2, rear - eastDoor - 1.57]],
   [[-hallHalfWidth + widthWest / 2, passageHeight / 2, rear], [widthWest, passageHeight, 0.46]],
   [[hallHalfWidth - widthEast / 2, passageHeight / 2, rear], [widthEast, passageHeight, 0.46]],
   [[entryX - halfPassage - 0.18, passageHeight / 2, (rear + passageEnd) / 2], [0.36, passageHeight, passageEnd - rear]],
@@ -108,11 +111,11 @@ const instrumentBounds: readonly Box[] = [
   [[armillary.x, 1.43, armillary.z], [1.72, 2.86, 1.72]],
   [[telescope.x, 1.34, telescope.z - 0.17], [1.4, 2.68, 1.62]],
 ]
-const blockers = [...wallBoxes, ...windowBounds, ...guards, ...bases, ...labs.flatMap(l => l.blockers)]
+const blockers = [...wallBoxes, ...windowBounds, ...guards, ...bases, ...shell, ...vestibule, ...foundations, ...labs.flatMap(l => l.blockers)]
 export const collision: WorldCollisionData = {
-  floors: [hallFloor, passageFloor, ...labs.flatMap(l => l.floors)],
-  obstacles: [...blockers, ...labs.map(l => l.consoleBox), ...instrumentBounds, ...benchBounds].map(obstacle),
-  ceilings: [{ ...passageFloor, minZ: rear - 0.24, bottomY: passageHeight }, ...labs.map(l => l.ceiling)],
+  floors: [hallFloor, passageFloor, ...labs.flatMap(l => l.floors), ...promenade],
+  obstacles: [...blockers, ...labs.map(l => l.consoleBox), ...instrumentBounds, ...benchBounds, ...rails, ...plinth].map(obstacle),
+  ceilings: [doorCeiling, { ...passageFloor, minZ: rear - 0.24, bottomY: passageHeight }, ...labs.map(l => l.ceiling)],
   occluders: blockers.map(boxBounds),
 }
 

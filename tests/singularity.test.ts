@@ -103,7 +103,8 @@ describe('Observatory access', () => {
       expect(canStand3D(x, 0, z, collision)).toBe(false)
     }
     for (const { side, z } of entrances) {
-      expect(canStand3D(side * (hallHalfWidth - .52), .49, z, collision)).toBe(side < 0)
+      expect(canStand3D(side * (hallHalfWidth - .52), .49, z, collision)).toBe(true)
+      for (const edge of [-1, 1]) expect(canStand3D(side * hallHalfWidth, 0, z + edge * 1.6, collision)).toBe(false)
     }
     expect(canStand3D(0, 0, -4, collision)).toBe(true)
   })

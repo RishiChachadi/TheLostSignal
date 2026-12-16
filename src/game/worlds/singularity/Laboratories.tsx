@@ -1,3 +1,4 @@
+import { Horizon } from './Horizon'
 import { suspension } from './suspension'
 import { opticalBench } from './bench'
 import { memo, useEffect, useMemo, useRef } from 'react'
@@ -51,6 +52,7 @@ export const Laboratories = memo(function Laboratories({ quality, instruments, r
   })
   return <>
     <Lighting />
+    <Horizon />
     <group ref={hall}><Observatory quality={quality} /></group>
     {labs.map(({ root, r }) => <primitive key={r.id} object={root} />)}
   </>
