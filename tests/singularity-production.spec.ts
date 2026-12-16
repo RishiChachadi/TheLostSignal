@@ -91,7 +91,18 @@ test('revisits both dials and keeps one canvas and audio context through product
   await page.goto('/')
   await enterWithDrag(page)
   await activateAudio(page)
-  const counts = []
+  const cycles: Record<string, { geometries: string | null, textures: string | null }[]> = {
+    singularity: [], anomaly: [],
+  }
+  const sampleResources = async (world: 'singularity' | 'anomaly') => {
+    // The shared canvas publishes the preceding frame's counters and R3F
+    // schedules GL context loss after unmount. Sample after both settle.
+    await page.waitForTimeout(750)
+    const hud = diagnostics(page)
+    cycles[world].push({
+      geometries: await hud.getAttribute('data-geometries'), textures: await hud.getAttribute('data-textures'),
+    })
+  }
   for (let i = 0; i < 3; i++) {
     await aim(page, -.01, .4)
     await goTo(page, .35, -500.88, .2)
@@ -101,19 +112,30 @@ test('revisits both dials and keeps one canvas and audio context through product
     await expect(diagnostics(page)).toHaveAttribute('data-world', 'singularity', { timeout: 25_000 })
     await expect(page.locator('canvas')).toHaveCount(1)
     await expect.poll(() => audioCounts(page)).toEqual([1, 1])
-    counts.push(await diagnostics(page).getAttribute('data-geometries'))
+    await sampleResources('singularity')
     await aimAt(page, -5.7, 1.53, 23.42)
     await expect(page.locator('.prompt')).toContainText('Return to The Anomaly')
     await page.keyboard.press('e')
     await expect(diagnostics(page)).toHaveAttribute('data-world', 'anomaly', { timeout: 20_000 })
     await expect.poll(() => audioCounts(page)).toEqual([1, 1])
     await expect(page.locator('canvas')).toHaveCount(1)
+    await sampleResources('anomaly')
   }
-  expect(new Set(counts.slice(1)).size).toBe(1)
+  for (const visits of Object.values(cycles)) {
+    expect(visits[2]).toEqual(visits[1])
+    expect(Number(visits[2].geometries)).toBeGreaterThan(0)
+    expect(Number(visits[2].textures)).toBeGreaterThan(0)
+  }
   await page.getByRole('button', { name: 'Pause', exact: true }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByLabel('Station ambience and interaction sounds').uncheck()
   await expect.poll(() => audioCounts(page)).toEqual([1, 0])
+  if (folder) {
+    await mkdir(folder, { recursive: true })
+    await writeFile(folder + '/transition-resources.json', JSON.stringify({
+      cycles, audioContexts: await audioCounts(page), errors,
+    }, null, 2) + '\n')
+  }
   expect(errors).toEqual([])
 })
 

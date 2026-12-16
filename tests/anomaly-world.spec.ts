@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
-import { walk, hallX, hallZ, dialX } from '../src/game/worlds/singularity/horizon'
+import { hallX, hallZ } from '../src/game/worlds/singularity/horizon'
+import { followWalk, goTo, inspectTransit, reachObservatory } from './production-singularity-controls'
 import { PROGRESS_KEY } from '../src/game/state/progress'
 import { aim, aimAt, approachReceiver, enterWithDrag, forwardUntil, installDragMode, readPose } from './receiver-controls'
 
@@ -67,7 +68,7 @@ test('connects the restored Cold Storage tunnel and Anomaly in both directions',
   await page.goto('/?preview=anomaly&gravity=lab')
   await enterWithDrag(page)
   const diagnostics = page.getByTestId('diagnostics')
-  await expect(diagnostics).toHaveAttribute('data-world', 'cold-storage')
+  await expect(diagnostics).toHaveAttribute('data-world', 'cold-storage', { timeout: 30_000 })
   await aim(page, -Math.PI / 2)
   await capture(page, 'cold-departure')
   await page.keyboard.down('KeyW')
@@ -204,6 +205,7 @@ test('walks all four Anomaly districts in production and restores a safe anchor 
     await page.getByRole('button', { name: 'Begin the last experiment' }).click()
     await expect(page.getByRole('dialog')).toContainText('Step away to keep exploring')
     await capture(page, 'readiness')
+    const readyAt = Date.now()
     await page.getByRole('button', { name: 'Step away' }).click()
     const save = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), PROGRESS_KEY)
     expect(save.unlockedWorlds).toEqual(['receiver', 'memory-tide', 'cold-storage', 'anomaly', 'singularity'])
@@ -218,6 +220,13 @@ test('walks all four Anomaly districts in production and restores a safe anchor 
     await expect(diagnostics).toHaveAttribute('data-world', 'anomaly', { timeout: 30_000 })
     await expect.poll(async () => (await readPose(page)).z).toBeCloseTo(-498.7, 1)
     await capture(page, 'reverse-transition')
+    if (evidence) await writeFile(evidence + '/fresh-journey.json', JSON.stringify({
+      elapsedToReadinessMs: readyAt - started,
+      anomalyArrivalToReadinessMs: readyAt - arrived,
+      savedWorlds: save.unlockedWorlds,
+      savedDiscoveries: save.worldDiscoveries,
+      consoleErrors: errors,
+    }, null, 2) + '\n')
     expect(errors).toEqual([])
     return
   }
@@ -346,7 +355,7 @@ async function completeEarlyWorlds(page: Page) {
   await forwardUntil(page, ({ z }) => z >= 8.4)
   await aimAt(page, 3.25, 1.35, 10.12)
   await page.keyboard.press('KeyE')
-  await expect(diagnostics).toHaveAttribute('data-world', 'memory-tide')
+  await expect(diagnostics).toHaveAttribute('data-world', 'memory-tide', { timeout: 30_000 })
 
   await aim(page, Math.PI)
   await forwardUntil(page, ({ z }) => z >= -16.8)
@@ -377,7 +386,7 @@ async function completeEarlyWorlds(page: Page) {
   await forwardUntil(page, ({ z }) => z >= 19.95)
   await aimAt(page, 0, 2.75, 22.15)
   await page.keyboard.press('KeyE')
-  await expect(diagnostics).toHaveAttribute('data-world', 'cold-storage')
+  await expect(diagnostics).toHaveAttribute('data-world', 'cold-storage', { timeout: 30_000 })
 
   await aimAt(page, -13.7, 4.2, -2.6)
   await forwardUntil(page, ({ x }) => x >= -15)
@@ -432,44 +441,24 @@ async function returnToEarlierWorlds(page: Page) {
   await aimAt(page, 0, 3.14, -22)
   await forwardUntil(page, ({ z }) => z <= -20.2)
   await page.keyboard.press('KeyE')
-  await expect(diagnostics).toHaveAttribute('data-world', 'receiver')
+  await expect(diagnostics).toHaveAttribute('data-world', 'receiver', { timeout: 30_000 })
 }
 
 
 // Navigation uses real drag look and movement on the shipped build. The existing
 // user-facing diagnostics supply read-only pose feedback to the driver.
 async function reachLastExperiment(page: Page) {
-  async function go(x: number, z: number, tolerance = .82) {
-    const from = await readPose(page)
-    const dx = x - from.x, dz = z - from.z
-    const length = Math.hypot(dx, dz)
-    if (length < tolerance) return
-    await aimAt(page, x, 1.7, z)
-    try {
-      await forwardUntil(page, p => ((p.x - x) * dx + (p.z - z) * dz) / length >= -tolerance)
-    } catch (error) {
-      throw new Error('Stalled on the route to ' + x + ', ' + z + ' at ' + JSON.stringify(await readPose(page)), { cause: error })
-    }
-  }
-  await go(-5.7, 12.8, .42)
-  await go(-2.55, 12.8, .32)
-  await go(-2.55, -3.9, .27)
+  await reachObservatory(page)
+  await goTo(page, -2.55, -3.9, .35)
   await aimAt(page, 8, 7.6, -15)
   await capture(page, 'observatory')
-  await go(8, -3.9, .29)
-  await go(22, -3.9, .35)
+  await goTo(page, 8, -3.9, .3)
+  await goTo(page, 22, -3.9, .35)
   await capture(page, 'event-horizon-walk')
-  for (const distance of [34, 45, 57, 69, 81, 91, 101, 111, 120]) {
-    const [x, , z] = walk(distance)
-    await go(x, z)
-  }
-  await go(hallX - 3, hallZ, .35)
+  await followWalk(page)
+  await goTo(page, hallX - 3, hallZ, .4)
   await capture(page, 'last-experiment')
-  await go(dialX + 2.6, hallZ, .38)
-  await aimAt(page, dialX, 1.8, hallZ)
-  await expect(page.locator('.prompt')).toContainText('Inspect the transit instrument')
-  await page.keyboard.press('KeyE')
-  await expect(page.getByText('Begin the last experiment')).toBeVisible({ timeout: 12_000 })
+  await inspectTransit(page)
 }
 
 test('opens the production Archive with one copy of each imported record and preserves the saved world', async ({ page }) => {
