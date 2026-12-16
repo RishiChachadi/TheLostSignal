@@ -161,7 +161,17 @@ async function snapshot(page, label) {
 }
 
 try {
-  if (mode === 'plates') {
+  if (mode === 'disk') {
+    const { page } = await setup({ width: 960, height: 540 }, 'reduce', '&stage=celestial')
+    for (const preset of ['high', 'standard', 'low']) {
+      await play(page, preset)
+      await aim(page, [5, -66], [9, 12, -147])
+      await capture(page, 'disk-' + preset + '-diagnostic')
+      await aim(page, [5, -66], [9, 29, -147])
+      await capture(page, 'disk-' + preset + '-natural')
+      await page.getByRole('button', { name: 'Pause' }).click()
+    }
+  } else if (mode === 'plates') {
     const { page } = await setup()
     await play(page, 'high')
     await capture(page, '01-arrival')

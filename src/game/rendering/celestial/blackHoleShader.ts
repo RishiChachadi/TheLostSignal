@@ -64,7 +64,9 @@ export const blackHoleFragment = /* glsl */ `
     vec3 viewDir = ray;
     vec3 light = vec3(0.0);
     float shadow = 0.0;
-    if (facing > 0.82) {
+    // Cover the entire six-shadow-radius lens remap at every camera distance.
+    float reach = 6.0 * shadowRadius;
+    if (facing > distanceToHole * inversesqrt(distanceToHole * distanceToHole + reach * reach)) {
       // Map the ray to the plane through the lens normal to the current sight-line.
       vec3 east = normalize(cross(axis, discNormal));
       vec3 north = cross(east, axis);
@@ -106,7 +108,7 @@ export const blackHoleFragment = /* glsl */ `
         float directY = shifted / (inclination + 0.10);
         float directR = length(vec2(p.x, directY));
         float dr = clamp((directR - 0.53) / 2.65, 0.0, 1.0);
-        float gas = smoothstep(0.47, 0.83, directR) * (1.0 - smoothstep(1.8, 3.23, directR));
+        float gas = smoothstep(0.47, 0.83, directR) * (1.0 - smoothstep(1.56, 3.18, directR));
         gas *= smoothstep(-0.26, 0.17, directY + b * 0.072);
         gas *= 1.0 - 0.58 * smoothstep(1.07, 2.64, directR);
         if (gas > .001) {
