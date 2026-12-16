@@ -146,5 +146,5 @@ export interface WorldDefinition {
 
 export interface WorldAmbience {
   tick(distance: number, sheltered: boolean, x: number, z: number): void
-  listen(active: boolean): void
+  listen(active: boolean, volume?: number): void
 }

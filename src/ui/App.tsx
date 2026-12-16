@@ -1,3 +1,4 @@
+import { labRecords } from '../game/worlds/singularity/records'
 import { anomalyRecords } from '../game/worlds/anomaly/records'
 import recoveredTake from '../assets/audio/cold-take-04.ogg?no-inline'
 import { coldStorageRecords, restorationDiscovery } from '../game/worlds/coldStorage/records'
@@ -27,7 +28,8 @@ export function App() {
     const inSnow = game.activeWorldMeta.id === 'cold-storage' && game.player.z > -0.2
     game.playStationCue(inWater ? 'splash' : inSnow ? 'snow-step' : 'step')
   }, [game.activeWorldMeta.id, game.playStationCue, game.player])
-  const instrument = useInstrument(operating, game.enableStationFromRadio)
+  const WorldInstrument = game.activeWorld?.InstrumentPanel
+  const instrument = useInstrument(operating && !game.session.worldInstrument, game.enableStationFromRadio)
   const archiveTake = useRef<HTMLAudioElement>(null)
   useEffect(() => {
     const take = archiveTake.current
@@ -87,7 +89,7 @@ export function App() {
                 player={game.player} playerMotion={game.playerMotion} input={game.input}
                 dpr={game.dpr} quality={game.settings.quality}
                 preview={phase === 'entry' || (phase === 'archive' && game.session.archiveReturn === 'entry')}
-                playing={playing} photoMode={game.photoMode} operating={operating} seatedView={game.seatedView} instrument={instrument} onFocusControl={handleFocusControl}
+                playing={playing} photoMode={game.photoMode} operating={operating} worldInstrument={game.session.worldInstrument} seatedView={game.seatedView} instrument={instrument} onFocusControl={handleFocusControl}
                 hasTriggerTransmission={instrument.recovered}
                 anomalyState={game.anomalyState} doorOpen={game.doorOpen} lampFluctuateId={game.lampFluctuateId}
                 worldDiscoveries={activeDiscoveries} restorationPhase={game.restorationPhase}
@@ -140,11 +142,12 @@ export function App() {
           {!game.photoMode && game.seatedView && (
             <section className="photo-bar seat-bar" aria-label="Observation bench">
               <div className="photo-meta">
-                <p className="signal">OVERLOOK · COLD STORAGE</p>
+                <p className="signal">OVERLOOK · {game.activeWorldMeta.name.toUpperCase()}</p>
                 <p className="photo-status" role="status">{game.seatedView.label}</p>
               </div>
               <div className="photo-actions">
                 <button type="button" onClick={game.exitSeatedView}>Stand up</button>
+                {game.seatedView.freeLook && <button type="button" onClick={game.enterPhotoMode}>Photo</button>}
               </div>
             </section>
           )}
@@ -225,7 +228,10 @@ export function App() {
         <div className="transition-veil is-releasing" data-tone={game.veilTone} aria-hidden="true" />
       )}
 
-      {operating && (
+      {operating && game.session.worldInstrument && WorldInstrument && (
+        <WorldInstrument id={game.session.worldInstrument} close={game.closeWorldInstrument} record={game.recordInstrumentDiscovery} />
+      )}
+      {operating && !game.session.worldInstrument && (
         <InstrumentPanel
           instrument={instrument}
           exit={game.pause}
@@ -321,6 +327,17 @@ export function App() {
                     ))}
                   </section>
                 )}
+                {Object.values(labRecords).filter(record =>
+                  game.worldProgress.worldDiscoveries.singularity?.includes(record.id),
+                ).map(record => (
+                  <article className="archive-transmission" key={record.id}>
+                    <h3>{record.name}</h3>
+                    <p><strong>Observed</strong> · {record.observed}</p>
+                    <p><strong>Science</strong> · {record.science}</p>
+                    <p><strong>Fictional anomaly</strong> · {record.fiction}</p>
+                    <p>{record.message}</p>
+                  </article>
+                ))}
                 {transmissions.filter(({ id }) => instrument.recoveredIds.includes(id)).map((item) => (
                   <pre className="archive-transmission" key={item.id}>{item.lines.join('\n')}</pre>
                 ))}
@@ -370,6 +387,11 @@ export function App() {
                   <input type="checkbox" checked={game.stationSound}
                     onChange={(event) => game.setStationSound(event.target.checked)} />
                   Station ambience and interaction sounds
+                </label>
+                <label className="setting">
+                  Chapter ambience volume
+                  <input type="range" min={0} max={1} step={.05} value={game.settings.ambienceVolume ?? 1}
+                    onChange={event => game.setSettings({ ...game.settings, ambienceVolume: event.target.valueAsNumber })} />
                 </label>
                 <label className="check">
                   <input type="checkbox" checked={game.settings.debug}

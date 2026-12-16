@@ -12,7 +12,7 @@ import {
 import { inspectionMessage } from '../game/interactions/inspect'
 import { createStationAudioSession, type StationCue } from '../game/signal/canyonAudio'
 import {
-  clearWorldProgress, discoverWorldEntry, readWorldProgress, recordWorldTransition, unlockWorld,
+  clearWorldProgress, discoverWorldEntry, importSingularityArchive, readWorldProgress, recordWorldTransition, unlockWorld,
   type WorldProgress,
 } from '../game/state/progress'
 import { initialSession, transition, type Session } from '../game/state/session'
@@ -139,6 +139,14 @@ export function useGame() {
   }, [])
 
   useEffect(() => () => { window.clearTimeout(restorationTimer.current) }, [])
+  useEffect(() => {
+    try {
+      const next = importSingularityArchive(window.localStorage, worldProgressRef.current)
+      if (next === worldProgressRef.current) return
+      worldProgressRef.current = next
+      setWorldProgress(next)
+    } catch { /* Storage can be unavailable. */ }
+  }, [])
 
   const dispatch = useCallback((action: Parameters<typeof transition>[1]) => {
     const next: Session = transition(sessionRef.current, action)
@@ -283,7 +291,7 @@ export function useGame() {
   const enterPhotoMode = useCallback(() => {
     if (sessionRef.current.phase !== 'playing') return
     clearInput(input)
-    clearFeedback()
+    if (!seatedViewRef.current?.freeLook) clearFeedback()
     photoModeRef.current = true
     setPhotoMode(true)
     setPhotoStatus(null)
@@ -321,6 +329,7 @@ export function useGame() {
     const keyDown = (event: KeyboardEvent) => {
       const current = sessionRef.current.phase
       if (event.code === 'Escape') {
+        if (sessionRef.current.worldInstrument && document.querySelector('dialog[open]')) return
         if (seatedViewRef.current) {
           event.preventDefault()
           seatedViewRef.current = null
@@ -388,18 +397,23 @@ export function useGame() {
     try { saveSettings(window.localStorage, settings) } catch { /* Storage is optional. */ }
   }, [settings])
 
+  const volumeRef = useRef(1)
+  volumeRef.current = settings.ambienceVolume ?? 1
   const hasChapterAudio = Boolean(activeWorld?.createAmbience)
-  const inWorld = session.phase === 'playing' || session.phase === 'artifact' ||
-    (hasChapterAudio && (session.phase === 'paused' || session.phase === 'archive' || session.phase === 'settings'))
+  const inWorld = session.phase === 'playing' || session.phase === 'artifact' || Boolean(session.worldInstrument) ||
+    (hasChapterAudio && (session.phase === 'transitioning' || session.phase === 'paused' || session.phase === 'archive' || session.phase === 'settings'))
   useEffect(() => {
     if (!inWorld || hidden || !stationSound) {
       stationAudio.disable()
       return
     }
     void stationAudio.enable(activeWorld?.createAmbience).then(() => {
-      if (sessionRef.current.phase === 'playing' && !document.hidden && activeWorldRef.current) {
-        const isReceiver = activeWorldRef.current.metadata.id === 'receiver'
-        const mix = activeWorldRef.current.getAmbientMix?.(
+      if (activeWorldRef.current !== activeWorld || document.hidden) return
+      const { phase, worldInstrument } = sessionRef.current
+      stationAudio.listen(phase === 'playing' || Boolean(worldInstrument), volumeRef.current)
+      if (phase === 'playing' && activeWorld) {
+        const isReceiver = activeWorld.metadata.id === 'receiver'
+        const mix = activeWorld.getAmbientMix?.(
           { x: player.x, y: playerMotion.y, z: player.z },
           { doorOpen: doorOpenRef.current, anomalyState: anomalyStateRef.current },
         ) ?? 0
@@ -410,8 +424,8 @@ export function useGame() {
   }, [inWorld, hidden, stationSound, stationAudio, player, playerMotion, activeWorld])
 
   useEffect(() => {
-    stationAudio.listen(session.phase === 'playing' && !hidden && stationSound)
-  }, [session.phase, hidden, stationSound, activeWorld, stationAudio])
+    stationAudio.listen((session.phase === 'playing' || Boolean(session.worldInstrument)) && !hidden && stationSound, settings.ambienceVolume ?? 1)
+  }, [session.phase, session.worldInstrument, hidden, stationSound, activeWorld, stationAudio, settings.ambienceVolume])
   const onWorldWalk = useCallback((distance: number, x: number, z: number) => {
     stationAudio.walk(distance, x, z)
   }, [stationAudio])
@@ -583,9 +597,36 @@ export function useGame() {
     canvas.current?.focus({ preventScroll: true })
   }, [input])
 
+  const recordInstrumentDiscovery = useCallback((id: string) => {
+    const world = activeWorldRef.current?.metadata.id
+    if (!world || !sessionRef.current.worldInstrument) return
+    let storage: Storage | null = null
+    try { storage = window.localStorage } catch { /* Optional. */ }
+    const next = discoverWorldEntry(storage, worldProgressRef.current, world, id)
+    worldProgressRef.current = next
+    setWorldProgress(next)
+  }, [])
+
+  const closeWorldInstrument = useCallback(() => {
+    clearInput(input)
+    dispatch('leaveInstrument')
+    canvas.current?.focus({ preventScroll: true })
+  }, [dispatch, input])
+
   const onInspect = useCallback((item: WorldInspectable, recoveredIds: readonly string[] = []) => {
     if (item.connection && sessionRef.current.phase === 'playing') {
       void beginWorldTransition(item.connection, item.discoveryId)
+      return
+    }
+    if (item.instrumentId && activeWorldRef.current?.InstrumentPanel && sessionRef.current.phase === 'playing') {
+      clearInput(input)
+      clearFeedback()
+      if (document.pointerLockElement === canvas.current) {
+        playingInDragMode.current = true
+        setMode('drag')
+        document.exitPointerLock()
+      }
+      dispatch({ operateWorld: item.instrumentId })
       return
     }
     if (item.restorationAction && sessionRef.current.phase === 'playing' &&
@@ -634,6 +675,12 @@ export function useGame() {
       setNotice(item)
       window.clearTimeout(noticeTimer.current)
       noticeTimer.current = window.setTimeout(() => setNotice(null), 4600)
+      if (item.seat.freeLook) {
+        const [x, y, z] = item.seat.position
+        const [tx, ty, tz] = item.seat.target
+        player.yaw = Math.atan2(x - tx, z - tz)
+        player.pitch = Math.atan2(ty - y, Math.hypot(x - tx, z - tz))
+      }
       seatedViewRef.current = item.seat
       setSeatedView(item.seat)
       return
@@ -693,7 +740,7 @@ export function useGame() {
     })
     window.clearTimeout(noticeTimer.current)
     noticeTimer.current = window.setTimeout(() => setNotice(null), 4600)
-  }, [beginWorldTransition, input, clearFeedback, dispatch, handleAnomalyState, stationAudio, cancelRestoration])
+  }, [beginWorldTransition, input, clearFeedback, dispatch, handleAnomalyState, stationAudio, cancelRestoration, player])
 
   function reset() {
     cancelRestoration()
@@ -753,7 +800,7 @@ export function useGame() {
     player, playerMotion, input, pause, activate, reset, resetProgress, onInspect, onReady, onFailure,
     settings, setSettings, canvas, captureRef, ready, failed, hidden, lockError, mode, touch: display.touch,
     photoMode, photoStatus, enterPhotoMode, exitPhotoMode, openPhotography, takePhoto,
-    seatedView, exitSeatedView,
+    seatedView, exitSeatedView, closeWorldInstrument, recordInstrumentDiscovery,
     onWorldWalk, transitionStatus, veilTone, transitionError, retryFailedTransition, cancelFailedTransition,
     resetVersion, restorationPhase, notice, target, setTarget, debug, setDebug,
     anomalyState, doorOpen, lampFluctuateId, guidanceAvailable,

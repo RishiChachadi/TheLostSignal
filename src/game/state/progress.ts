@@ -1,3 +1,4 @@
+import { labRecords, readLabArchive } from '../worlds/singularity/records'
 import { anomalyRecords } from '../worlds/anomaly/records'
 import { ANOMALY_KEY, readAnomalies, staircaseAnomaly } from '../anomalies/anomaly'
 import { getWorldMetadata, isWorldId, resolveWorldSpawn } from '../worlds/registry'
@@ -34,6 +35,7 @@ const validColdStorageDiscoveries = new Set([
 const validWorldDiscoveries: Partial<Record<WorldId, ReadonlySet<string>>> = {
   'memory-tide': validMemoryTideDiscoveries,
   'cold-storage': validColdStorageDiscoveries,
+  singularity: new Set(Object.values(labRecords).map(record => record.id)),
   anomaly: new Set(Object.keys(anomalyRecords)),
 }
 
@@ -211,5 +213,24 @@ export function clearWorldProgress(storage: Pick<Storage, 'removeItem'> | null) 
     storage.removeItem(ANOMALY_KEY)
   } catch {
     // Storage optional.
+  }
+}
+
+const previewImportReceipt = 'lost-signal:singularity-preview-import:v1'
+
+export function importSingularityArchive(storage: Pick<Storage, 'getItem' | 'setItem'>, progress: WorldProgress): WorldProgress {
+  try {
+    if (storage.getItem(previewImportReceipt)) return progress
+    const imported = readLabArchive(storage)
+    if (!imported.length) return progress
+    const existing = progress.worldDiscoveries.singularity ?? []
+    const next = { ...progress, worldDiscoveries: {
+      ...progress.worldDiscoveries, singularity: [...new Set([...existing, ...imported])],
+    } }
+    storage.setItem(PROGRESS_KEY, JSON.stringify(next))
+    storage.setItem(previewImportReceipt, '1')
+    return next
+  } catch {
+    return progress
   }
 }

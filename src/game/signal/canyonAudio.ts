@@ -78,13 +78,13 @@ export function createStationAudio(context: AudioContext) {
     }
   }
 
-  let closed = false
+  let closing: Promise<void> | undefined
   let resonancePlayed = false
   let resonanceNodes: AudioNode[] = []
 
   return {
     update(active: boolean, passageMix: number, ambientHum = true, coldInterior = false) {
-      if (closed) return
+      if (closing) return
       if (inspecting) {
         inspecting = false
         stopCue(false)
@@ -105,7 +105,7 @@ export function createStationAudio(context: AudioContext) {
       humGain.gain.setTargetAtTime(humTarget, t, 0.25)
     },
     inspect() {
-      if (closed) return
+      if (closing) return
       inspecting = true
       lastMix = -1
       stopCue(false)
@@ -114,7 +114,7 @@ export function createStationAudio(context: AudioContext) {
       master.gain.setTargetAtTime(0.08, context.currentTime, 0.04)
     },
     play(cue: StationCue) {
-      if (closed || context.state !== 'running') return
+      if (closing || context.state !== 'running') return
       const movementCue = cue === 'step' || cue === 'splash' || cue === 'snow-step'
       const localMechanism = cue === 'tape-stop' || cue === 'tape-drive' || cue === 'creak'
       if (!localMechanism && cue !== 'guitar' && cue !== 'memory' && cue !== 'restoration' &&
@@ -186,7 +186,7 @@ export function createStationAudio(context: AudioContext) {
       source.stop(t + duration)
     },
     triggerResonance() {
-      if (closed || resonancePlayed) return
+      if (closing || resonancePlayed) return
       resonancePlayed = true
       const t = context.currentTime
       const env = context.createGain()
@@ -211,8 +211,9 @@ export function createStationAudio(context: AudioContext) {
       resonanceNodes.push(env, low, fifth)
     },
     close() {
-      if (closed) return
-      closed = true
+      if (closing) return closing
+      let complete!: () => void
+      closing = new Promise(resolve => { complete = resolve })
       const finish = context.currentTime + 0.08
       if (context.state === 'running') {
         master.gain.setTargetAtTime(0, context.currentTime, 0.02)
@@ -223,6 +224,7 @@ export function createStationAudio(context: AudioContext) {
         }
         globalThis.setTimeout(dispose, 100)
       } else dispose()
+      return closing
       function dispose() {
         stopCue(false)
         for (const cue of [...activeCues]) {
@@ -234,7 +236,7 @@ export function createStationAudio(context: AudioContext) {
           try { node.disconnect() } catch { /* Already disconnected. */ }
         }
         resonanceNodes = []
-        void context.close().catch(() => {})
+        void context.close().catch(() => {}).finally(complete)
       }
     },
   }
@@ -246,6 +248,7 @@ export function createStationAudioSession(createContext: () => AudioContext | nu
   let enabled = false
   let pending = false
   let epoch = 0
+  let released: Promise<void> | undefined
   return {
     get enabled() {
       return enabled
@@ -258,6 +261,8 @@ export function createStationAudioSession(createContext: () => AudioContext | nu
       let context: AudioContext | null = null
       let nextGraph: ReturnType<typeof createStationAudio> | null = null
       try {
+        if (released) await released
+        if (epoch !== session || !enabled) return
         context = createContext()
         if (!context) return
         nextGraph = createStationAudio(context)
@@ -265,12 +270,12 @@ export function createStationAudioSession(createContext: () => AudioContext | nu
         graph = nextGraph
         await context.resume()
         if (epoch !== session || graph !== nextGraph || !enabled) {
-          nextGraph.close()
+          void nextGraph.close()
           if (graph === nextGraph) graph = null
         }
       } catch {
         if (epoch === session && graph === nextGraph) graph = null
-        if (nextGraph) nextGraph.close()
+        if (nextGraph) released = nextGraph.close()
         else void context?.close().catch(() => {})
       } finally {
         if (epoch === session) pending = false
@@ -279,8 +284,8 @@ export function createStationAudioSession(createContext: () => AudioContext | nu
     update(active: boolean, passageMix: number, ambientHum = true, coldInterior = false) {
       graph?.update(enabled && active && !worldAmbience, passageMix, ambientHum, coldInterior)
     },
-    listen(active: boolean) {
-      worldAmbience?.listen(active)
+    listen(active: boolean, volume?: number) {
+      worldAmbience?.listen(active, volume)
     },
     walk(distance: number, x: number, z: number) {
       if (enabled) worldAmbience?.tick(distance, Math.abs(x) > 1.68, x, z)
@@ -299,7 +304,7 @@ export function createStationAudioSession(createContext: () => AudioContext | nu
       pending = false
       worldAmbience?.listen(false)
       worldAmbience = undefined
-      graph?.close()
+      if (graph) released = graph.close()
       graph = null
     },
     disable() {

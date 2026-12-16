@@ -30,7 +30,7 @@ const open = async (page: Page, stage = '') => {
   await expect.poll(() => page.evaluate(() => window.singularityAudit?.info.render.calls ?? 0)).toBeGreaterThan(0)
 }
 
-test('keeps the Singularity URL and save IDs out of the production journey', async ({ page }) => {
+test('ignores Singularity diagnostic URLs in the production build', async ({ page }) => {
   test.skip(dev, 'Runs against the production build')
   for (const suffix of ['', '&stage=celestial']) {
     const scripts: string[] = []

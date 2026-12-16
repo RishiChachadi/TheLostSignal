@@ -8,6 +8,7 @@ export class FinalExperiment {
   inspect() {
     this.phase = 'aligning'
     this.alignment = 0
+    this.onChange?.()
   }
 
   advance(seconds: number, reduced: boolean) {

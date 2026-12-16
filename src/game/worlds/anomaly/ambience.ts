@@ -118,8 +118,8 @@ export function ambience(ctx = new AudioContext()) {
         nextCity = t + 13 + Math.random() * 21
       }
     },
-    listen(active: boolean) {
-      master.gain.setTargetAtTime(active ? .39 : 0, ctx.currentTime, .13)
+    listen(active: boolean, volume = 1) {
+      master.gain.setTargetAtTime(active ? .39 * volume : 0, ctx.currentTime, .13)
     },
     close() {
       void ctx.close()

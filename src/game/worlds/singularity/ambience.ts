@@ -125,10 +125,10 @@ export function observatoryAmbience(
       hall.gain.setTargetAtTime(mix.station * reveal ** 2 * (0.66 + 0.08 * Math.sin(time * 0.19)), time, 0.85)
       mechanical.gain.setTargetAtTime(instruments ** 2 * (0.35 + 0.15 * Math.sin(time * 0.81)), time, 0.32)
     },
-    listen(active) {
+    listen(active, level = 1) {
       listening = active
       previous = context.currentTime
-      master.gain.setTargetAtTime(active ? volume() * 0.48 : 0, context.currentTime, 0.09)
+      master.gain.setTargetAtTime(active ? level * volume() * 0.48 : 0, context.currentTime, 0.09)
     },
   }
 }

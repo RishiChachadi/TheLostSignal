@@ -116,13 +116,13 @@ export const collision: WorldCollisionData = {
 }
 
 export const targets: readonly WorldInspectable[] = [
-  ...labs.map(l => l.target),
-  { id: 'last-experiment', name: 'Inspect the transit instrument', message: '',
+  ...labs.map(l => ({ ...l.target, instrumentId: l.target.id })),
+  { id: 'last-experiment', instrumentId: 'last-experiment', name: 'Inspect the transit instrument', message: '',
     bounds: boxBounds([[dialX, 1.77, hallZ], [1.58, 1.92, 1.92]]) },
   {
     id: 'horizon-bench', name: 'Sit at the meridian bench', message: '',
     bounds: boxBounds([[seatPoint[0], .46, seatPoint[2]], [1.05, .81, 2.36]]),
-    seat: { position: seatPoint, target: blackHoleCenter, label: 'On the Event Horizon Walk' },
+    seat: { position: seatPoint, target: blackHoleCenter, freeLook: true, label: 'On the Event Horizon Walk' },
   },
   {
     id: 'armillary-sphere',
@@ -138,6 +138,7 @@ export const targets: readonly WorldInspectable[] = [
     seat: {
       position: [bench.x, 1.23, bench.z - 0.015],
       target: blackHoleCenter,
+      freeLook: true,
       label: 'Watching the accretion disk',
     },
   },

@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef } from 'react'
 import type { FinalExperiment } from './finalExperiment'
 
-export function LastExperiment({ experiment, close }: { experiment: FinalExperiment; close: () => void }) {
+export function LastExperiment({ experiment, close, production = false }: { experiment: FinalExperiment; close: () => void; production?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [, refresh] = useReducer((i: number) => i + 1, 0)
   useEffect(() => {
@@ -30,7 +30,7 @@ export function LastExperiment({ experiment, close }: { experiment: FinalExperim
         {experiment.phase === 'aligning'
           ? 'Aligning the optical axis…'
           : experiment.phase === 'ready'
-            ? 'Ready. The development preview ends here. You can keep exploring.'
+            ? (production ? 'The transit is ready. Step away to keep exploring.' : 'Ready. The development preview ends here. You can keep exploring.')
             : 'The scale ended. The measurement continued.'}
       </p>
       {experiment.phase === 'measured' && (

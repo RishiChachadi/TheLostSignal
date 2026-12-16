@@ -41,6 +41,7 @@ interface ViewProps {
   preview: boolean
   playing: boolean
   operating: boolean
+  worldInstrument?: string
   seatedView: SeatView | null
   debug: boolean
   resetVersion: number
@@ -63,7 +64,7 @@ interface ViewProps {
 }
 
 function PlayerView({
-  activeWorld, player, playerMotion, input, preview, playing, operating, seatedView, debug, resetVersion,
+  activeWorld, player, playerMotion, input, preview, playing, operating, worldInstrument, seatedView, debug, resetVersion,
   hasTriggerTransmission, anomalyState, doorOpen, worldDiscoveries, restorationPhase, poseRef, comfortRef, photoMode, onAnomalyState, onGuidanceAvailable,
   onAmbientMix, onWorldWalk, onFootstep, onTarget, onInspect, onDebug,
 }: ViewProps) {
@@ -100,6 +101,8 @@ function PlayerView({
     const env = activeWorld.metadata.environment
     const previewConfig = activeWorld.metadata.preview
     if (camera instanceof PerspectiveCamera) {
+      camera.zoom = 1
+      if (camera.view?.enabled) camera.clearViewOffset()
       camera.fov = preview && previewConfig ? previewConfig.fov : env.fov
       camera.near = env.near
       camera.far = env.far
@@ -146,7 +149,18 @@ function PlayerView({
       }
       return
     }
+    if (worldInstrument) {
+      activeWorld.placeInstrumentCamera?.(worldInstrument, camera, size.width, size.height)
+      if (activeWorld.createAmbience) onWorldWalk(0, player.x, player.z)
+      return
+    }
     if (seatedView) {
+      if (seatedView.freeLook) {
+        camera.position.set(...seatedView.position)
+        camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
+        if (activeWorld.createAmbience) onWorldWalk(0, player.x, player.z)
+        return
+      }
       focus.eye.set(...seatedView.position)
       previewLook.set(...seatedView.target)
       focus.rotation.setFromRotationMatrix(focus.basis.lookAt(focus.eye, previewLook, camera.up))
@@ -220,7 +234,7 @@ function PlayerView({
       input.inspect = false
       if (target) {
         onInspect(target)
-        if (target.artifact || target.connection) return
+        if (target.artifact || target.connection || target.instrumentId) return
       }
     }
 

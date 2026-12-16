@@ -4,6 +4,7 @@ export interface Settings {
   sensitivity: number
   quality: Quality
   debug: boolean
+  ambienceVolume?: number
 }
 
 export const defaults: Settings = { sensitivity: 1, quality: 'low', debug: false }
@@ -13,13 +14,15 @@ export const MAX_SENSITIVITY = 2.5
 
 function sanitize(value: unknown): Settings {
   if (value === null || typeof value !== 'object') return { ...defaults }
-  const { sensitivity, quality, debug } = value as Partial<Settings>
+  const { sensitivity, quality, debug, ambienceVolume } = value as Partial<Settings>
   return {
     sensitivity: typeof sensitivity === 'number' && Number.isFinite(sensitivity)
       ? Math.min(MAX_SENSITIVITY, Math.max(MIN_SENSITIVITY, sensitivity))
       : defaults.sensitivity,
     quality: quality === 'low' || quality === 'standard' || quality === 'high' ? quality : defaults.quality,
     debug: typeof debug === 'boolean' ? debug : defaults.debug,
+    ...(typeof ambienceVolume === 'number' && Number.isFinite(ambienceVolume)
+      ? { ambienceVolume: Math.min(1, Math.max(0, ambienceVolume)) } : {}),
   }
 }
 

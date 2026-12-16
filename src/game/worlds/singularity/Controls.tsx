@@ -200,7 +200,7 @@ export function Controls({ room, instruments, close, record }: {
           {[65, 195].map(x => <polyline key={x} points={trace} transform={'translate(' + x + ',62)'}
             fill="none" stroke={x === 65 ? '#ffbd82' : '#91e8f8'} />)}
         </svg></>}
-      <small>Saved to the preview Archive</small>
+      <small>Saved to the Archive</small>
     </aside>}
   </dialog>
 }

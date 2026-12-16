@@ -24,9 +24,10 @@ export const labRecords = {
   },
 } as const
 const key = 'lost-signal:singularity-preview:v1'
-export function readLabArchive() {
+export function readLabArchive(storage: Pick<Storage, 'getItem'> = localStorage) {
   try {
-    const ids = JSON.parse(localStorage.getItem(key) ?? '[]')?.worldDiscoveries?.singularity
+    const data = JSON.parse(storage.getItem(key) ?? '{}')
+    const ids = data?.version === 1 ? data.worldDiscoveries?.singularity : undefined
     if (Array.isArray(ids)) return Object.values(labRecords).map(r => r.id).filter(id => ids.includes(id))
   } catch { /* Private browsing or unavailable storage. */ }
   return []

@@ -9,11 +9,12 @@ export type Phase =
   | 'paused'
   | 'settings'
   | 'archive'
-type Action = 'play' | 'operate' | 'transition' | 'pause' | 'settings' | 'archive' | 'back' | 'home' | { inspect: Artifact }
+type Action = { operateWorld: string } | 'leaveInstrument' | 'play' | 'operate' | 'transition' | 'pause' | 'settings' | 'archive' | 'back' | 'home' | { inspect: Artifact }
 
 export interface Session {
   phase: Phase
   artifact?: Artifact
+  worldInstrument?: string
   archiveReturn: 'entry' | 'paused'
 }
 
@@ -21,11 +22,17 @@ export const initialSession: Session = { phase: 'entry', archiveReturn: 'entry' 
 
 export function transition(state: Session, action: Action): Session {
   const { phase } = state
-  if (typeof action === 'object') return phase === 'playing' ? { ...state, phase: 'artifact', artifact: action.inspect } : state
+  if (typeof action === 'object') {
+    if (phase !== 'playing') return state
+    return 'operateWorld' in action ? { ...state, phase: 'instrument', worldInstrument: action.operateWorld }
+      : { ...state, phase: 'artifact', artifact: action.inspect }
+  }
   switch (action) {
     case 'play':
       return phase === 'entry' || phase === 'paused' || phase === 'artifact' || phase === 'transitioning'
         ? { phase: 'playing', archiveReturn: state.archiveReturn } : state
+    case 'leaveInstrument':
+      return phase === 'instrument' ? { phase: 'playing', archiveReturn: state.archiveReturn } : state
     case 'operate':
       return phase === 'playing' ? { ...state, phase: 'instrument' } : state
     case 'transition':
