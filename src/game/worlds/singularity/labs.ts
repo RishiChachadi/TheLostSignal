@@ -21,6 +21,8 @@ export function world(r: Room, x: number, y: number, z: number): Triplet {
   return r.side ? [r.x + x, y, r.z + z] : [r.x + z, y, r.z - x]
 }
 
+export const labRibs = (r: Room) => [r.back + .34, r.id === 'quantum' ? -3.15 : -.65, 3.06, r.front - .39]
+
 export function labLayout(r: Room) {
   const [minX, , minZ] = world(r, r.side ? -r.half : r.half, 0, r.back)
   const [maxX, , maxZ] = world(r, r.side ? r.half : -r.half, 0, r.front)
@@ -43,6 +45,8 @@ export function labLayout(r: Room) {
     }
   }
   const walls: Box[] = [
+    box(0, 1.6, r.back + .29, r.half * 2, 3.2, .53),
+    ...labRibs(r).flatMap(z => [-1, 1].map(s => box(s * (r.half - .54), 1.7, z, 1, 3.4, .88))),
     [[minX, 4, (minZ + maxZ) / 2], [.6, 8, maxZ - minZ]],
     [[(minX + maxX) / 2, 4, minZ], [maxX - minX, 8, .6]],
     [[(minX + maxX) / 2, 4, maxZ], [maxX - minX, 8, .6]],
@@ -57,4 +61,10 @@ export function labLayout(r: Room) {
     blockers: [...walls, ...equipment], consoleBox,
     target: { id: r.id, name: r.label, bounds: boxBounds(box(0, 1, r.desk, 2.13, .98, .86)), message: '' },
   }
+}
+
+export function inside(r: Room, x: number, z: number) {
+  if (x >= -10.65) return false
+  if (x >= -14.35) return Math.abs(z - r.door) < 1.7
+  return r.side ? z >= r.z + r.back && z <= r.z + r.front : Math.abs(z - r.z) <= r.half
 }

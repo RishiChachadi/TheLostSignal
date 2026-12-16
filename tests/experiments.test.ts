@@ -49,6 +49,27 @@ describe('Fraunhofer detector', () => {
     function singleWith(o: typeof optics) { return { ...o, two: false } }
     expect(() => probabilities({ ...optics, width: optics.gap })).toThrow()
   })
+  it('counts a whole-second exposure identically at each frame rate and freezes between runs', () => {
+    for (const rate of [100, 1800, 3800, 5000]) {
+      for (const hz of [10, 30, 60, 120, 144]) {
+        const d = new Detector()
+        d.events = true
+        d.rate = rate
+        for (let i = 0; i < hz; i++) d.advance(1 / hz)
+        expect(d.count, rate + ' hits/s at ' + hz + ' Hz').toBe(rate)
+        d.paused = true
+        d.advance(10)
+        expect(d.count).toBe(rate)
+        const first = d.points[0]
+        d.reset()
+        d.paused = false
+        d.advance(10)
+        expect(d.count).toBe(rate / 10)
+        expect(d.points[0]).toBe(first)
+      }
+    }
+  })
+
   it('samples a unit distribution reproducibly in bounded memory', () => {
     const p = probabilities(optics)
     expect(p.every(x => x >= 0)).toBe(true)
@@ -91,6 +112,19 @@ describe('massless rods, absolute angles', () => {
     expect(p.t).toBe(0)
     expect(p.length).toBe(0)
   })
+  it('limits stall recovery to 100 ms before scaling and preserves the resting equilibrium', () => {
+    const p = new Pendulums()
+    p.upper = p.lower = p.offset = 0
+    p.speed = 4
+    p.reset()
+    p.advance(60)
+    expect(p.t).toBeCloseTo(.4, 12)
+    expect(p.distance).toBe(0)
+    expect(energy(p.a)).toBe(0)
+    expect(energy(p.b)).toBe(0)
+    expect(p.length).toBe(24)
+  })
+
   it('separates a perturbed pair and bounds peak energy drift over 120 s', () => {
     const p = new Pendulums()
     const start = [energy(p.a), energy(p.b)]

@@ -221,3 +221,16 @@ The passage shell, merchandise additions, window furnishings, revised original s
 | Ribs, reveal screen, instrument refinements | Original indexed curves, coaxial optical sleeves and curved profiles built from the existing kit. The supplied Gemini references remain composition studies | Geometry remains in the existing material batches. No new runtime models, images or services |
 | Accretion and stars | Original revision of the procedural filament and star atlases. Scientific inspiration is cited in the renderer notes | Same texture count. Filament memory increases by approximately 0.33 MiB at all presets |
 | Walkthrough audio | Recording of the opt-in M12.1 Web Audio graph during actual gameplay, captured with a browser audio stream tap | Evidence only. The playable ambience uses the existing oscillator graph |
+
+## M12.2 · Original procedural laboratory kit
+
+All derivatives in this section are original project work generated locally. The approved Gemini paintings remain composition references only. No external mesh, recording, font, image download or runtime dependency is used.
+
+| Source | Derivative and cost |
+| --- | --- |
+| singularity/chamber.ts, kit.ts | Indexed stone, brass, dark panel, brushed metal, luminous and glass batches per chamber. One baked chart/contact atlas per room at 768² Low or 1536² otherwise, about 3 or 12 MiB RGBA with mips. One 512 × 246 console face each, about 0.64 MiB with mips. |
+| singularity/orrery.ts | Two 512 × 192 clock faces, about 1 MiB combined with mips. Two dynamic hands, three moving markers. Static orbital rings and housings share chamber batches. |
+| singularity/bench.ts, optics.ts | One 1026 × 480 indicated plate, about 2.5 MiB with mips, two moving slit meshes, two 32,768-float sample arrays. No event meshes. |
+| singularity/suspension.ts, pendulums.ts | Shared rods, bearings and bobs. Two feathered 960-vertex ribbons and a 7.5 KiB ring of physical positions. No trail render target. |
+| singularity/ambience.ts | Six additional stereo-panned oscillators in the gesture-owned graph, two per instrument. Live clock impulses, equipment hum and velocity-shaped harmonics. No sample data. |
+| celestial/blackHoleShader.ts | Revised early-out and radial taper on the existing analytical sky. Same three atlases and single draw. |

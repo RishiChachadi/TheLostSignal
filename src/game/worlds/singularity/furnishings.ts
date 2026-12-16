@@ -191,12 +191,14 @@ function door(k: Kit, { side, z, accent }: (typeof entrances)[number], n: number
       const base = 1.58 + 1.57 * Math.sin(a)
       return p(1.57 * Math.cos(a), base + (3.18 - base) * v, .17)
     }, n, 1), origin, limestone)
-    k.panel.box([-12.91, -.135, z], [3.02, .27, 3.18], limestone)
+    k.panel.box([-12.91, -.135, z], [3.06, .27, 3.18], limestone)
     k.panel.box([-12.8, 3.14, z], [3.4, .15, 3.35], dark)
     for (const edge of [-1, 1]) {
       k.stone.box([-12.8, 1.52, z + edge * 1.62], [3.44, 3.08, .12], limestone)
       k.trim.box([-12.8, .012, z + edge * 1.13], [3.1, .02, .042], brass)
     }
+    k.panel.add(panel((u, v) => [-11 + v * -3.44, 1.55 + 1.55 * Math.sin(u * Math.PI),
+      z + 1.55 * Math.cos(u * Math.PI)], n, 2), origin, bronze)
     for (const x of [-11.3, -12.68, -14.12]) {
       band(k.stone, (t, w, d) => [x + .18 * d, 1.55 + (1.49 + .26 * w) * Math.sin(t * Math.PI),
         z + (1.49 + .26 * w) * Math.cos(t * Math.PI)], n, ivory)

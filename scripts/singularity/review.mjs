@@ -1,13 +1,14 @@
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { strict as assert } from 'node:assert'
 import { encodeFilm } from './film.mjs'
 
-const output = process.env.SINGULARITY_EVIDENCE ?? 'docs/screenshots/milestone-12.1a/after'
 const mode = process.argv[2] ?? 'plates'
+const output = process.env.SINGULARITY_EVIDENCE ?? (mode.startsWith('lab') || mode === 'disk'
+  ? 'docs/screenshots/milestone-12.2' : 'docs/screenshots/milestone-12.1a/after')
 const selectedPlate = process.argv[3]
 const native = process.env.SINGULARITY_SOFTWARE !== '1'
 const suffix = native ? 'native' : 'software'
@@ -56,7 +57,7 @@ async function setup(viewport = { width: 1440, height: 810 }, reducedMotion = 'r
     }
     window.singularityGL = () => Object.fromEntries(Object.entries(objects).map(([kind, set]) => [kind, set.size]))
   })
-  if (mode === 'film') {
+  if (mode === 'film' || mode === 'lab-film') {
     await page.addInitScript(() => {
       const connect = AudioNode.prototype.connect
       const taps = new WeakMap()
@@ -161,7 +162,46 @@ async function snapshot(page, label) {
 }
 
 try {
-  if (mode === 'labs') {
+  if (mode === 'lab-perf') {
+    const { measure } = await import('./experiments.mjs')
+    const file = output + '/labs-' + suffix + '.json'
+    const results = []
+    if (selectedPlate === 'resume') {
+      const saved = JSON.parse(await readFile(file, 'utf8'))
+      assert.equal(saved.chrome, browser.version())
+      assert.deepEqual(saved.errors, [])
+      results.push(...saved.results)
+    }
+    async function save() {
+      const report = { chrome: browser.version(), results, errors }
+      await writeFile(file + '.tmp', JSON.stringify(report, null, 2) + '\n')
+      await rename(file + '.tmp', file)
+    }
+    for (const quality of ['low', 'standard', 'high']) {
+      let data = results.find(r => r.quality === quality)
+      if (data?.unloaded) continue
+      if (!data) {
+        data = { quality }
+        results.push(data)
+      }
+      const { context, page } = await setup(quality === 'high' ? { width: 1920, height: 1080 }
+        : { width: 1280, height: 720 }, 'no-preference')
+      await page.getByRole('button', { name: 'Enable ambience' }).click()
+      await play(page, quality)
+      const start = await snapshot(page, 'start')
+      console.log(quality, start.renderer, start.buffer)
+      if (native) assert.doesNotMatch(start.renderer, /swiftshader|llvmpipe/i)
+      if (data.walkthrough) assert.equal(data.walkthrough.route[0].renderer, start.renderer)
+      const duration = quality === 'low' ? 84000 : 30000
+      await measure({ page, frameData, snapshot, aim, duration, data, save })
+      await save()
+      console.log(quality, data.unloaded)
+      await context.close()
+    }
+  } else if (mode === 'lab-active') {
+    const { active } = await import('./active.mjs')
+    await active({ page: (await setup()).page, play, aim, capture, output })
+  } else if (mode === 'labs') {
     const { plates } = await import('./experiments.mjs')
     await plates({ page: (await setup()).page, play, aim, capture, output, selected: selectedPlate })
   } else if (mode === 'disk') {
@@ -293,15 +333,16 @@ try {
         JSON.stringify({ chrome: browser.version(), results, errors }, null, 2) + '\n')
       await context.close()
     }
-  } else if (mode === 'film') {
+  } else if (mode === 'film' || mode === 'lab-film') {
     const { context, page } = await setup({ width: 1280, height: 720 }, 'no-preference')
     await page.getByRole('button', { name: 'Enable ambience' }).click()
-    await play(page, 'high')
-    await page.addStyleTag({ content: '.singularity-toolbar, .reticle, .prompt { visibility: hidden }' })
+    await play(page, mode === 'lab-film' ? 'standard' : 'high')
+    if (mode !== 'lab-film') await page.addStyleTag({ content: '.singularity-toolbar, .reticle, .prompt { visibility: hidden }' })
     const cdp = await context.newCDPSession(page)
-    const frames = []
+    const frames = [], times = []
     cdp.on('Page.screencastFrame', ({ data, sessionId }) => {
       frames.push(Buffer.from(data, 'base64'))
+      times.push(Date.now())
       void cdp.send('Page.screencastFrameAck', { sessionId })
     })
     await page.evaluate(() => {
@@ -309,28 +350,38 @@ try {
       const packets = []
       recorder.ondataavailable = event => packets.push(event.data)
       recorder.start()
-      window.finishSingularityAudio = () => new Promise(resolve => {
-        recorder.onstop = async () => resolve(Array.from(new Uint8Array(await new Blob(packets).arrayBuffer())))
+      window.finishSingularityAudio = () => new Promise((resolve, reject) => {
+        recorder.onstop = () => {
+          const reader = new FileReader()
+          reader.onerror = () => reject(reader.error)
+          reader.onload = () => resolve(reader.result.split(',')[1])
+          reader.readAsDataURL(new Blob(packets))
+        }
         recorder.stop()
       })
     })
     const start = Date.now()
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 86, maxWidth: 1280, maxHeight: 720 })
-    await walk(page, 'w', () => singularityAudit.player.z < 13.15)
-    await walk(page, 'd', () => singularityAudit.player.x > -2.83)
-    await walk(page, 'w', () => singularityAudit.player.z < 3)
-    await page.waitForTimeout(1000)
-    await walk(page, 'd', () => singularityAudit.player.x > 2.23)
-    await walk(page, 'w', () => singularityAudit.player.z < -9.9)
-    const turnStart = Date.now()
-    while (Date.now() - turnStart < 850) {
-      const p = Math.min(1, (Date.now() - turnStart) / 750)
-      await page.evaluate(p => { singularityAudit.player.pitch = -.71 * p }, p)
-      await page.waitForTimeout(28)
+    if (mode === 'lab-film') {
+      const { tour } = await import('./experiments.mjs')
+      await tour(page, true, async label => console.log(label, (Date.now() - start) / 1000))
+    } else {
+      await walk(page, 'w', () => singularityAudit.player.z < 13.15)
+      await walk(page, 'd', () => singularityAudit.player.x > -2.83)
+      await walk(page, 'w', () => singularityAudit.player.z < 3)
+      await page.waitForTimeout(1000)
+      await walk(page, 'd', () => singularityAudit.player.x > 2.23)
+      await walk(page, 'w', () => singularityAudit.player.z < -9.9)
+      const turnStart = Date.now()
+      while (Date.now() - turnStart < 850) {
+        const p = Math.min(1, (Date.now() - turnStart) / 750)
+        await page.evaluate(p => { singularityAudit.player.pitch = -.71 * p }, p)
+        await page.waitForTimeout(28)
+      }
+      await page.keyboard.press('e')
+      await page.waitForFunction(() => singularityAudit.seat.current !== null)
+      await page.waitForTimeout(3500)
     }
-    await page.keyboard.press('e')
-    await page.waitForFunction(() => singularityAudit.seat.current !== null)
-    await page.waitForTimeout(3500)
     await cdp.send('Page.stopScreencast')
     const duration = Date.now() - start
     const audio = await page.evaluate(() => window.finishSingularityAudio())
@@ -338,8 +389,16 @@ try {
     const temporary = await mkdtemp(join(tmpdir(), 'singularity-audio-'))
     try {
       const audioPath = join(temporary, 'ambience.webm')
-      await writeFile(audioPath, Uint8Array.from(audio))
-      await encodeFilm(frames, `${output}/arrival-to-observation.webm`, duration, audioPath)
+      await writeFile(audioPath, Buffer.from(audio, 'base64'))
+      // Hold each actual screencast frame to the next wall timestamp for audio sync.
+      let j = 0
+      const aligned = Array.from({ length: Math.round(duration * .024) }, (_, i) => {
+        while (j + 1 < times.length && times[j + 1] - start <= i * 1000 / 24) j++
+        return frames[j]
+      })
+      console.log({ duration, images: frames.length, encoded: aligned.length })
+      await context.close()
+      await encodeFilm(aligned, output + (mode === 'lab-film' ? '/laws-of-reality.webm' : '/arrival-to-observation.webm'), duration, audioPath)
     } finally {
       await rm(temporary, { recursive: true })
     }

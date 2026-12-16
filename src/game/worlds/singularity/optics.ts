@@ -60,7 +60,9 @@ export class Detector {
   advance(dt: number) {
     if (this.paused || !this.events || this.count === capacity) return
     this.fraction += Math.min(dt, .1) * this.rate
-    while (this.fraction >= 1 && this.count < capacity) {
+    // A whole hit can land a few ulps below 1 after fractional render steps.
+    // Keep the signed remainder so this tolerance cannot accumulate a rate bias.
+    while (this.fraction >= 1 - 1e-9 && this.count < capacity) {
       const q = this.random()
       let lo = 0, hi = bins - 1
       while (lo < hi) {

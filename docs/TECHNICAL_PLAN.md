@@ -239,3 +239,27 @@ Run `ARTIFACT_PREVIEW=1 PLAYWRIGHT_CHROME=1 PLAYWRIGHT_NATIVE_GL=1 npm run test:
 ## M12.1A matched observatory review
 
 The refinement uses `node scripts/singularity/review.mjs benchmark` with the M12.1 route and viewport sizes. The same driver exports the review stills with `plates` and the walkthrough with `film`. `SINGULARITY_EVIDENCE` selects the output directory for a baseline worktree. Run native Chrome with GPU access and confirm the adapter from the raw report. The contact and floor marking textures are static and no new render target is allocated. [Matched evidence and verification record](screenshots/milestone-12.1a/README.md)
+
+## M12.2 · Scientific instruments
+
+Read [the scientific models](SCIENTIFIC_EXPERIMENTS.md), [extension layout](SINGULARITY_ARCHITECTURE.md) and [evidence log](screenshots/milestone-12.2/README.md). The controller lives across quality changes. Each visible instrument has its own renderer with disposable meshes and maps. Simulation stepping follows room occupancy. One shared WebGL canvas has no trail accumulation render target. The existing station audio session owns all oscillators and closes the context on mute, unload, hide and failure.
+
+With desktop GPU access, run the following on loopback. Keep the native benchmark separate from the captures. Confirm the GPU string and inspect the raw counts and frame intervals, including tails. Test all new modes against the development entry. Rerun production exclusion against the build without ARTIFACT_PREVIEW.
+
+```sh
+npm run typecheck
+npm test
+npm run build
+ARTIFACT_PREVIEW=1 PLAYWRIGHT_CHROME=1 PLAYWRIGHT_NATIVE_GL=1 npm run test:e2e -- tests/singularity.spec.ts
+export SINGULARITY_EVIDENCE=docs/screenshots/milestone-12.2
+node scripts/singularity/review.mjs disk
+node scripts/singularity/review.mjs labs
+node scripts/singularity/review.mjs lab-film
+node scripts/singularity/review.mjs lab-perf
+```
+
+The walk driver supplies yaw and pitch between waypoints and uses normal forward input and in-world collision throughout the route. Individual instrument measurements and comparison plates start from specified player positions. The benchmark enables audio, operates each instrument at maximum playback or detection rate, then repeats room visits and unloads. The route includes pauses to operate controls. Chrome requestAnimationFrame intervals describe presentation cadence and include JavaScript and scheduling delays. They cannot isolate shader time.
+
+Use `node scripts/singularity/review.mjs lab-active` to operate each desk and capture the advancing instruments and Archive. The per-shot checks compare elapsed simulation time or accumulated counts before and after the photograph. The benchmark writes a replacement JSON atomically after each measured segment. If interrupted, `node scripts/singularity/review.mjs lab-perf resume` preserves completed segments, checks Chrome version and adapter identity for a partial preset, and warms all rooms before continuing. Use a separate evidence directory for a fresh comparison when rendering or workload changes.
+
+The M12.2 runtime budgets, actual frame intervals and caveats are in the [measurement report](screenshots/milestone-12.2/README.md). All four production worlds still use their existing registry and discovery allowlists. The preview controls and rendering modules enter only through the existing development guard.

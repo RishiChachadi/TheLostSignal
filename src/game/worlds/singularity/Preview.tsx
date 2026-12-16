@@ -1,3 +1,4 @@
+import { labRecords, discover, readLabArchive } from './records'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { PerspectiveCamera, Ray } from 'three'
@@ -100,9 +101,13 @@ function View({
         camera.position.set(...world(r, 0, 1.7, r.desk + 1.85))
         camera.rotation.set(r.id === 'quantum' ? -.026 : .093, r.side ? 0 : Math.PI / 2, 0, 'YXZ')
         const small = innerWidth <= 760
-        camera.setViewOffset(innerWidth, innerHeight, small ? 0 : 185, small ? innerHeight * .25 : 0,
-          innerWidth, innerHeight)
-      } else if (camera.view?.enabled) camera.clearViewOffset()
+        const panel = small ? 0 : 368
+        camera.zoom = Math.min(1, (innerWidth - panel) / (innerHeight * 1.58), small ? .48 : 1)
+        camera.setViewOffset(innerWidth, innerHeight, panel / 2, small ? innerHeight * .255 : 0, innerWidth, innerHeight)
+      } else if (camera.view?.enabled) {
+        camera.zoom = 1
+        camera.clearViewOffset()
+      }
     }
   }, -1)
   return null
@@ -135,6 +140,7 @@ function PreviewStage({
   const [settings] = useState(() => {
     try { return loadSettings(localStorage) } catch { return defaults }
   })
+  const [records, setRecords] = useState<string[]>(readLabArchive)
   const [sound, setSound] = useState(false)
   const [volume, setVolume] = useState(0.55)
   const volumeRef = useRef(volume)
@@ -158,6 +164,14 @@ function PreviewStage({
   const operating = session.phase === 'instrument'
   const running = playing || operating
   const working = active && !failed
+  useEffect(() => {
+    if (failed) {
+      controller.room = null
+      clearInput(controller.input)
+      document.exitPointerLock?.()
+      dispatch('pause')
+    }
+  }, [failed, controller])
   useEffect(() => () => audio.disable(), [audio])
   useEffect(() => {
     if (!working || hidden || !sound) audio.disable()
@@ -165,11 +179,11 @@ function PreviewStage({
   }, [audio, hidden, running, sound, volume, working])
   function toggleSound() {
     if (sound) audio.disable()
-    else void audio.enable((context) => observatoryAmbience(context, () => volumeRef.current))
+    else void audio.enable((context) => observatoryAmbience(context, () => volumeRef.current, controller.instruments))
     setSound(!sound)
   }
   function startPlaying() {
-    if (sound && !audio.enabled) void audio.enable((context) => observatoryAmbience(context, () => volumeRef.current))
+    if (sound && !audio.enabled) void audio.enable((context) => observatoryAmbience(context, () => volumeRef.current, controller.instruments))
     dispatch('play')
   }
 
@@ -208,19 +222,20 @@ function PreviewStage({
   }, [controller, input, player, seat])
   const reset = useCallback(() => {
     leaveSeat()
+    controller.room = null
     resetPlayer(player, spawn)
     resetPlayerMotion(motion, spawn)
     setPhoto(false)
     setTarget(null)
     setNotice('')
-  }, [leaveSeat, motion, player, spawn])
+  }, [controller, leaveSeat, motion, player, spawn])
   function closeInstrument() {
     controller.room = null
     clearInput(input)
     dispatch('pause')
     dispatch('play')
     const canvas = document.querySelector('canvas')
-    canvas?.focus({ preventScroll: true })
+    requestAnimationFrame(() => canvas?.focus({ preventScroll: true }))
     if (relock.current) void canvas?.requestPointerLock?.()?.catch(() => {})
   }
   const pause = useCallback(() => {
@@ -268,8 +283,11 @@ function PreviewStage({
       if (working && playing && document.pointerLockElement)
         look(player, event.movementX, event.movementY, settings.sensitivity)
     }
-    const blur = () => clearInput(input)
+    const blur = () => { clearInput(input); audio.listen(false) }
+    const focus = () => { if (sound && running && !document.hidden) audio.listen(true) }
+    window.addEventListener('focus', focus)
     const down = (event: KeyboardEvent) => {
+      if (session.phase === 'archive' && event.code === 'Escape') dispatch('back')
       if (!working || document.hidden || event.target instanceof HTMLSelectElement ||
         event.target instanceof HTMLInputElement) return
       if (event.code === 'Escape' && playing) {
@@ -307,12 +325,13 @@ function PreviewStage({
       window.removeEventListener('keyup', up)
       window.removeEventListener('resize', resize)
       window.removeEventListener('blur', blur)
+      window.removeEventListener('focus', focus)
       document.removeEventListener('visibilitychange', visibility)
       document.removeEventListener('pointerlockchange', lock)
       document.removeEventListener('mousemove', move)
       reducedQuery.removeEventListener('change', reduce)
     }
-  }, [input, player, playing, working, photo, pause, seat, leaveSeat, togglePhoto, reset, reducedQuery, settings.sensitivity])
+  }, [audio, sound, running, session.phase, input, player, playing, working, photo, pause, seat, leaveSeat, togglePhoto, reset, reducedQuery, settings.sensitivity])
   useEffect(() => {
     if (!notice) return
     const timeout = window.setTimeout(() => setNotice(''), 6200)
@@ -362,11 +381,25 @@ function PreviewStage({
       </div>
     </>}
     {working && operating && controller.room && <Controls room={controller.room} instruments={controller.instruments}
-      close={closeInstrument} record={() => {}} />}
-    {(!working || !running) && <section className="singularity-menu" aria-label="Singularity preview">
+      close={closeInstrument} record={() => setRecords(discover(records, controller.room!))} />}
+    {session.phase === 'archive' && <section className="singularity-menu lab-archive" aria-label="Archive">
+      <h1>Observation archive</h1>
+      {records.length === 0 && <p>Inspect an anomalous record at a console to keep it here.</p>}
+      {Object.values(labRecords).filter(item => records.includes(item.id)).map(item =>
+        <details key={item.id} open>
+          <summary>{item.name}</summary>
+          <p><b>Observed</b> · {item.observed}</p>
+          <p><b>Science</b> · {item.science}</p>
+          <p><b>Fictional anomaly</b> · {item.fiction}</p>
+          <p><i>{item.message}</i></p>
+        </details>)}
+      <button autoFocus onClick={() => dispatch('back')}>Back</button>
+    </section>}
+    {session.phase !== 'archive' && (!working || !running) && <section className="singularity-menu" aria-label="Singularity preview">
       <p>WORLD 04 / DEVELOPMENT PREVIEW</p>
       <h1>{title}</h1>
       {failed && <p role="status">WebGL 2 is unavailable or the graphics context was lost.</p>}
+      {playableHall && <button onClick={() => dispatch('archive')}>Archive · {records.length}</button>}
       <label>Quality
         <select value={quality} onChange={(event) => setQuality(event.target.value as Quality)}>
           <option value="low">Low</option><option value="standard">Standard</option><option value="high">High</option>

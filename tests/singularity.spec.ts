@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { Camera, Mesh, Scene, ShaderMaterial, WebGLRenderer } from 'three'
 import type { Player, PlayerMotion } from '../src/game/core/player'
+import type { Instruments } from '../src/game/worlds/singularity/labs'
 import type { SeatView } from '../src/game/worlds/types'
 import { PROGRESS_KEY } from '../src/game/state/progress'
 
 type Audit = {
+  instruments: Instruments
   player: Player
   motion: PlayerMotion
   camera: Camera
@@ -207,4 +209,157 @@ test.describe('touch preview', () => {
     await page.getByRole('button', { name: 'Photo' }).tap()
     await expect(page.getByRole('button', { name: 'Save photograph' })).toBeVisible()
   })
+})
+
+const desks = [
+  [-23, -9.52, 0, 'Compare clocks'],
+  [-19.68, -2.2, Math.PI / 2, 'Operate optical bench'],
+  [-19.38, 8.9, Math.PI / 2, 'Release pendulums'],
+] as const
+
+async function faceDesk(page: Page, index: number) {
+  const [x, z, yaw, prompt] = desks[index]
+  await page.evaluate(([x, z, yaw]) => {
+    Object.assign(window.singularityAudit!.player, { x, z, yaw, pitch: -.37 })
+  }, [x, z, yaw])
+  await expect(page.locator('.prompt')).toContainText(prompt)
+}
+
+test('operates all labs, restores capture, persists only optional preview discoveries', async ({ page }) => {
+  test.skip(!dev, 'Laboratory preview only')
+  test.setTimeout(110000)
+  const errors: string[] = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('console', e => { if (e.type() === 'error') errors.push(e.text()) })
+  await open(page)
+  const dialog = page.getByRole('dialog')
+  const button = (name: string) => dialog.getByRole('button', { name, exact: true })
+  const pose = () => page.evaluate(() => ({ ...window.singularityAudit!.player }))
+  const lock = () => page.evaluate(() => Boolean(document.pointerLockElement))
+  for (let i = 0; i < desks.length; i++) {
+    await faceDesk(page, i)
+    if (i === 0) {
+      await page.getByText('Capture mouse').click()
+      await expect.poll(lock).toBe(true)
+    }
+    const before = await pose()
+    await page.keyboard.press('e')
+    await expect(dialog).toBeVisible()
+    await expect.poll(lock).toBe(false)
+    for (let j = 0; j < 3; j++) {
+      await button('Quick demo').click()
+      await button('Pause').click()
+      await button('Reset').click()
+      await button('Resume').click()
+    }
+    if (i === 0) {
+      await button('0.6c').click()
+      await expect(dialog).toContainText('1.2500')
+      await button('Gravity').click()
+      await page.getByLabel('Radius').press('Home')
+      await expect(dialog).toContainText('1.01')
+    } else if (i === 1) {
+      await button('One slit').click()
+      await button('Two slits').click()
+      await page.getByLabel('Wavelength').fill('650')
+      await page.getByLabel('Slit width').fill('42')
+      await page.getByLabel('Separation').fill('75')
+      await page.getByLabel('Path distinguishability').press('End')
+      await page.getByLabel('Detection rate').fill('5000')
+      await expect(dialog).toContainText('/ 32768 hits')
+    } else {
+      await button('Identical').click()
+      await button('Trails on').click()
+      await page.getByLabel('Upper angle', { exact: true }).fill('101')
+      await page.getByLabel('Lower angle').fill('52')
+      await page.getByLabel('Playback').selectOption('0.25')
+      await button('Quick demo').click()
+      await expect(button('Inspect anomalous record')).toBeVisible({ timeout: 25000 })
+    }
+    if (i === 2) await page.waitForFunction(() => window.singularityAudit!.instruments.chaos.distance > .9)
+    await button('Pause').click()
+    const physics = () => page.evaluate(() => {
+      const { relativity: r, quantum: q, chaos: c } = window.singularityAudit!.instruments
+      return [r.t, r.tau, r.rate, q.count, q.version, ...q.points.subarray(0, 32),
+        c.t, c.distance, ...c.a, ...c.b, c.head, ...c.history]
+    })
+    const frozen = await physics()
+    await button('Inspect anomalous record').click()
+    expect(await physics()).toEqual(frozen)
+    await expect(dialog).toContainText('fictional observation')
+    if (i === 1) await page.keyboard.press('Escape')
+    else await button('Step away').click()
+    await expect(dialog).toHaveCount(0)
+    expect(await pose()).toEqual(before)
+    if (i === 0) {
+      await expect.poll(lock).toBe(true)
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Resume' }).click()
+    }
+  }
+  await page.reload()
+  await page.getByRole('button', { name: 'Archive · 3' }).click()
+  await expect(page.getByText('Fictional anomaly', { exact: true })).toHaveCount(3)
+  expect(await page.evaluate(key => localStorage.getItem(key), PROGRESS_KEY)).toBeNull()
+  expect(errors).toEqual([])
+})
+
+test.describe('touch instruments', () => {
+  test.use({ viewport: { width: 412, height: 775 }, hasTouch: true, isMobile: true })
+  test('opens and dismisses each desk with taps', async ({ page }) => {
+    test.skip(!dev, 'Laboratory preview only')
+    test.setTimeout(75000)
+    await open(page)
+    for (let i = 0; i < desks.length; i++) {
+      await faceDesk(page, i)
+      await page.getByRole('button', { name: 'Inspect', exact: true }).tap()
+      await page.getByRole('button', { name: 'Quick demo' }).tap()
+      await page.getByRole('button', { name: 'Pause', exact: true }).tap()
+      await page.getByRole('button', { name: 'Step away' }).tap()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
+  })
+})
+
+test('freezes a live exposure on hide and closes the lab audio graph', async ({ page }) => {
+  test.skip(!dev, 'Laboratory preview only')
+  test.setTimeout(60000)
+  await page.addInitScript(() => {
+    window.singularityAudioContexts = []
+    window.AudioContext = class extends AudioContext {
+      constructor() {
+        super()
+        window.singularityAudioContexts!.push(this)
+      }
+    }
+  })
+  const contexts = () => page.evaluate(() => window.singularityAudioContexts!.filter(c => c.state !== 'closed').length)
+  await page.goto('/?preview=singularity&audit=1')
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await click('Enable ambience')
+  await click('Enter preview')
+  await faceDesk(page, 1)
+  await page.keyboard.press('e')
+  await click('Quick demo')
+  const count = () => page.evaluate(() => window.singularityAudit!.instruments.quantum.count)
+  await expect.poll(count).toBeGreaterThan(50)
+  await expect.poll(contexts).toBe(1)
+  const hide = (hidden: boolean) => page.evaluate(value => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, hidden)
+  await hide(true)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect.poll(contexts).toBe(0)
+  const frozen = await count()
+  await page.waitForTimeout(350)
+  expect(await count()).toBe(frozen)
+  await hide(false)
+  await click('Resume')
+  await expect.poll(count).toBeGreaterThan(frozen)
+  await expect.poll(contexts).toBe(1)
+  await click('Pause')
+  await click('Unload preview')
+  await expect.poll(contexts).toBe(0)
+  await expect(page.locator('canvas')).toHaveCount(0)
 })

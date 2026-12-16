@@ -4,7 +4,7 @@ import { memo, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Box3, Frustum, Matrix4, Vector3, type Group } from 'three'
 import type { Quality } from '../../state/settings'
-import { openRooms, type Instruments, type Room } from './labs'
+import { inside, openRooms, type Instruments, type Room } from './labs'
 import { chamber } from './chamber'
 import { orrery } from './orrery'
 import { Observatory, Lighting } from './Observatory'
@@ -38,9 +38,7 @@ export const Laboratories = memo(function Laboratories({ quality, instruments, r
     const { x, z } = camera.position
     hall.current!.visible = x > -14.6
     for (const { root, r, door, inner, updates } of labs) {
-      const here = x < -10.65 && (x < -14.35
-        ? r.side ? z >= r.z + r.back && z <= r.z + r.front : Math.abs(z - r.z) <= r.half
-        : Math.abs(z - r.door) < 1.7)
+      const here = inside(r, x, z)
       if (here && frustum.intersectsBox(inner)) hall.current!.visible = true
       root.visible = here || (x >= -10.65 && frustum.intersectsBox(door) && frustum.intersectsBox(inner)
         && Math.abs(z - r.door) < 2 + (x + 10.65) * 1.12)

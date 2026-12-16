@@ -157,6 +157,28 @@ describe('Observatory access', () => {
     }
   })
 
+  for (const r of openRooms) it('can circle ' + r.id + ' and recover the last safe pose', () => {
+    const [width, rear, front] = {
+      relativity: [6.1, -3.7, 3.24], quantum: [3, -2.34, 1.8], chaos: [5.65, -3.5, 3.1],
+    }[r.id]
+    const [x, , z] = world(r, 0, 0, front)
+    const player = { ...arrival, x, z }
+    const motion = createPlayerMotion(player)
+    for (const [u, v] of [[width, front], [width, rear], [-width, rear], [-width, front], [0, front]]) {
+      const [tx, , tz] = world(r, u, 0, v)
+      player.yaw = Math.atan2(player.x - tx, player.z - tz)
+      let seconds = Math.hypot(player.x - tx, player.z - tz) / 2.6
+      for (; seconds > 0; seconds -= .1) stepPlayer(player, motion, 0, 1, false, Math.min(.1, seconds), collision)
+      expect(player.x).toBeCloseTo(tx, 6)
+      expect(player.z).toBeCloseTo(tz, 6)
+      expect(motion.grounded).toBe(true)
+    }
+    player.x = NaN
+    stepPlayer(player, motion, 0, 0, false, .01, collision)
+    expect(player.x).toBeCloseTo(x, 6)
+    expect(player.z).toBeCloseTo(z, 6)
+  })
+
   it('stays outside saved world IDs and production connections', () => {
     expect(isWorldId('singularity')).toBe(false)
     expect(worldList.flatMap(world => world.connections.map(connection => connection.targetWorldId)))

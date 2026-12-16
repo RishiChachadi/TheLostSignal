@@ -7,7 +7,7 @@ import type { Triplet } from '../receiver/layout'
 import type { StaticGeometry } from '../../rendering/staticGeometry'
 import { band, panel } from './kit'
 import { brass, bronze, createKit, dark, ivory, light, limestone, silver } from './structure'
-import type { Room } from './labs'
+import { labRibs, type Room } from './labs'
 
 export const circle = 2 * Math.PI
 const origin: Triplet = [0, 0, 0]
@@ -124,7 +124,44 @@ export function chamber(r: Room, quality: Quality) {
   k.stone.box([0, height, (back + front) / 2], [2 * half, .4, front - back], wall)
   // Elliptic ivory ribs wrap over the panorama and continue down to plated feet.
   const spring = q ? 2.8 : 3.35
-  for (const z of [back + .34, -.65, 3.06, front - .39]) {
+  // Inset bays and side instruments break up the window returns.
+  const ribs = labRibs(r)
+  for (const s of [-1, 1]) {
+    for (let j = 1; j < ribs.length; j++) {
+      if (r.side && s > 0 && j === 3) continue
+      const length = ribs[j] - ribs[j - 1] - .66
+      const z = (ribs[j] + ribs[j - 1]) / 2
+      const x = s * (half - .18)
+      k.panel.box([x, 2.21, z], [.09, 4.42, length], q ? '#242739' : '#7d7d76')
+      k.stone.chamferBox([x - s * .06, 2.1, z], [.11, 3.36, length - .25], .035, q ? wall : '#d1c8b9')
+      for (const h of [.26, 3.99, 4.28]) {
+        k.stone.chamferBox([s * (half - .31), h, z], [.43, .2, length + .12], .04, limestone)
+        k.glow.box([s * (half - .42), h - .11, z], [.05, .023, length - .14], r.color)
+      }
+      if (length < 2.15) continue
+      const scale = Math.min(1.42, length * .43)
+      for (const radius of [.35, .78, .88, 1]) {
+        band(k.trim, (t, u, v) => [x - s * (.19 + .07 * v),
+          2.1 + (radius * scale + .046 * u) * Math.cos(t * circle),
+          z + (radius * scale + .046 * u) * Math.sin(t * circle)], n, radius === 1 ? brass : bronze)
+      }
+      for (let m = 0; m < 24; m++) {
+        const a = m * circle / 24
+        k.trim.box([x - s * .224, 2.1 + .67 * scale * Math.cos(a), z + .67 * scale * Math.sin(a)],
+          [.04, m % 3 ? .08 : .19, .028], brass, [a, 0, 0])
+      }
+      k.trim.add(new CylinderGeometry(.16, .24, .17, 16), [x - s * .19, 2.1, z], brass, [0, 0, s * Math.PI / 2])
+    }
+  }
+  // Shallow soffit curved through the arch shoulders.
+  for (let i = 0; i < 16; i++) {
+    k.stone.add(panel((u, v) => {
+      const a = (i + .006 + u * .988) * Math.PI / 16
+      return [(half - .14) * Math.cos(a), spring + (height - spring - .16) * Math.sin(a),
+        back + v * (front - back)]
+    }, 3, 1), origin, i % 4 ? wall : limestone)
+  }
+  for (const z of ribs) {
     for (const [offset, w, d, material, color] of [
       [.12, .52, .65, k.stone, ivory], [.64, .09, .59, k.trim, bronze],
       [.73, .045, .55, k.glow, q ? '#b9b9ff' : light], [.775, .1, .46, k.stone, limestone],
@@ -147,7 +184,7 @@ export function chamber(r: Room, quality: Quality) {
   for (const y of [1.07, 5.7, 7.8].filter(y => y < height))
     k.trim.box([0, y, back + .11], [half * 2, .06, .16], silver)
   for (let i = -3; i <= 3; i++) {
-    const x = (i + .5) * half / 3
+    const x = r.side && i === 0 ? .05 : r.side && i === 1 ? 5.04 : (i + .5) * half / 3
     if (x >= half) continue
     k.metal.box([x, height / 2, back + .06], [.095, height, .2], silver)
     k.trim.box([x, .54, back + .44], [.065, 1.08, .065], bronze)
@@ -159,6 +196,10 @@ export function chamber(r: Room, quality: Quality) {
   for (const s of [-1, 1]) {
     k.stone.chamferBox([s * .78, .59, desk], [.23, 1, .65], .06, ivory)
     k.trim.box([s * .62, .59, desk + .29], [.05, .89, .045], brass)
+  }
+  for (let i = -6; i <= 6; i++) {
+    k.metal.box([i * .077, .49, desk + .28], [.022, .43, .035], bronze)
+    k.metal.box([i * .077, .49, desk - .28], [.022, .43, .035], bronze)
   }
   const tilt = -.86
   k.stone.chamferBox([0, 1.055, desk], [2.08, .78, .21], .07, ivory, [tilt, 0, 0])
@@ -190,7 +231,17 @@ export function chamber(r: Room, quality: Quality) {
   }
   function finish() {
     const lit = { side: DoubleSide, vertexColors: true }
-    mesh(k.stone.finish(), new MeshLambertMaterial(lit))
+    const stone = k.stone.finish()
+    const positions = stone.getAttribute('position')
+    const colors = stone.getAttribute('color')
+    for (let i = 0; i < positions.count; i++) {
+      const y = positions.getY(i), z = positions.getZ(i)
+      const shade = (.65 + .38 * Math.min(1, y)) * (1 - .35 * Math.max(0, (y - 4) / 6))
+      const bounce = Math.exp(-Math.abs(z) / 3)
+      colors.setXYZ(i, colors.getX(i) * shade, colors.getY(i) * shade,
+        colors.getZ(i) * shade * (1 + (q ? .7 : .09) * bounce))
+    }
+    mesh(stone, new MeshLambertMaterial(lit))
     mesh(k.panel.finish(), new MeshLambertMaterial(lit))
     mesh(k.trim.finish(), new MeshStandardMaterial({ ...lit, metalness: .43, roughness: .33 }))
     mesh(k.metal.finish(), new MeshStandardMaterial({ ...lit, metalness: .31, roughness: .41 }))

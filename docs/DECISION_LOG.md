@@ -198,3 +198,9 @@ The preview remains outside the registered worlds and save IDs. M12.2–M12.5 in
 Baseline `d84c674` was preserved in matched native Chrome plates. The glazing bows to the same perimeter and the hall, chamber doors, benches, instruments and traversal remain on the same coordinates. A stepped architectural section, quieter ivory/champagne materials and baked light gradients give the gallery depth while preserving its scenic status. The arrival screen has one full instrument face on each side.
 
 Thin raised floor trim lost coverage at grazing distances, with some coincident trim pieces near intersections. A single anisotropically filtered atlas now combines the same astronomical plan and contact shading. We revised the stone grain after a first render showed excessive repetition across large surfaces. The lens remains anchored in the same space and renderer, with a higher centre, a wider apparent radius and clearer grazing illumination. Owner review is pending. [Matched plates, video and measurements](screenshots/milestone-12.1a/README.md)
+
+## M12.2 · Laboratory sightlines and preview state
+
+Preserve the three west door axes without teleporting the observer or duplicating the black hole. Open a north-facing clock gallery, a narrower axial optical lab and a wider west-facing pendulum hall. The shared fixed sky takes priority over repeating the identical backdrop in the three Gemini compositions. Use adjacent safety drums so physical paths never have to collide to compare them. Keep illustrative orbits independent of the stationary clock.
+
+Keep the production registry and progress allowlist intact. The preview follows the worldDiscoveries shape under a separate versioned key. Archive enrolment comes only from a deliberate anomaly inspection. The fictional recorder may show an impossible value or copy an existing trace into its own small display. It cannot write into simulation state. Keep the Event Horizon Walk sealed.
