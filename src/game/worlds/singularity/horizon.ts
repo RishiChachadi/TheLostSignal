@@ -57,6 +57,28 @@ export const shell: Box[] = [
     [0.6, 11.2, 5.52],
   ],
 ]
+// Low plinths and the pilasters of the gallery project beyond the envelope.
+export const galleryBounds: Box[] = [-1, 1].flatMap((side): Box[] => [
+  [
+    [hallX - 20, 0.32, hallZ + side * 11.28],
+    [39.34, 0.64, 0.34],
+  ],
+  ...Array.from(
+    { length: 7 },
+    (_, i): Box => [
+      [endX + 5 * (i + 1), 2.1, hallZ + side * 11.16],
+      [0.43, 4.2, 0.6],
+    ],
+  ),
+  [
+    [hallX - 0.7, 1.54, hallZ + side * 3.51],
+    [0.22, 3.08, 1.5],
+  ],
+  [
+    [hallX + 0.23, 1.54, hallZ + side * 3.11],
+    [0.46, 3.08, 0.7],
+  ],
+])
 export const foundations: Box[] = hallRibs.flatMap((x) =>
   [-1, 1].map(
     (side): Box => [

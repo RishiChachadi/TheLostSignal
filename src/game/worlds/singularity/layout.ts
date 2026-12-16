@@ -1,4 +1,4 @@
-import { dialX, hallZ, seatBoxes, equipment, seatPoint, doorCeiling, eastDoor, foundations, guards as rails, plinth, promenade, shell, vestibule } from './horizon'
+import { galleryBounds, dialX, hallZ, seatBoxes, equipment, seatPoint, doorCeiling, eastDoor, foundations, guards as rails, plinth, promenade, shell, vestibule } from './horizon'
 import { labLayout, openRooms } from './labs'
 import type { Box, Triplet } from '../receiver/layout'
 import type { SpawnPoint, WorldCollisionData, WorldInspectable } from '../types'
@@ -111,7 +111,7 @@ const instrumentBounds: readonly Box[] = [
   [[armillary.x, 1.43, armillary.z], [1.72, 2.86, 1.72]],
   [[telescope.x, 1.34, telescope.z - 0.17], [1.4, 2.68, 1.62]],
 ]
-const blockers = [...wallBoxes, ...windowBounds, ...guards, ...bases, ...shell, ...vestibule, ...foundations, ...equipment, ...labs.flatMap(l => l.blockers)]
+const blockers = [...wallBoxes, ...windowBounds, ...guards, ...bases, ...shell, ...vestibule, ...foundations, ...galleryBounds, ...equipment, ...labs.flatMap(l => l.blockers)]
 export const collision: WorldCollisionData = {
   floors: [hallFloor, passageFloor, ...labs.flatMap(l => l.floors), ...promenade],
   obstacles: [...blockers, ...labs.map(l => l.consoleBox), ...instrumentBounds, ...benchBounds, ...seatBoxes, ...rails, ...plinth].map(obstacle),

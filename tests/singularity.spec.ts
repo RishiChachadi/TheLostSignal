@@ -1,3 +1,4 @@
+import { dialX, hallZ, seatPoint, walk as promenadePoint } from '../src/game/worlds/singularity/horizon'
 import { expect, test, type Page } from '@playwright/test'
 import type { Camera, Mesh, Scene, ShaderMaterial, WebGLRenderer } from 'three'
 import type { Player, PlayerMotion } from '../src/game/core/player'
@@ -362,4 +363,106 @@ test('freezes a live exposure on hide and closes the lab audio graph', async ({ 
   await click('Unload preview')
   await expect.poll(contexts).toBe(0)
   await expect(page.locator('canvas')).toHaveCount(0)
+})
+
+async function faceTransit(page: Page) {
+  await page.evaluate(
+    ([x, z]) => {
+      Object.assign(window.singularityAudit!.player, { x, z, yaw: Math.PI / 2, pitch: 0 })
+    },
+    [dialX + 2.22, hallZ],
+  )
+  await expect(page.locator('.prompt')).toContainText('Inspect the transit instrument')
+}
+
+test('rests on the walk, photographs the lens and returns to the standing pose', async ({ page }) => {
+  test.skip(!dev, 'Requires the development preview')
+  await open(page)
+  const [x, , z] = promenadePoint(84, -1.29)
+  await page.evaluate(
+    ([x, z, dx, dz]) => {
+      Object.assign(window.singularityAudit!.player, { x, z, yaw: Math.atan2(x - dx, z - dz), pitch: -0.72 })
+    },
+    [x, z, seatPoint[0], seatPoint[2]],
+  )
+  await expect(page.locator('.prompt')).toContainText('meridian bench')
+  await page.keyboard.press('e')
+  const camera = () => page.evaluate(() => window.singularityAudit!.camera.position.toArray())
+  await expect.poll(camera).toEqual([...seatPoint])
+  await page.keyboard.press('p')
+  const saved = page.waitForEvent('download')
+  await page.getByText('Save photograph').click()
+  expect((await saved).suggestedFilename()).toMatch(/singularity.*png/)
+  await page.getByText('Close photo mode').click()
+  await page.keyboard.press('e')
+  await expect.poll(camera).toEqual([x, 1.7, z])
+  await page.keyboard.press('Escape')
+  await page.getByText('Resume').click()
+  await expect.poll(camera).toEqual([x, 1.7, z])
+  await page.keyboard.press('r')
+  await expect.poll(camera).toEqual([-5.7, 1.7, 21.9])
+})
+
+test('aligns, cancels, repeats and leaves the preview boundary with keyboard and mouse', async ({ page }) => {
+  test.skip(!dev, 'Requires the development preview')
+  test.setTimeout(60000)
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (e) => {
+    if (e.type() === 'error') errors.push(e.text())
+  })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await open(page)
+  await faceTransit(page)
+  const pose = () => page.evaluate(() => ({ ...window.singularityAudit!.player }))
+  const before = await pose()
+  const dialog = page.getByRole('dialog', { name: 'The Last Experiment' })
+  const begin = dialog.getByText('Begin the last experiment')
+  await page.keyboard.press('e')
+  await expect(dialog).toContainText('Aligning')
+  await expect(begin).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  for (let i = 0; i < 2; i++) {
+    if (i === 0) await page.getByRole('button', { name: 'Inspect', exact: true }).click()
+    else await page.keyboard.press('e')
+    await expect(begin).toBeVisible({ timeout: 10000 })
+    await expect(dialog).toContainText('measurement continued')
+    if (i === 0) await begin.click()
+    else {
+      await begin.focus()
+      await page.keyboard.press('Enter')
+    }
+    await expect(dialog).toContainText('development preview ends here')
+    await expect(begin).toHaveCount(0)
+    await dialog.getByText('Step away').click()
+    await expect(dialog).toHaveCount(0)
+    expect(await pose()).toEqual(before)
+  }
+  await page.keyboard.down('s')
+  await expect.poll(async () => (await pose()).x).toBeGreaterThan(before.x + 0.45)
+  await page.keyboard.up('s')
+  await page.getByText('Pause', { exact: true }).click()
+  await expect(page.getByText('Archive · 0')).toBeVisible()
+  expect(await page.evaluate((key) => localStorage.getItem(key), PROGRESS_KEY)).toBeNull()
+  expect(errors).toEqual([])
+})
+
+test.describe('touch transit', () => {
+  test.use({ viewport: { width: 412, height: 775 }, hasTouch: true, isMobile: true })
+  test('skips mechanical motion and permits repeat activation by touch', async ({ page }) => {
+    test.skip(!dev, 'Requires the development preview')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(page)
+    await faceTransit(page)
+    for (let i = 0; i < 2; i++) {
+      await page.getByRole('button', { name: 'Inspect', exact: true }).tap()
+      const begin = page.getByText('Begin the last experiment')
+      await expect(begin).toBeVisible({ timeout: 1500 })
+      await begin.tap()
+      await expect(page.getByRole('dialog')).toContainText('keep exploring')
+      await page.getByText('Step away').tap()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
+  })
 })

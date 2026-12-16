@@ -7,7 +7,7 @@ import { strict as assert } from 'node:assert'
 import { encodeFilm } from './film.mjs'
 
 const mode = process.argv[2] ?? 'plates'
-const output = process.env.SINGULARITY_EVIDENCE ?? (mode.startsWith('lab') || mode === 'disk'
+const output = process.env.SINGULARITY_EVIDENCE ?? (mode.startsWith('walk-') ? 'docs/screenshots/milestone-12.3' : mode.startsWith('lab') || mode === 'disk'
   ? 'docs/screenshots/milestone-12.2' : 'docs/screenshots/milestone-12.1a/after')
 const selectedPlate = process.argv[3]
 const native = process.env.SINGULARITY_SOFTWARE !== '1'
@@ -57,7 +57,7 @@ async function setup(viewport = { width: 1440, height: 810 }, reducedMotion = 'r
     }
     window.singularityGL = () => Object.fromEntries(Object.entries(objects).map(([kind, set]) => [kind, set.size]))
   })
-  if (mode === 'film' || mode === 'lab-film') {
+  if (mode === 'film' || mode.endsWith('-film')) {
     await page.addInitScript(() => {
       const connect = AudioNode.prototype.connect
       const taps = new WeakMap()
@@ -162,9 +162,13 @@ async function snapshot(page, label) {
 }
 
 try {
-  if (mode === 'lab-perf') {
-    const { measure } = await import('./experiments.mjs')
-    const file = output + '/labs-' + suffix + '.json'
+  if (mode === 'walk-plates') {
+    const { plates } = await server.ssrLoadModule('/scripts/singularity/walk.mjs')
+    await plates({ page: (await setup()).page, play, aim, capture, output, selected: selectedPlate })
+  } else if (mode === 'lab-perf' || mode === 'walk-perf') {
+    const walk = mode === 'walk-perf'
+    const { measure } = walk ? await server.ssrLoadModule('/scripts/singularity/walk.mjs') : await import('./experiments.mjs')
+    const file = output + (walk ? '/walk-' : '/labs-') + suffix + '.json'
     const results = []
     if (selectedPlate === 'resume') {
       const saved = JSON.parse(await readFile(file, 'utf8'))
@@ -333,11 +337,11 @@ try {
         JSON.stringify({ chrome: browser.version(), results, errors }, null, 2) + '\n')
       await context.close()
     }
-  } else if (mode === 'film' || mode === 'lab-film') {
+  } else if (mode === 'film' || mode.endsWith('-film')) {
     const { context, page } = await setup({ width: 1280, height: 720 }, 'no-preference')
     await page.getByRole('button', { name: 'Enable ambience' }).click()
-    await play(page, mode === 'lab-film' ? 'standard' : 'high')
-    if (mode !== 'lab-film') await page.addStyleTag({ content: '.singularity-toolbar, .reticle, .prompt { visibility: hidden }' })
+    await play(page, mode.endsWith('-film') ? 'standard' : 'high')
+    if (mode === 'film') await page.addStyleTag({ content: '.singularity-toolbar, .reticle, .prompt { visibility: hidden }' })
     const cdp = await context.newCDPSession(page)
     const frames = [], times = []
     cdp.on('Page.screencastFrame', ({ data, sessionId }) => {
@@ -362,7 +366,10 @@ try {
     })
     const start = Date.now()
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 86, maxWidth: 1280, maxHeight: 720 })
-    if (mode === 'lab-film') {
+    if (mode === 'walk-film') {
+      const { tour } = await server.ssrLoadModule('/scripts/singularity/walk.mjs')
+      await tour(page,true,async label=>console.log(label,(Date.now()-start)/1000))
+    } else if (mode === 'lab-film') {
       const { tour } = await import('./experiments.mjs')
       await tour(page, true, async label => console.log(label, (Date.now() - start) / 1000))
     } else {
@@ -398,7 +405,7 @@ try {
       })
       console.log({ duration, images: frames.length, encoded: aligned.length })
       await context.close()
-      await encodeFilm(aligned, output + (mode === 'lab-film' ? '/laws-of-reality.webm' : '/arrival-to-observation.webm'), duration, audioPath)
+      await encodeFilm(aligned, output + (mode === 'walk-film' ? '/last-experiment.webm' : mode === 'lab-film' ? '/laws-of-reality.webm' : '/arrival-to-observation.webm'), duration, audioPath)
     } finally {
       await rm(temporary, { recursive: true })
     }

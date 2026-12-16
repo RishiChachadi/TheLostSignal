@@ -64,41 +64,7 @@ export async function plates({ page, play, aim, capture, output, selected }) {
 // collision and player loop. Never write player position on the connected tour.
 export async function tour(page, film, log) {
   const click = name => page.getByRole('button', { name, exact: true }).click()
-  async function turn(x, z, y = 1.7) {
-    await page.evaluate(async ([x, z, y, duration]) => {
-      const { player: p } = singularityAudit
-      const a = p.yaw, b = p.pitch
-      const delta = Math.atan2(p.x - x, p.z - z) - a
-      const yaw = Math.atan2(Math.sin(delta), Math.cos(delta))
-      const pitch = Math.atan2(y - 1.7, Math.hypot(p.x - x, p.z - z))
-      if (duration > 500) duration = Math.max(450, Math.abs(yaw) * 670, Math.abs(pitch) * 1300)
-      const start = performance.now()
-      await new Promise(resolve => requestAnimationFrame(function smooth(t) {
-        const u = Math.min(1, Math.max(0, (t - start) / duration))
-        const f = u * u * (3 - 2 * u)
-        p.yaw = a + f * yaw
-        p.pitch = b + f * (pitch - b)
-        if (u === 1) resolve()
-        else requestAnimationFrame(smooth)
-      }))
-    }, [x, z, y, film ? 810 : 245])
-  }
-  async function walk(x, z) {
-    await turn(x, z)
-    await page.keyboard.down('w')
-    try {
-      await page.waitForFunction(([x, z]) => {
-        const { player, input } = singularityAudit
-        if (Math.hypot(player.x - x, player.z - z) < .17) {
-          input.keys.delete('KeyW')
-          return true
-        }
-      }, [x, z], { timeout: 18000 })
-    } catch (error) {
-      console.error({ x, z, stoppedAt: await page.evaluate(() => singularityAudit.player) })
-      throw error
-    } finally { await page.keyboard.up('w') }
-  }
+  const { turn, walk } = navigation(page,film)
   await walk(-5.7, 12.4)
   await walk(-2.68, 12.4)
   await walk(-2.68, .3)
@@ -214,4 +180,43 @@ export async function measure({ page, frameData, snapshot, aim, duration, data, 
   await page.waitForTimeout(1100)
   data.unloaded = await page.evaluate(() => singularityGL())
   return data
+}
+
+export function navigation(page,film) {
+  async function turn(x, z, y = 1.7) {
+    await page.evaluate(async ([x, z, y, duration]) => {
+      const { player: p } = singularityAudit
+      const a = p.yaw, b = p.pitch
+      const delta = Math.atan2(p.x - x, p.z - z) - a
+      const yaw = Math.atan2(Math.sin(delta), Math.cos(delta))
+      const pitch = Math.atan2(y - 1.7, Math.hypot(p.x - x, p.z - z))
+      if (duration > 500) duration = Math.max(450, Math.abs(yaw) * 670, Math.abs(pitch) * 1300)
+      const start = performance.now()
+      await new Promise(resolve => requestAnimationFrame(function smooth(t) {
+        const u = Math.min(1, Math.max(0, (t - start) / duration))
+        const f = u * u * (3 - 2 * u)
+        p.yaw = a + f * yaw
+        p.pitch = b + f * (pitch - b)
+        if (u === 1) resolve()
+        else requestAnimationFrame(smooth)
+      }))
+    }, [x, z, y, film ? 810 : 245])
+  }
+  async function walk(x, z) {
+    await turn(x, z)
+    await page.keyboard.down('w')
+    try {
+      await page.waitForFunction(([x, z]) => {
+        const { player, input } = singularityAudit
+        if (Math.hypot(player.x - x, player.z - z) < .17) {
+          input.keys.delete('KeyW')
+          return true
+        }
+      }, [x, z], { timeout: 18000 })
+    } catch (error) {
+      console.error({ x, z, stoppedAt: await page.evaluate(() => singularityAudit.player) })
+      throw error
+    } finally { await page.keyboard.up('w') }
+  }
+  return { turn, walk }
 }

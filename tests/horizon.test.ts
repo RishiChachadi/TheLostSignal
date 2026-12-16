@@ -1,8 +1,31 @@
+import { Group, InstancedMesh, Matrix4, Mesh, Ray, Texture, Vector3 } from 'three'
+import { findInspectable } from '../src/game/interactions/inspect'
+import { scoreWeights } from '../src/game/worlds/singularity/ambience'
+import { FinalExperiment } from '../src/game/worlds/singularity/finalExperiment'
+import {
+  galleryBounds,
+  equipment,
+  seatBoxes,
+  foundations,
+  shell,
+  vestibule,
+  plinth,
+  hallX,
+  seatPoint,
+  dialX,
+  eastDoor,
+  endX,
+  hallZ,
+  length,
+  walk,
+  width,
+} from '../src/game/worlds/singularity/horizon'
 import { expect, it } from 'vitest'
 import { canStand3D } from '../src/game/core/collision'
 import { createPlayerMotion, stepPlayer } from '../src/game/core/player'
-import { arrival, collision } from '../src/game/worlds/singularity/layout'
-import { dialX, eastDoor, endX, hallZ, length, walk, width } from '../src/game/worlds/singularity/horizon'
+import { arrival, collision, targets } from '../src/game/worlds/singularity/layout'
+import { masonry, ribs } from '../src/game/worlds/singularity/masonry'
+import { transitInstrument } from '../src/game/worlds/singularity/sanctuary'
 
 it('walks from the observatory to the aperture and back on foot at 10 Hz', () => {
   const p = { ...arrival, x: 8, z: eastDoor }
@@ -27,8 +50,6 @@ it('guards both rails and the widening bays even during a jump', () => {
     }
 })
 
-import { FinalExperiment } from '../src/game/worlds/singularity/finalExperiment'
-
 it('gates the preview handoff on measurement and an explicit one-shot choice', () => {
   const last = new FinalExperiment()
   for (const reduced of [false, true]) {
@@ -44,5 +65,91 @@ it('gates the preview handoff on measurement and an explicit one-shot choice', (
     last.dismiss()
     expect(last.phase).toBe('idle')
     expect(last.alignment).toBe(0)
+  }
+})
+
+it('keeps the aisle clear, blocks equipment and recovers corrupted bridge and hall poses', () => {
+  for (const [[x, y, z]] of [
+    ...galleryBounds,
+    ...equipment,
+    ...seatBoxes,
+    ...foundations,
+    ...shell,
+    ...vestibule,
+    ...plinth,
+  ])
+    expect(canStand3D(x, y > 10 ? y : 0, z, collision)).toBe(false)
+  for (const side of [-1, 1]) {
+    for (let x = endX; x <= hallX; x += 0.25) expect(canStand3D(x, 0, hallZ + side * 11.5, collision)).toBe(false)
+    for (let z = 0.1; z < 11.5; z += 0.22) {
+      expect(canStand3D(endX, 0, hallZ + side * z, collision)).toBe(false)
+      if (z >= 2.76) expect(canStand3D(hallX, 0, hallZ + side * z, collision)).toBe(false)
+    }
+  }
+  for (const [x, , z] of [walk(85), walk(48), walk(14), [dialX, 0, hallZ + 3.2]]) {
+    const player = { ...arrival, x, z }
+    const motion = createPlayerMotion(player)
+    expect(canStand3D(x, 0, z, collision)).toBe(true)
+    player.z = Infinity
+    stepPlayer(player, motion, 0, 0, false, 0.08, collision)
+    expect([player.x, player.z, motion.grounded]).toEqual([x, z, true])
+  }
+})
+
+it('uses the same short ray at the meridian seat and the final transit', () => {
+  for (const [eye, point, id] of [
+    [walk(84, -1.29, 1.7), [seatPoint[0], 0.52, seatPoint[2]], 'horizon-bench'],
+    [[dialX + 2.26, 1.7, hallZ], [dialX, 1.72, hallZ], 'last-experiment'],
+  ] as const) {
+    const origin = new Vector3(...eye)
+    const direction = new Vector3(...point).sub(origin).normalize()
+    expect(findInspectable(new Ray(origin, direction), targets, collision.occluders)?.id).toBe(id)
+    origin.addScaledVector(direction, -2)
+    expect(findInspectable(new Ray(origin, direction), targets, collision.occluders)).toBeNull()
+  }
+})
+
+it('crossfades continuously through both thresholds without leaking into the laboratory mix', () => {
+  expect(scoreWeights(-23, -18)).toEqual({ station: 1, walk: 0, last: 0 })
+  expect(scoreWeights(40, eastDoor)).toEqual({ station: 0, walk: 1, last: 0 })
+  expect(scoreWeights(dialX, hallZ)).toEqual({ station: 0, walk: 0, last: 1 })
+  for (const z of [hallZ, eastDoor]) {
+    let previous = scoreWeights(10, z)
+    for (let x = 10; x < 64; x += 0.1) {
+      const weights = scoreWeights(x, z)
+      expect(weights.station + weights.walk + weights.last).toBeCloseTo(1)
+      expect(Math.abs(previous.walk - weights.walk)).toBeLessThan(0.02)
+      previous = weights
+    }
+  }
+})
+
+it('disposes the shared stone, moving frame and both sets of rib instances once', () => {
+  for (const quality of ['low', 'standard', 'high'] as const) {
+    const shop = masonry(quality)
+    const root = new Group()
+    ribs(shop, root, [new Matrix4(), new Matrix4().makeTranslation(0, 0, 10)])
+    ribs(shop, root, [new Matrix4()], true)
+    transitInstrument(shop, root)
+    const counts = new Map<object, number>()
+    function watch(resource: { addEventListener: (kind: 'dispose', listener: () => void) => void }) {
+      if (counts.has(resource)) return
+      counts.set(resource, 0)
+      resource.addEventListener('dispose', () => counts.set(resource, counts.get(resource)! + 1))
+    }
+    let instances = 0
+    root.traverse((object) => {
+      if (!(object instanceof Mesh)) return
+      if (object instanceof InstancedMesh) {
+        watch(object)
+        instances++
+      }
+      watch(object.geometry)
+      watch(object.material)
+      for (const value of Object.values(object.material)) if (value instanceof Texture) watch(value)
+    })
+    expect(instances).toBe(6)
+    shop.dispose()
+    expect([...counts.values()].every((count) => count === 1)).toBe(true)
   }
 })

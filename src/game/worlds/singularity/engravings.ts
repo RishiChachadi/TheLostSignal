@@ -55,7 +55,9 @@ export function engravings(low: boolean, interior = false) {
       for (const r of [0.28, 0.38, 0.92, 1.63, 1.73]) orbit(0, y, scale * r, weight * (r === 1.63 ? 0.052 : 0.03))
       orbit(0, y, scale * 0.224, 0.02, true)
       for (let i = 0; i < 72; i++) {
-        const a = (i * tau) / 72
+        // Each late chart counts a complete turn, then carries on past its own zero.
+        const overrun = interior ? 0 : Math.max(0, y - 84) / 120
+        const a = (i * tau) / 72 * (1 + overrun)
         c.save()
         c.translate(0, y)
         c.rotate(a)

@@ -108,6 +108,16 @@ export function promenade(shop: Workshop) {
     ] as const)
       batch.add(new CylinderGeometry(top, r, d, 24), walk(s, l, h), color)
     const [x, , z] = walk(s, l)
+    // The last index has crossed the blank part of its arc. The laboratories never read these dials.
+    const side = l > 0 ? -1 : 1
+    const dial = (a: number, r: number): Triplet => [x + side * 0.19, 1.19 + r * Math.cos(a), z + r * Math.sin(a)]
+    k.panel.add(new CylinderGeometry(0.17, 0.17, 0.047, 40), [x + side * 0.16, 1.19, z], dark, [0, 0, Math.PI / 2])
+    k.trim.add(new TorusGeometry(0.17, 0.018, 6, 40), dial(0, 0), brass, [0, Math.PI / 2, 0])
+    for (let i = -14; i <= 14; i++) {
+      const a = i * 0.137
+      connector(k.trim, dial(a, 0.15), dial(a, i % 5 ? 0.128 : 0.099), 0.008, 0.008, ivory)
+    }
+    connector(k.glow, dial(0, 0), dial(s > 100 ? 2.56 : 0.92, 0.134), 0.011, 0.011, '#ffcc84')
     const angle = 0.46
     const tube = (d: number): Triplet => [x, 1.39 + d * Math.sin(angle), z - d * Math.cos(angle)]
     k.trim.add(new TorusGeometry(0.26, 0.021, 6, 36), tube(0), brass, [0, Math.PI / 2, 0])

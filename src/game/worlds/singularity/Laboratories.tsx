@@ -1,4 +1,5 @@
 import type { FinalExperiment } from './finalExperiment'
+import { hallX, hallZ } from './horizon'
 import { Horizon } from './Horizon'
 import { suspension } from './suspension'
 import { opticalBench } from './bench'
@@ -15,7 +16,8 @@ function aperture(x: number, z: number) {
   return new Box3(new Vector3(x - .35, 0, z - 1.63), new Vector3(x + .35, 3.3, z + 1.63))
 }
 
-const east = aperture(16, -3.9)
+// The return bend can see the north window and side wall even when the east door is out of frame.
+const observatory = new Box3(new Vector3(-12, -1, -19), new Vector3(12, 16, 24))
 
 function build(r: Room, quality: Quality, instruments: Instruments) {
   const shop = chamber(r, quality)
@@ -40,7 +42,8 @@ export const Laboratories = memo(function Laboratories({ quality, instruments, r
     const { frustum, matrix } = view
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     const { x, z } = camera.position
-    hall.current!.visible = x > -14.6 && (x < 16 || (z > -33 && (z < -12 || frustum.intersectsBox(east))))
+    const inSanctuary = x < hallX - .7 && Math.abs(z - hallZ) < 12
+    hall.current!.visible = !inSanctuary && x > -14.6 && (x < 16 || frustum.intersectsBox(observatory))
     for (const { root, r, door, inner, updates } of labs) {
       const here = inside(r, x, z)
       if (here && frustum.intersectsBox(inner)) hall.current!.visible = true
