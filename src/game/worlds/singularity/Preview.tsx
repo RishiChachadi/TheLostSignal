@@ -116,14 +116,7 @@ function View({
 }
 
 function createController(spawn: SpawnPoint, onFailure: () => void) {
-  let current: AudioContext | null = null
-  const audio = createStationAudioSession(() => {
-    if (!window.AudioContext) return null
-    // Retire the old graph even if a second gesture arrives during the station's short release tail.
-    if (current && current.state !== 'closed') void current.close()
-    current = new AudioContext()
-    return current
-  })
+  const audio = createStationAudioSession(() => window.AudioContext ? new AudioContext() : null)
   return {
     final: new FinalExperiment(), instruments: createInstruments(), room: null as Room | null,
     player: { ...spawn }, motion: createPlayerMotion(spawn), input: createInput(),

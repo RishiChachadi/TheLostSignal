@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Matrix4, PerspectiveCamera, Quaternion, Ray, Vector3 } from 'three'
 import { captureRendererPng, formatPhotoFilename, saveLocalPhotograph } from './photography'
 import {
@@ -380,6 +380,12 @@ export function WorldCanvas({
   lampFluctuateId, onFocusControl, ...view
 }: Omit<WorldProps, 'poseRef' | 'comfortRef'>) {
   const comfortRef = useRef<HTMLDivElement>(null)
+  const [reduced, setReduced] = useState(reducedMotion.matches)
+  useEffect(() => {
+    const update = () => setReduced(reducedMotion.matches)
+    reducedMotion.addEventListener('change', update)
+    return () => reducedMotion.removeEventListener('change', update)
+  }, [])
   const Scene = activeWorld.Scene
   const env = activeWorld.metadata.environment
   const render = useMemo(() => activeWorld.render ? { ...receiverRenderConfig, antialias: activeWorld.render.antialias, toneMappingExposure: activeWorld.render.exposure } : receiverRenderConfig, [activeWorld])
@@ -404,7 +410,7 @@ export function WorldCanvas({
           quality={quality}
           operating={view.operating}
           running={view.playing || view.operating}
-          reducedMotion={reducedMotion.matches}
+          reducedMotion={reduced}
           instrument={instrument}
           onFocusControl={onFocusControl}
           anomalyState={view.anomalyState}

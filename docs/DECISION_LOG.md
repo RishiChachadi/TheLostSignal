@@ -210,3 +210,11 @@ Keep the production registry and progress allowlist intact. The preview follows 
 Start from 7a48156. Leave the western scientific rooms, their optional Archive and the production world registry alone. The early 107 m prototype returned too far west. Its hall intersected the sightline from the original panorama to the fixed lens. Extend the tangent and reduce the bend radius, placing the far hall east of the original central view. The resulting 120.12 m route gives both a long axial view and a changing view across the curve. The black hole becomes prominent on the bend. This delays the simultaneous bridge and disk framing in the first painting.
 
 The hall uses an axial gallery with pierced webs, a segmented luminous vault and a stepped dark recess. A transit telescope rotates inside the fixed bearing ring. The late dial and floor engravings overrun their divisions without affecting the models or moving the camera. Deliberate activation stops in the same hall and is repeatable. No production or M13 transition is registered. [Review evidence](screenshots/milestone-12.3/README.md)
+
+## M12.4 · Production integration and asset replacement
+
+Keep the Anomaly dial and the matching ivory arrival dial as explicit close-range crossings. Loading the destination preserves a return anchor near each dial. The overt threshold veil conceals the chart-to-world change of basis and the renderer switch. The longer approach reading is still an optional fictional record. A completed crossing also records the dial within the same save update.
+
+Put the observatory simulations and score behind a lazy visit definition. Reuse the existing desktop and touch shell, the versioned world save and the shared Archive. Copy preview observations once using their existing IDs. Ship the transit's readiness message as a reversible local interaction. Keep the scene procedural and use its ring transforms as the contract for the optional local Blender exports.
+
+[Verification](screenshots/milestone-12.4/README.md)

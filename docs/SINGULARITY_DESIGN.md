@@ -47,3 +47,11 @@ Follow the rings into the ivory hall. The central transit instrument responds fr
 The bridge music is an original score. Slow overlapping swells unfold into intervals of near silence and then a closer pair of slightly separated tones in the hall. The sound does not imply acoustic propagation through space. The fixed lens and the survival of the structure belong to the fiction.
 
 [Owner review, photographs and walkthrough](screenshots/milestone-12.3/README.md)
+
+## M12.4 · The production route
+
+Approach the quiet dial at the end of The Anomaly and use **Cross into The Singularity**. The opposite face of the dial is behind you in the ivory arrival corridor. Turn and inspect it to walk back to the terminal platform. Follow the corridor into the observatory. The optional laboratories line the west wall, and the promenade starts to the east. Exploration, seating and photography use the normal game controls. Chapter ambience volume is available in the shared Settings.
+
+The transit aligns and reports its final measurement. Activation displays that the transit is ready. **Step away** and Escape return to the same position, and you can walk back through the observatory at any time. Readiness lives only in the active inspection session. The production Archive uses the three established laboratory record IDs and keeps the observed result, scientific explanation and fictional anomaly distinct.
+
+[Production evidence](screenshots/milestone-12.4/README.md)

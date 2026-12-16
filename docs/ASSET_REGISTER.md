@@ -246,3 +246,7 @@ All new runtime assets were authored in this repository. The approved [walk](../
 | singularity/exterior.ts, sanctuary.ts | Original proxy glazing, domes, arcades, light diffusers, black disk and brass transit. One untextured disk draw, one pivot group for the rotating instrument, all other pieces merged by material and visibility group. [Measured scene costs](screenshots/milestone-12.3/README.md). |
 | singularity/ambience.ts | Nine original sine voices, nine stereo panners, per-voice level envelopes and one foundation bus added to the existing opt-in context. No sample files. |
 | scripts/singularity/walk.mjs | Development screenshots and a recording of the game image and live Web Audio graph. Evidence only, zero runtime cost. |
+
+## M12.4 · Ring compatibility slot
+
+The Event Horizon ring asset slot reuses the existing local GLB loader and installs instanced geometry only when a validated replacement for the selected preset is available. This milestone ships the existing procedural models and textures. The optional slot requires zero additional model bytes. [Ring handoff and asset record requirements](SINGULARITY_ASSET_INTEGRATION.md)

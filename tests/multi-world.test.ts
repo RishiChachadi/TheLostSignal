@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ANOMALY_KEY } from '../src/game/anomalies/anomaly'
 import { createStationAudio, createStationAudioSession } from '../src/game/signal/canyonAudio'
 import {
-  clearWorldProgress, defaultWorldProgress, discoverWorldEntry, PROGRESS_KEY, readWorldProgress,
+  clearWorldProgress, defaultWorldProgress, discoverWorldEntry, importSingularityArchive, PROGRESS_KEY, readWorldProgress,
   recordWorldTransition, saveWorldProgress, unlockWorld,
 } from '../src/game/state/progress'
 import { initialSession, transition } from '../src/game/state/session'
@@ -96,6 +96,23 @@ describe('Multi-world persistence and M07A.5 compatibility', () => {
     expect(progress.currentSpawnId).toBe('entry')
     expect(progress.unlockedWorlds).toEqual(['receiver', 'memory-tide'])
     expect(storage.getItem(TRANSMISSION_KEY)).toBe('["001"]')
+  })
+
+  it('imports only recognised preview observations once and preserves the current save', () => {
+    const previewKey = 'lost-signal:singularity-preview:v1'
+    const original = JSON.stringify({ version: 1, worldDiscoveries: { singularity: [
+      'singularity-clock-agreement', 'singularity-clock-agreement', 'unrecognised',
+    ] } })
+    const storage = memoryStorage({ [previewKey]: original })
+    const saved = recordWorldTransition(storage, defaultWorldProgress(), 'anomaly', 'arrival')
+    const migrated = importSingularityArchive(storage, saved)
+    expect(migrated).toEqual({ ...saved, worldDiscoveries: { singularity: ['singularity-clock-agreement'] } })
+    expect(storage.getItem(previewKey)).toBe(original)
+    expect(readWorldProgress(storage)).toEqual(migrated)
+    expect(importSingularityArchive(storage, migrated)).toBe(migrated)
+    clearWorldProgress(storage)
+    const reset = readWorldProgress(storage)
+    expect(importSingularityArchive(storage, reset)).toBe(reset)
   })
 
   it('persists unlocked worlds, transitions, return spawns, and world discoveries accurately', () => {

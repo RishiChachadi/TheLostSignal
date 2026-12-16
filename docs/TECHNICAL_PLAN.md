@@ -299,3 +299,19 @@ cd docs/screenshots/milestone-12.3
 timeout 20s ffprobe -v error -count_packets -show_streams -show_format last-experiment.webm
 timeout -k 5 95s ffmpeg -nostdin -v error -xerror -err_detect explode -progress pipe:1 -i last-experiment.webm -map 0:v:0 -map 0:a:0 -fps_mode passthrough -f null -
 ```
+
+## M12.4 · Production Singularity
+
+Build once before launching a production browser suite. Keep that output directory fixed until the suite closes. Replacing hashed lazy chunks while a journey is in progress can interrupt the later handoff.
+
+```sh
+npm run typecheck
+npm test
+npm run build
+PLAYWRIGHT_CHROME=1 PLAYWRIGHT_NATIVE_GL=1 ANOMALY_FRESH_JOURNEY=1 timeout -k 10 790s npm run test:e2e -- tests/anomaly-world.spec.ts -g 'walks all four'
+PLAYWRIGHT_CHROME=1 PLAYWRIGHT_NATIVE_GL=1 timeout -k 10 360s npm run test:e2e -- tests/singularity-production.spec.ts
+```
+
+Set `ANOMALY_EVIDENCE_DIR` for fresh-route screenshots and `SINGULARITY_PRODUCTION_EVIDENCE` for laboratory shots. The browser driver reads the existing player-enabled diagnostics and uses normal inputs for every movement and interaction. It writes no debug pose or progress shortcuts on the fresh route. Targeted tests seed the arrival or terminal save to isolate the chapter.
+
+Set `SINGULARITY_PRODUCTION_BENCH=low` and select the case named **runs the production laboratory, seat and hall route** for the sustained native sample. Use `standard` or `high` for individual round trips. Record renderer and power state, close other graphics workloads, and leave screenshot and video capture off. Each completed preset writes its own JSON report by atomic replacement. [Evidence and test results](screenshots/milestone-12.4/README.md)

@@ -249,6 +249,8 @@ export function createStationAudioSession(createContext: () => AudioContext | nu
   let pending = false
   let epoch = 0
   let released: Promise<void> | undefined
+  let listening = false
+  let ambienceVolume = 1
   return {
     get enabled() {
       return enabled
@@ -267,6 +269,7 @@ export function createStationAudioSession(createContext: () => AudioContext | nu
         if (!context) return
         nextGraph = createStationAudio(context)
         worldAmbience = createAmbience?.(context)
+        worldAmbience?.listen(listening, ambienceVolume)
         graph = nextGraph
         await context.resume()
         if (epoch !== session || graph !== nextGraph || !enabled) {
@@ -284,7 +287,9 @@ export function createStationAudioSession(createContext: () => AudioContext | nu
     update(active: boolean, passageMix: number, ambientHum = true, coldInterior = false) {
       graph?.update(enabled && active && !worldAmbience, passageMix, ambientHum, coldInterior)
     },
-    listen(active: boolean, volume?: number) {
+    listen(active: boolean, volume = ambienceVolume) {
+      listening = active
+      ambienceVolume = volume
       worldAmbience?.listen(active, volume)
     },
     walk(distance: number, x: number, z: number) {
@@ -309,6 +314,7 @@ export function createStationAudioSession(createContext: () => AudioContext | nu
     },
     disable() {
       enabled = false
+      listening = false
       this.dispose()
     },
   }

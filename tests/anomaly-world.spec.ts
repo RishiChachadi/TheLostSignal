@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+import { walk, hallX, hallZ, dialX } from '../src/game/worlds/singularity/horizon'
 import { PROGRESS_KEY } from '../src/game/state/progress'
 import { aim, aimAt, approachReceiver, enterWithDrag, forwardUntil, installDragMode, readPose } from './receiver-controls'
 
@@ -191,14 +192,48 @@ test('walks all four Anomaly districts in production and restores a safe anchor 
   await north(-482)
   await north(-500.7)
   await aim(page, -.12, .35)
+  if (fresh) {
+    await expect(page.locator('.prompt')).toContainText('Cross into The Singularity')
+    await capture(page, 'anomaly-dial')
+    await page.keyboard.press('KeyE')
+    await expect(diagnostics).toHaveAttribute('data-world', 'singularity', { timeout: 30_000 })
+    await expect.poll(async () => (await readPose(page)).z).toBeCloseTo(21.9, 1)
+    await capture(page, 'singularity-arrival')
+    await reachLastExperiment(page)
+    await expect(page.getByRole('dialog', { name: 'The Last Experiment' })).toContainText('The scale ended')
+    await page.getByRole('button', { name: 'Begin the last experiment' }).click()
+    await expect(page.getByRole('dialog')).toContainText('Step away to keep exploring')
+    await capture(page, 'readiness')
+    await page.getByRole('button', { name: 'Step away' }).click()
+    const save = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), PROGRESS_KEY)
+    expect(save.unlockedWorlds).toEqual(['receiver', 'memory-tide', 'cold-storage', 'anomaly', 'singularity'])
+    expect(save.worldDiscoveries.anomaly).toContain('anomaly-threshold')
+    expect(save.worldDiscoveries.singularity).toBeUndefined()
+    await page.reload()
+    await enterWithDrag(page)
+    await expect.poll(async () => (await readPose(page)).z).toBeCloseTo(21.9, 1)
+    await aimAt(page, -5.7, 1.53, 23.4)
+    await expect(page.locator('.prompt')).toContainText('Return to The Anomaly')
+    await page.keyboard.press('KeyE')
+    await expect(diagnostics).toHaveAttribute('data-world', 'anomaly', { timeout: 30_000 })
+    await expect.poll(async () => (await readPose(page)).z).toBeCloseTo(-498.7, 1)
+    await capture(page, 'reverse-transition')
+    expect(errors).toEqual([])
+    return
+  }
+  // The distant reading is still available outside the close crossing range.
+  await aim(page, Math.PI)
+  await forwardUntil(page, ({ z }) => z >= -499)
+  await aim(page, -.12, .35)
   await expect(page.locator('.prompt')).toContainText('The quiet dial')
   await page.keyboard.press('KeyE')
   await expect(page.locator('.notice')).toContainText('There is no reply')
   await expect(diagnostics).toHaveAttribute('data-world', 'anomaly')
   await page.keyboard.down('KeyW')
-  await page.waitForTimeout(1000)
+  await page.waitForTimeout(2000)
   await page.keyboard.up('KeyW')
   expect((await readPose(page)).z).toBeGreaterThan(-502.2)
+  await expect.poll(async () => (await readPose(page)).z).toBeLessThan(-501.6)
   await capture(page, 'production-threshold')
   const reachedEnd = Date.now()
   if (evidence) await writeFile(evidence + '/production-route.json', JSON.stringify({
@@ -399,3 +434,66 @@ async function returnToEarlierWorlds(page: Page) {
   await page.keyboard.press('KeyE')
   await expect(diagnostics).toHaveAttribute('data-world', 'receiver')
 }
+
+
+// Navigation uses real drag look and movement on the shipped build. The existing
+// user-facing diagnostics supply read-only pose feedback to the driver.
+async function reachLastExperiment(page: Page) {
+  async function go(x: number, z: number, tolerance = .82) {
+    const from = await readPose(page)
+    const dx = x - from.x, dz = z - from.z
+    const length = Math.hypot(dx, dz)
+    if (length < tolerance) return
+    await aimAt(page, x, 1.7, z)
+    try {
+      await forwardUntil(page, p => ((p.x - x) * dx + (p.z - z) * dz) / length >= -tolerance)
+    } catch (error) {
+      throw new Error('Stalled on the route to ' + x + ', ' + z + ' at ' + JSON.stringify(await readPose(page)), { cause: error })
+    }
+  }
+  await go(-5.7, 12.8, .42)
+  await go(-2.55, 12.8, .32)
+  await go(-2.55, -3.9, .27)
+  await aimAt(page, 8, 7.6, -15)
+  await capture(page, 'observatory')
+  await go(8, -3.9, .29)
+  await go(22, -3.9, .35)
+  await capture(page, 'event-horizon-walk')
+  for (const distance of [34, 45, 57, 69, 81, 91, 101, 111, 120]) {
+    const [x, , z] = walk(distance)
+    await go(x, z)
+  }
+  await go(hallX - 3, hallZ, .35)
+  await capture(page, 'last-experiment')
+  await go(dialX + 2.6, hallZ, .38)
+  await aimAt(page, dialX, 1.8, hallZ)
+  await expect(page.locator('.prompt')).toContainText('Inspect the transit instrument')
+  await page.keyboard.press('KeyE')
+  await expect(page.getByText('Begin the last experiment')).toBeVisible({ timeout: 12_000 })
+}
+
+test('opens the production Archive with one copy of each imported record and preserves the saved world', async ({ page }) => {
+  await page.addInitScript((key) => {
+    if (localStorage.getItem(key)) return
+    localStorage.setItem(key, JSON.stringify({
+      version: 1, currentWorldId: 'cold-storage', currentSpawnId: 'arrival',
+      unlockedWorlds: ['receiver', 'memory-tide', 'cold-storage'],
+      worldDiscoveries: { 'cold-storage': ['cold-restoration-bench'] }, returnSpawns: {},
+    }))
+    localStorage.setItem('lost-signal:singularity-preview:v1', JSON.stringify({
+      version: 1, worldDiscoveries: { singularity: ['singularity-clock-agreement', 'singularity-detector-edge',
+        'singularity-clock-agreement', 'singularity-twin-traces', 'unknown'] },
+    }))
+  }, PROGRESS_KEY)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Read the archive' }).click()
+  await expect(page.getByText('Fictional anomaly', { exact: true })).toHaveCount(3)
+  await capture(page, 'archive')
+  await page.reload()
+  await page.getByRole('button', { name: 'Read the archive' }).click()
+  await expect(page.getByText('Fictional anomaly', { exact: true })).toHaveCount(3)
+  const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), PROGRESS_KEY)
+  expect(saved.currentWorldId).toBe('cold-storage')
+  expect(saved.worldDiscoveries['cold-storage']).toEqual(['cold-restoration-bench'])
+  expect(saved.unlockedWorlds).not.toContain('singularity')
+})
