@@ -1,3 +1,4 @@
+import { labLayout, openRooms } from './labs'
 import type { Box, Triplet } from '../receiver/layout'
 import type { SpawnPoint, WorldCollisionData, WorldInspectable } from '../types'
 import { boxBounds } from '../../interactions/inspect'
@@ -47,6 +48,17 @@ export const entrances = [
   { side: 1, z: -3.9, title: 'EVENT HORIZON WALK', accent: '#d1a082', index: '↗' },
 ] as const
 
+export const openDoor = (z: number) => openRooms.some(r => r.door === z)
+const labs = openRooms.map(labLayout)
+const west: Box[] = []
+let start = -18.25
+for (const r of openRooms) {
+  west.push([[-hallHalfWidth, 2.6, (start + r.door - 1.57) / 2], [.52, 5.2, r.door - 1.57 - start]])
+  west.push([[-hallHalfWidth, 4.16, r.door], [.52, 2.08, 3.14]])
+  start = r.door + 1.57
+}
+west.push([[-hallHalfWidth, 2.6, (start + 15.95) / 2], [.52, 5.2, 15.95 - start]])
+
 const halfPassage = entryWidth / 2
 const hallFloor = { minX: -hallHalfWidth, maxX: hallHalfWidth, minZ: -18.6, maxZ: rear, topY: 0 }
 const passageFloor = { minX: entryX - halfPassage - 0.34, maxX: entryX + halfPassage + 0.34,
@@ -54,7 +66,7 @@ const passageFloor = { minX: entryX - halfPassage - 0.34, maxX: entryX + halfPas
 const widthWest = entryX - halfPassage + hallHalfWidth
 const widthEast = hallHalfWidth - entryX - halfPassage
 export const wallBoxes: readonly Box[] = [
-  [[-hallHalfWidth, 2.6, -1.15], [0.52, 5.2, 34.2]],
+  ...west,
   [[hallHalfWidth, 2.6, -1.15], [0.52, 5.2, 34.2]],
   [[-hallHalfWidth + widthWest / 2, passageHeight / 2, rear], [widthWest, passageHeight, 0.46]],
   [[hallHalfWidth - widthEast / 2, passageHeight / 2, rear], [widthEast, passageHeight, 0.46]],
@@ -89,22 +101,23 @@ export const bases: readonly Box[] = [
   ...ribs.flatMap((z) => [-1, 1].map((side): Box =>
     [[side * ribBaseX, 0.78, z], [1.02, 1.56, 0.69]])),
   ...southInstrumentBays.map((x): Box => [[x, .47, rear - .34], [3.92, .94, .58]]),
-  ...entrances.map(({ side, z }): Box => [[side * (hallHalfWidth - 0.38), 1.93, z], [0.65, 3.86, 4.05]]),
+  ...entrances.filter(e => !openDoor(e.z)).map(({ side, z }): Box => [[side * (hallHalfWidth - 0.38), 1.93, z], [0.65, 3.86, 4.05]]),
   ...consoles.map(({ x, z }): Box => [[x, 0.61, z], [1.84, 1.22, 0.82]]),
 ]
 const instrumentBounds: readonly Box[] = [
   [[armillary.x, 1.43, armillary.z], [1.72, 2.86, 1.72]],
   [[telescope.x, 1.34, telescope.z - 0.17], [1.4, 2.68, 1.62]],
 ]
-const blockers = [...wallBoxes, ...windowBounds, ...guards, ...bases]
+const blockers = [...wallBoxes, ...windowBounds, ...guards, ...bases, ...labs.flatMap(l => l.blockers)]
 export const collision: WorldCollisionData = {
-  floors: [hallFloor, passageFloor],
-  obstacles: [...blockers, ...instrumentBounds, ...benchBounds].map(obstacle),
-  ceilings: [{ ...passageFloor, minZ: rear - 0.24, bottomY: passageHeight }],
+  floors: [hallFloor, passageFloor, ...labs.flatMap(l => l.floors)],
+  obstacles: [...blockers, ...labs.map(l => l.consoleBox), ...instrumentBounds, ...benchBounds].map(obstacle),
+  ceilings: [{ ...passageFloor, minZ: rear - 0.24, bottomY: passageHeight }, ...labs.map(l => l.ceiling)],
   occluders: blockers.map(boxBounds),
 }
 
 export const targets: readonly WorldInspectable[] = [
+  ...labs.map(l => l.target),
   {
     id: 'armillary-sphere',
     name: 'Inspect armillary sphere',

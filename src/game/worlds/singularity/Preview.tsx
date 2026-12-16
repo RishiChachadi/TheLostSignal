@@ -11,7 +11,9 @@ import { defaults, loadSettings, renderScale, type Quality } from '../../state/s
 import { DEFAULT_MOVEMENT_CONFIG } from '../registry'
 import type { SpawnPoint, WorldCollisionData, WorldInspectable } from '../types'
 import { DragLook, JumpButton, MoveStick } from '../../../ui/TouchControls'
-import { Observatory } from './Observatory'
+import { Laboratories } from './Laboratories'
+import { createInstruments, openRooms, world, type Room } from './labs'
+import { Controls } from './Controls'
 import { arrival, collision, targets } from './layout'
 import { GraphicsBoundary } from '../../../ui/GraphicsBoundary'
 import { findInspectable } from '../../interactions/inspect'
@@ -44,6 +46,7 @@ function View({
   const ray = useMemo(() => new Ray(), [])
   const lastTarget = useRef<WorldInspectable | null>(null)
   useEffect(() => {
+    gl.domElement.tabIndex = -1
     gl.domElement.setAttribute('aria-label', 'First-person view of The Singularity')
     capture.current = async () => {
       if (document.hidden) return
@@ -76,7 +79,7 @@ function View({
       stepPlayer(player, motion, ...movement(input), input.jump, dt, collision, DEFAULT_MOVEMENT_CONFIG, spawn)
     }
     input.jump = false
-    if (playing) controller.audio.walk(0, player.x, player.z)
+    if (playing || controller.room) controller.audio.walk(0, player.x, player.z)
     if (seat.current) camera.position.set(...seat.current.position)
     else camera.position.set(player.x, motion.y + DEFAULT_MOVEMENT_CONFIG.eyeHeight, player.z)
     camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
@@ -91,12 +94,23 @@ function View({
       if (input.inspect && target) onSeat(target)
     }
     input.inspect = false
-  })
+    if (camera instanceof PerspectiveCamera) {
+      const r = controller.room
+      if (r) {
+        camera.position.set(...world(r, 0, 1.7, r.desk + 1.85))
+        camera.rotation.set(r.id === 'quantum' ? -.026 : .093, r.side ? 0 : Math.PI / 2, 0, 'YXZ')
+        const small = innerWidth <= 760
+        camera.setViewOffset(innerWidth, innerHeight, small ? 0 : 185, small ? innerHeight * .25 : 0,
+          innerWidth, innerHeight)
+      } else if (camera.view?.enabled) camera.clearViewOffset()
+    }
+  }, -1)
   return null
 }
 
 function createController(spawn: SpawnPoint, onFailure: () => void) {
   return {
+    instruments: createInstruments(), room: null as Room | null,
     player: { ...spawn }, motion: createPlayerMotion(spawn), input: createInput(),
     seat: { current: null as WorldInspectable['seat'] | null }, onFailure,
     audio: createStationAudioSession(() => window.AudioContext ? new AudioContext() : null),
@@ -104,12 +118,12 @@ function createController(spawn: SpawnPoint, onFailure: () => void) {
 }
 
 function PreviewStage({
-  spawn = labSpawn, collision = labCollision, targets = [], children, title,
+  spawn = labSpawn, collision = labCollision, targets = [], playableHall = false, title,
 }: {
   spawn?: SpawnPoint
   collision?: WorldCollisionData
   targets?: readonly WorldInspectable[]
-  children?: (quality: Quality) => React.ReactNode
+  playableHall?: boolean
   title: string
 }) {
   const [session, dispatch] = useReducer(transition, initialSession)
@@ -125,7 +139,7 @@ function PreviewStage({
   const [volume, setVolume] = useState(0.55)
   const volumeRef = useRef(volume)
   volumeRef.current = volume
-  const playableHall = Boolean(children)
+  const relock = useRef(false)
   const audio = controller.audio
   const [quality, setQuality] = useState(settings.quality)
   const [size, setSize] = useState(() => [devicePixelRatio, innerWidth, innerHeight] as const)
@@ -141,12 +155,14 @@ function PreviewStage({
   const [reduced, setReduced] = useState(reducedQuery.matches)
   const capture = useRef<(() => Promise<void>) | null>(null)
   const playing = session.phase === 'playing'
+  const operating = session.phase === 'instrument'
+  const running = playing || operating
   const working = active && !failed
   useEffect(() => () => audio.disable(), [audio])
   useEffect(() => {
     if (!working || hidden || !sound) audio.disable()
-    else audio.listen(playing)
-  }, [audio, hidden, playing, sound, volume, working])
+    else audio.listen(running)
+  }, [audio, hidden, running, sound, volume, working])
   function toggleSound() {
     if (sound) audio.disable()
     else void audio.enable((context) => observatoryAmbience(context, () => volumeRef.current))
@@ -163,6 +179,18 @@ function PreviewStage({
     clearInput(input)
   }, [input, seat])
   const select = useCallback((item: WorldInspectable) => {
+    const room = openRooms.find(r => r.id === item.id)
+    if (room) {
+      controller.room = room
+      clearInput(input)
+      relock.current = Boolean(document.pointerLockElement)
+      if (relock.current) {
+        unlockingForPhoto.current = true
+        document.exitPointerLock()
+      }
+      dispatch('operate')
+      return
+    }
     if (!item.seat) {
       setNotice(item.message)
       return
@@ -177,7 +205,7 @@ function PreviewStage({
     clearInput(input)
     setSeated(true)
     setNotice('')
-  }, [input, player, seat])
+  }, [controller, input, player, seat])
   const reset = useCallback(() => {
     leaveSeat()
     resetPlayer(player, spawn)
@@ -186,11 +214,21 @@ function PreviewStage({
     setTarget(null)
     setNotice('')
   }, [leaveSeat, motion, player, spawn])
+  function closeInstrument() {
+    controller.room = null
+    clearInput(input)
+    dispatch('pause')
+    dispatch('play')
+    const canvas = document.querySelector('canvas')
+    canvas?.focus({ preventScroll: true })
+    if (relock.current) void canvas?.requestPointerLock?.()?.catch(() => {})
+  }
   const pause = useCallback(() => {
+    controller.room = null
     clearInput(input)
     document.exitPointerLock?.()
     dispatch('pause')
-  }, [input])
+  }, [controller, input])
   const exit = () => {
     pause()
     setActive(false)
@@ -288,9 +326,9 @@ function PreviewStage({
           dpr={renderScale(quality, ...size)}
           gl={{ antialias: false, powerPreference: 'high-performance' }}
           camera={{ near: 0.06, far: 520, fov: 59 }}
-          frameloop={hidden ? 'never' : playing ? 'always' : 'demand'}
+          frameloop={hidden ? 'never' : running ? 'always' : 'demand'}
         >
-          {children?.(quality)}
+          {playableHall && <Laboratories quality={quality} instruments={controller.instruments} running={running} />}
           <BlackHole quality={quality} reduced={reduced} />
           <View controller={controller} spawn={spawn} collision={collision} targets={targets}
             quality={quality} playing={playing} photo={photo} capture={capture}
@@ -323,7 +361,9 @@ function PreviewStage({
         </>}
       </div>
     </>}
-    {(!working || !playing) && <section className="singularity-menu" aria-label="Singularity preview">
+    {working && operating && controller.room && <Controls room={controller.room} instruments={controller.instruments}
+      close={closeInstrument} record={() => {}} />}
+    {(!working || !running) && <section className="singularity-menu" aria-label="Singularity preview">
       <p>WORLD 04 / DEVELOPMENT PREVIEW</p>
       <h1>{title}</h1>
       {failed && <p role="status">WebGL 2 is unavailable or the graphics context was lost.</p>}
@@ -352,7 +392,5 @@ function PreviewStage({
 
 export function Preview() {
   if (parameters.get('stage') === 'celestial') return <PreviewStage title="Celestial laboratory" />
-  return <PreviewStage title="The Singularity" spawn={arrival} collision={collision} targets={targets}>
-    {quality => <Observatory quality={quality} />}
-  </PreviewStage>
+  return <PreviewStage title="The Singularity" spawn={arrival} collision={collision} targets={targets} playableHall />
 }

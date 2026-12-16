@@ -97,12 +97,12 @@ describe('Observatory access', () => {
     expect(canStand3D(0, 1.4, windowFront(0), collision)).toBe(false)
   })
 
-  it('grounds both instruments, the closed doors and bench in collision while preserving the aisle', () => {
+  it('grounds both instruments, the door jambs and bench in collision while preserving the aisle', () => {
     for (const { x, z } of [armillary, telescope, bench]) {
       expect(canStand3D(x, 0, z, collision)).toBe(false)
     }
     for (const { side, z } of entrances) {
-      expect(canStand3D(side * (hallHalfWidth - .52), .49, z, collision)).toBe(false)
+      expect(canStand3D(side * (hallHalfWidth - .52), .49, z, collision)).toBe(side < 0 && z === -10)
     }
     expect(canStand3D(0, 0, -4, collision)).toBe(true)
   })

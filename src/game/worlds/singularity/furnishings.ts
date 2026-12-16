@@ -2,7 +2,7 @@ import { CylinderGeometry, Euler, SphereGeometry, TorusGeometry, Vector3 } from 
 import { StaticGeometry } from '../../rendering/staticGeometry'
 import type { Triplet } from '../receiver/layout'
 import type { Quality } from '../../state/settings'
-import { armillary, bench, benchPoint, consoles, entrances, hallHalfWidth, telescope } from './layout'
+import { openDoor, armillary, bench, benchPoint, consoles, entrances, hallHalfWidth, telescope } from './layout'
 import { band, connector, panel } from './kit'
 import { brass, bronze, dark, ivory, limestone, light, recess, silver, type Kit } from './structure'
 
@@ -184,6 +184,28 @@ function door(k: Kit, { side, z, accent }: (typeof entrances)[number], n: number
     }, n, colour)
     for (const edge of [-1, 1]) batch.box(p(edge * (r + .5 * w), .79, d + .067), [w, 1.58, .14], colour, rotation)
   }
+  if (openDoor(z)) {
+    k.trim.box(p(0, 3.72, .247), [2.78, .54, .065], brass, rotation)
+    k.stone.add(panel((u, v) => {
+      const a = u * Math.PI
+      const base = 1.58 + 1.57 * Math.sin(a)
+      return p(1.57 * Math.cos(a), base + (3.18 - base) * v, .17)
+    }, n, 1), origin, limestone)
+    k.panel.box([-12.91, -.135, z], [3.02, .27, 3.18], limestone)
+    k.panel.box([-12.8, 3.14, z], [3.4, .15, 3.35], dark)
+    for (const edge of [-1, 1]) {
+      k.stone.box([-12.8, 1.52, z + edge * 1.62], [3.44, 3.08, .12], limestone)
+      k.trim.box([-12.8, .012, z + edge * 1.13], [3.1, .02, .042], brass)
+    }
+    for (const x of [-11.3, -12.68, -14.12]) {
+      band(k.stone, (t, w, d) => [x + .18 * d, 1.55 + (1.49 + .26 * w) * Math.sin(t * Math.PI),
+        z + (1.49 + .26 * w) * Math.cos(t * Math.PI)], n, ivory)
+      band(k.glow, (t, w, d) => [x + .06 + .04 * d, 1.55 + (1.48 + .02 * w) * Math.sin(t * Math.PI),
+        z + (1.48 + .02 * w) * Math.cos(t * Math.PI)], n, accent)
+      for (const edge of [-1, 1]) k.stone.box([x + .09, .78, z + edge * 1.59], [.18, 1.56, .2], ivory)
+    }
+    return
+  }
   const doorFace = panel((u, v) => {
     const a = Math.PI * u
     return p(1.57 * Math.cos(a), 1.53 + 1.57 * Math.sin(a) * v, .19)
@@ -210,7 +232,7 @@ export function buildFurnishings(k: Kit, quality: Quality) {
 export function buildSigns() {
   const signs = new StaticGeometry()
   entrances.forEach(({ side, z }, index) => {
-    const geometry = panel((u, v) => [side * (hallHalfWidth - .61), 2.04 + .44 * v,
+    const geometry = panel((u, v) => [side * (hallHalfWidth - .61), (openDoor(z) ? 3.5 : 2.04) + .44 * v,
       z + side * (u - .5) * 2.64], 1, 1)
     const uv = geometry.getAttribute('uv')
     for (let vertex = 0; vertex < uv.count; vertex++) {

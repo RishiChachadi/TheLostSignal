@@ -9,6 +9,7 @@ export function stationaryRate(radius: number) {
 }
 
 export class Clocks {
+  onSample?: () => void
   mode: 'velocity' | 'gravity' = 'velocity'
   value = .8
   t = 0

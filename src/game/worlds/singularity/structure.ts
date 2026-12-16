@@ -2,7 +2,7 @@ import { StaticGeometry, randomGenerator } from '../../rendering/staticGeometry'
 import type { Quality } from '../../state/settings'
 import type { Triplet } from '../receiver/layout'
 import {
-  baffleZ, entryWidth, entryX, galleryEdge, galleryElevation, hallHalfWidth, passageEnd, passageHeight,
+  openDoor, entrances, baffleZ, entryWidth, entryX, galleryEdge, galleryElevation, hallHalfWidth, passageEnd, passageHeight,
   railFront, railHeight, rear, ribs, ribBaseX, ribRadius, ribSpring, southInstrumentBays, structuralWindowPosts, vaultRadius, vaultSpring, wallBoxes,
   windowFront, windowPosts, windowTop,
 } from './layout'
@@ -245,6 +245,7 @@ function galleries(k: Kit, detail: number) {
     }
     for (let i = 0; i < 8; i++) {
       const [x, , z] = g((i + .42) / 8, 0, 0)
+      if (side < 0 && entrances.some(e => openDoor(e.z) && Math.abs(z - e.z) < 1.85)) continue
       // A tapered curved bracket grows from the load-bearing side wall into the balcony edge.
       band(k.stone, (t, u, v) => [
         side * (hallHalfWidth + (Math.abs(x) - hallHalfWidth) * t),
@@ -265,8 +266,10 @@ function galleries(k: Kit, detail: number) {
       k.glow.box([side * 10.963, 3.79, z], [.012, .025, .20], light)
       if (i < 7) {
         const lip = side * 11.09
-        k.stone.box([lip, 1.48, z + 1.79], [.108, 2.90, 2.71], '#b4b7b0')
-        k.stone.box([lip - side * .059, .14, z + 1.79], [.043, .22, 2.68], '#858d88')
+        if (side > 0 || !entrances.some(e => openDoor(e.z) && Math.abs(z + 1.79 - e.z) < 3)) {
+          k.stone.box([lip, 1.48, z + 1.79], [.108, 2.90, 2.71], '#b4b7b0')
+          k.stone.box([lip - side * .059, .14, z + 1.79], [.043, .22, 2.68], '#858d88')
+        }
         k.stone.box([lip - side * .053, 5.88, z + 1.79], [.08, 2.11, 2.13], '#858b85')
         k.stone.box([lip - side * .102, 5.88, z + 1.79], [.039, 1.88, 1.88], '#b6b9af')
       }

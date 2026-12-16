@@ -6,7 +6,7 @@ import {
 } from 'three'
 import { randomGenerator } from '../../rendering/staticGeometry'
 import type { Quality } from '../../state/settings'
-import { baffleZ, entrances, galleryElevation, hallHalfWidth, rear, ribs, windowFront } from './layout'
+import { openDoor, baffleZ, entrances, galleryElevation, hallHalfWidth, rear, ribs, windowFront } from './layout'
 import { buildFurnishings, buildSigns } from './furnishings'
 import { buildStructure, createKit } from './structure'
 import { createFloorFinish } from './floorFinish'
@@ -97,7 +97,7 @@ function createSignAtlas() {
     c.fillText(title, 121, y + 67)
     c.fillStyle = '#c3b8a9'
     c.font = '20px monospace'
-    c.fillText('SEALED', 123, y + 99)
+    c.fillText(openDoor(entrances[slot].z) ? 'EXPERIMENT' : 'SEALED', 123, y + 99)
   })
   const map = new CanvasTexture(canvas)
   map.colorSpace = SRGBColorSpace
@@ -142,11 +142,16 @@ export const Observatory = memo(function Observatory({ quality }: { quality: Qua
   const scene = useMemo(() => buildObservatory(quality), [quality])
   useEffect(() => () => scene.dispose(), [scene])
   return <>
-    <hemisphereLight args={['#edf0f1', '#8d8c88', 1.08]} />
-    <directionalLight color="#ffe1bf" intensity={1.43} position={[8, 7, -22]} />
-    <directionalLight color="#e3edfa" intensity={1.15} position={[-9, 13, 7]} />
-    <pointLight color="#ffe5ca" intensity={10} distance={8} position={[-5.7, 2.73, 19.4]} />
     {scene.meshes.map(({ geometry, material, order }, index) =>
       <mesh key={index} geometry={geometry} material={material} renderOrder={order} dispose={null} />)}
   </>
 })
+
+export function Lighting() {
+  return <>
+    <hemisphereLight args={['#edf0f1', '#8d8c88', 1.08]} />
+    <directionalLight color="#ffe1bf" intensity={1.43} position={[8, 7, -22]} />
+    <directionalLight color="#e3edfa" intensity={1.15} position={[-9, 13, 7]} />
+    <pointLight color="#ffe5ca" intensity={10} distance={8} position={[-5.7, 2.73, 19.4]} />
+  </>
+}

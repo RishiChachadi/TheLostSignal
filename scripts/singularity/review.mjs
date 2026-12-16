@@ -107,7 +107,7 @@ async function aim(page, position, at) {
 }
 
 async function capture(page, name) {
-  if (selectedPlate && selectedPlate !== name) return
+  if (mode === 'plates' && selectedPlate && selectedPlate !== name) return
   await page.keyboard.press('p')
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Save photograph' }).click()
@@ -161,7 +161,10 @@ async function snapshot(page, label) {
 }
 
 try {
-  if (mode === 'disk') {
+  if (mode === 'labs') {
+    const { plates } = await import('./experiments.mjs')
+    await plates({ page: (await setup()).page, play, aim, capture, output, selected: selectedPlate })
+  } else if (mode === 'disk') {
     const { page } = await setup({ width: 960, height: 540 }, 'reduce', '&stage=celestial')
     for (const preset of ['high', 'standard', 'low']) {
       await play(page, preset)
