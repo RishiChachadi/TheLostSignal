@@ -1,3 +1,4 @@
+import type { FinalExperiment } from './finalExperiment'
 import { Horizon } from './Horizon'
 import { suspension } from './suspension'
 import { opticalBench } from './bench'
@@ -26,8 +27,8 @@ function build(r: Room, quality: Quality, instruments: Instruments) {
   return { ...shop, r, door: aperture(-10.9, r.door), inner: aperture(-14.35, r.door) }
 }
 
-export const Laboratories = memo(function Laboratories({ quality, instruments, running }: {
-  quality: Quality, instruments: Instruments, running: boolean
+export const Laboratories = memo(function Laboratories({ quality, instruments, running, final, reduced }: {
+  quality: Quality, instruments: Instruments, running: boolean, final: FinalExperiment, reduced: boolean
 }) {
   const hall = useRef<Group>(null)
   const labs = useMemo(() => openRooms.map(r => build(r, quality, instruments)), [quality, instruments])
@@ -54,7 +55,7 @@ export const Laboratories = memo(function Laboratories({ quality, instruments, r
   })
   return <>
     <Lighting />
-    <Horizon quality={quality} />
+    <Horizon quality={quality} final={final} reduced={reduced} />
     <group ref={hall}><Observatory quality={quality} /></group>
     {labs.map(({ root, r }) => <primitive key={r.id} object={root} />)}
   </>

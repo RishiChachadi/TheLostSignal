@@ -1,4 +1,4 @@
-import { seatBoxes, equipment, seatPoint, doorCeiling, eastDoor, foundations, guards as rails, plinth, promenade, shell, vestibule } from './horizon'
+import { dialX, hallZ, seatBoxes, equipment, seatPoint, doorCeiling, eastDoor, foundations, guards as rails, plinth, promenade, shell, vestibule } from './horizon'
 import { labLayout, openRooms } from './labs'
 import type { Box, Triplet } from '../receiver/layout'
 import type { SpawnPoint, WorldCollisionData, WorldInspectable } from '../types'
@@ -121,6 +121,8 @@ export const collision: WorldCollisionData = {
 
 export const targets: readonly WorldInspectable[] = [
   ...labs.map(l => l.target),
+  { id: 'last-experiment', name: 'Inspect the transit instrument', message: '',
+    bounds: boxBounds([[dialX, 1.77, hallZ], [1.58, 1.92, 1.92]]) },
   {
     id: 'horizon-bench', name: 'Sit at the meridian bench', message: '',
     bounds: boxBounds([[seatPoint[0], .46, seatPoint[2]], [1.05, .81, 2.36]]),

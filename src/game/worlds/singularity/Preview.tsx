@@ -1,3 +1,5 @@
+import { FinalExperiment } from './finalExperiment'
+import { LastExperiment } from './LastExperiment'
 import { labRecords, discover, readLabArchive } from './records'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
@@ -80,7 +82,7 @@ function View({
       stepPlayer(player, motion, ...movement(input), input.jump, dt, collision, DEFAULT_MOVEMENT_CONFIG, spawn)
     }
     input.jump = false
-    if (playing || controller.room) controller.audio.walk(0, player.x, player.z)
+    if (playing || controller.room || controller.final.phase !== 'idle') controller.audio.walk(0, player.x, player.z)
     if (seat.current) camera.position.set(...seat.current.position)
     else camera.position.set(player.x, motion.y + DEFAULT_MOVEMENT_CONFIG.eyeHeight, player.z)
     camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
@@ -115,7 +117,7 @@ function View({
 
 function createController(spawn: SpawnPoint, onFailure: () => void) {
   return {
-    instruments: createInstruments(), room: null as Room | null,
+    final: new FinalExperiment(), instruments: createInstruments(), room: null as Room | null,
     player: { ...spawn }, motion: createPlayerMotion(spawn), input: createInput(),
     seat: { current: null as WorldInspectable['seat'] | null }, onFailure,
     audio: createStationAudioSession(() => window.AudioContext ? new AudioContext() : null),
@@ -166,6 +168,7 @@ function PreviewStage({
   const working = active && !failed
   useEffect(() => {
     if (failed) {
+      controller.final.dismiss()
       controller.room = null
       clearInput(controller.input)
       document.exitPointerLock?.()
@@ -194,8 +197,9 @@ function PreviewStage({
   }, [input, seat])
   const select = useCallback((item: WorldInspectable) => {
     const room = openRooms.find(r => r.id === item.id)
-    if (room) {
-      controller.room = room
+    if (room || item.id === 'last-experiment') {
+      if (!room) controller.final.inspect()
+      controller.room = room ?? null
       clearInput(input)
       relock.current = Boolean(document.pointerLockElement)
       if (relock.current) {
@@ -222,6 +226,7 @@ function PreviewStage({
   }, [controller, input, player, seat])
   const reset = useCallback(() => {
     leaveSeat()
+    controller.final.dismiss()
     controller.room = null
     resetPlayer(player, spawn)
     resetPlayerMotion(motion, spawn)
@@ -230,6 +235,7 @@ function PreviewStage({
     setNotice('')
   }, [controller, leaveSeat, motion, player, spawn])
   function closeInstrument() {
+    controller.final.dismiss()
     controller.room = null
     clearInput(input)
     dispatch('pause')
@@ -239,6 +245,7 @@ function PreviewStage({
     if (relock.current) void canvas?.requestPointerLock?.()?.catch(() => {})
   }
   const pause = useCallback(() => {
+    controller.final.dismiss()
     controller.room = null
     clearInput(input)
     document.exitPointerLock?.()
@@ -347,7 +354,7 @@ function PreviewStage({
           camera={{ near: 0.06, far: 520, fov: 59 }}
           frameloop={hidden ? 'never' : running ? 'always' : 'demand'}
         >
-          {playableHall && <Laboratories quality={quality} instruments={controller.instruments} running={running} />}
+          {playableHall && <Laboratories quality={quality} instruments={controller.instruments} running={running} final={controller.final} reduced={reduced} />}
           <BlackHole quality={quality} reduced={reduced} />
           <View controller={controller} spawn={spawn} collision={collision} targets={targets}
             quality={quality} playing={playing} photo={photo} capture={capture}
@@ -367,7 +374,7 @@ function PreviewStage({
           <button onClick={() => void capture.current?.()}>Save photograph</button>
           <button onClick={togglePhoto}>Close photo mode</button>
         </> : <>
-          {touch && (seated || target) && <button onClick={() => {
+          {(touch || !locked) && (seated || target) && <button onClick={() => {
             if (seated) leaveSeat()
             else input.inspect = true
           }}>{seated ? 'Stand' : 'Inspect'}</button>}
@@ -380,6 +387,7 @@ function PreviewStage({
         </>}
       </div>
     </>}
+    {working && operating && !controller.room && <LastExperiment experiment={controller.final} close={closeInstrument} />}
     {working && operating && controller.room && <Controls room={controller.room} instruments={controller.instruments}
       close={closeInstrument} record={() => setRecords(discover(records, controller.room!))} />}
     {session.phase === 'archive' && <section className="singularity-menu lab-archive" aria-label="Archive">

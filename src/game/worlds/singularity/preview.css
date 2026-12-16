@@ -76,3 +76,4 @@
 .lab-archive b { color: #b6e7f4 }
 .lab-panel button, .lab-panel select { min-height: 38px }
 .lab-panel output { pointer-events: none }
+.last-experiment { --accent: #efc48a }
