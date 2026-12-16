@@ -24,6 +24,7 @@ export const tipX = (q: Float64Array) => rod * (Math.sin(q[0]) + Math.sin(q[1]))
 export const tipY = (q: Float64Array) => -rod * (Math.cos(q[0]) + Math.cos(q[1]))
 
 export class Pendulums {
+  onSample?: () => void
   upper = 132
   lower = -30
   offset = .15

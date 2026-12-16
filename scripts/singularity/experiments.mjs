@@ -26,6 +26,15 @@ export async function plates({ page, play, aim, capture, output, selected }) {
     await page.waitForTimeout(1400)
     const shot = async key => page.screenshot({ path: output + '/' + name + '-' + key + '.png' })
     await shot('demo')
+    if (name === 'chaos') {
+      await click('Identical')
+      await page.waitForTimeout(1600)
+      await shot('agreement')
+      await click('Quick demo')
+      await page.waitForFunction(() => singularityAudit.instruments.chaos.distance > .8)
+      await click('Pause')
+      await shot('divergence')
+    }
     if (name === 'relativity') {
       await click('Gravity')
       await page.waitForTimeout(1200)

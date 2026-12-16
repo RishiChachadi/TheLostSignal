@@ -11,6 +11,7 @@ import {
   armillary, arrival, bench, collision, entrances, galleryElevation, hallHalfWidth, passageEnd,
   railFront, structuralWindowPosts, targets, telescope, windowFront, windowPosts,
 } from '../src/game/worlds/singularity/layout'
+import { openRooms, labLayout, world } from '../src/game/worlds/singularity/labs'
 import { floorUV } from '../src/game/worlds/singularity/floorFinish'
 import { panel } from '../src/game/worlds/singularity/kit'
 
@@ -102,7 +103,7 @@ describe('Observatory access', () => {
       expect(canStand3D(x, 0, z, collision)).toBe(false)
     }
     for (const { side, z } of entrances) {
-      expect(canStand3D(side * (hallHalfWidth - .52), .49, z, collision)).toBe(side < 0 && z < 0)
+      expect(canStand3D(side * (hallHalfWidth - .52), .49, z, collision)).toBe(side < 0)
     }
     expect(canStand3D(0, 0, -4, collision)).toBe(true)
   })
@@ -132,6 +133,28 @@ describe('Observatory access', () => {
     const seat = targets.find(target => target.id === hit?.id)?.seat
     expect(seat?.target).toEqual(blackHoleCenter)
     expect(seat?.position[1]).toBeCloseTo(1.23)
+  })
+
+  for (const r of openRooms) it('walks both ways through ' + r.id + ' and protects the instruments', () => {
+    const player = { ...arrival, x: -8, z: r.door, yaw: Math.PI / 2 }
+    const motion = createPlayerMotion(player)
+    for (const direction of [1, -1]) {
+      for (let i = 0; i < 35; i++) stepPlayer(player, motion, 0, direction, false, .1, collision)
+      expect(player.x).toBeCloseTo(direction === 1 ? -17.1 : -8, 5)
+      expect(motion.grounded).toBe(true)
+    }
+    const lab = labLayout(r)
+    for (const [[x, , z]] of [...lab.blockers, lab.consoleBox]) {
+      expect(canStand3D(x, 0, z, collision)).toBe(false)
+    }
+    const eye = new Vector3(...world(r, 0, 1.7, r.desk + 1.5))
+    const aim = new Vector3(...world(r, 0, 1.15, r.desk)).sub(eye).normalize()
+    expect(findInspectable(new Ray(eye, aim), targets, collision.occluders)?.id).toBe(r.id)
+    expect(findInspectable(new Ray(eye.clone().addScaledVector(aim, -1.6), aim), targets, collision.occluders)).toBeNull()
+    for (const side of [-1, 1]) {
+      const [x, , z] = world(r, side * (r.half - (r.id === 'quantum' ? .98 : 1.55)), 0, 0)
+      expect(canStand3D(x, 0, z, collision)).toBe(true)
+    }
   })
 
   it('stays outside saved world IDs and production connections', () => {

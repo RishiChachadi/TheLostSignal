@@ -1,3 +1,4 @@
+import { Pendulums } from './pendulums'
 import { Detector } from './optics'
 import type { Box, Triplet } from '../receiver/layout'
 import { boxBounds } from '../../interactions/inspect'
@@ -12,8 +13,8 @@ export const rooms = [
     half: 7.2, back: -5, front: 10.65, desk: 4.1, side: false, color: '#8ddfd7' },
 ] as const
 export type Room = typeof rooms[number]
-export const openRooms = rooms.slice(0, 2)
-export const createInstruments = () => ({ relativity: new Clocks(), quantum: new Detector() })
+export const openRooms = rooms
+export const createInstruments = () => ({ relativity: new Clocks(), quantum: new Detector(), chaos: new Pendulums() })
 export type Instruments = ReturnType<typeof createInstruments>
 
 export function world(r: Room, x: number, y: number, z: number): Triplet {
@@ -35,6 +36,12 @@ export function labLayout(r: Room) {
     }
   }
   if (r.id === 'quantum') equipment.push(box(0, 1.18, 0, 5, 2.36, 1.6), box(0, 2.25, -1.63, 4.9, 4.5, .68))
+  if (r.id === 'chaos') {
+    for (const s of [-1, 1]) for (let i = -5; i <= 5; i++) {
+      const radius = Math.sqrt(2.47 ** 2 - (.43 * i) ** 2)
+      equipment.push(box(2.46 * s, 2.72, i * .43, 2 * radius, 5.44, .44))
+    }
+  }
   const walls: Box[] = [
     [[minX, 4, (minZ + maxZ) / 2], [.6, 8, maxZ - minZ]],
     [[(minX + maxX) / 2, 4, minZ], [maxX - minX, 8, .6]],

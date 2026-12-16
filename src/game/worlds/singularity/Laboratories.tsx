@@ -1,3 +1,4 @@
+import { suspension } from './suspension'
 import { opticalBench } from './bench'
 import { memo, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -16,6 +17,7 @@ function build(r: Room, quality: Quality, instruments: Instruments) {
   const shop = chamber(r, quality)
   if (r.id === 'relativity') orrery(shop, instruments.relativity)
   if (r.id === 'quantum') opticalBench(shop, instruments.quantum)
+  if (r.id === 'chaos') suspension(shop, instruments.chaos)
   shop.finish()
   shop.updates.forEach(update => update(1))
   return { ...shop, r, door: aperture(-10.9, r.door), inner: aperture(-14.35, r.door) }
@@ -43,7 +45,7 @@ export const Laboratories = memo(function Laboratories({ quality, instruments, r
       root.visible = here || (x >= -10.65 && frustum.intersectsBox(door) && frustum.intersectsBox(inner)
         && Math.abs(z - r.door) < 2 + (x + 10.65) * 1.12)
       if (running && here && !skip.current) {
-        instruments[r.id as keyof Instruments].advance(dt)
+        instruments[r.id].advance(dt)
         updates.forEach(update => update(dt))
       }
     }
