@@ -81,7 +81,7 @@ export function createPropCache(loader: (path: string) => Promise<Asset> = loadA
   }
 }
 
-const defaultCache = createPropCache()
+export const sharedLocalAssetCache = createPropCache()
 
 type Transform = [number, number, number]
 
@@ -100,7 +100,7 @@ export function StaticProp({ url, position, rotation, scale, finishes, shadows, 
   const source = loaded?.url === url ? loaded.scene : null
   useEffect(() => {
     let mounted = true
-    const asset = defaultCache.acquire(url)
+    const asset = sharedLocalAssetCache.acquire(url)
     void asset.promise.then(({ scene }) => {
       if (mounted) setLoaded({ url, scene })
     }, () => { /* Keep the procedural prop after transport or parse failure. */ })

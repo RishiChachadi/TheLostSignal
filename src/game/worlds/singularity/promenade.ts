@@ -1,9 +1,10 @@
-import { CylinderGeometry, Group, Matrix4, TorusGeometry, Vector3 } from 'three'
-import { arches, bearing, benchS, eastDoor, length, scopes, vestibule, walk, width } from './horizon'
+import { CylinderGeometry, Group, TorusGeometry } from 'three'
+import { bearing, benchS, eastDoor, length, scopes, vestibule, walk, width } from './horizon'
 import { band, connector, panel } from './kit'
 import { brass, bronze, dark, ivory, limestone, silver, createKit } from './structure'
 import { ribs, type Workshop } from './masonry'
 import { engravings } from './engravings'
+import { ringPlacements } from './ringAsset'
 import type { Triplet } from '../receiver/layout'
 
 export function promenade(shop: Workshop) {
@@ -77,20 +78,17 @@ export function promenade(shop: Workshop) {
       }
     }
   }
-  const placements = arches.map((s, i) => {
-    const scale = [1, 1.09, 1.09, 0.97, 1.07, 1.13, 1.04, 0.99, 1.08, 1.04, 1, 0.96][i]
-    const rot = bearing(s) - Math.PI / 2
+  for (const { station: s, scale, rotation: rot } of ringPlacements) {
     k.stone.chamferBox(walk(s, 0, -0.55), [16.5 * scale, 0.92, 1.25], 0.1, limestone, [0, rot, 0])
     for (const side of [-1, 1]) {
       connector(k.stone, walk(s, side * 2, -1.7), walk(s, side * 7.94 * scale, -0.74), 0.45, 0.48, limestone)
       k.trim.box(walk(s, side * 6.52 * scale, -0.05), [3.67 * scale, 0.109, 1], bronze, [0, rot, 0])
     }
-    return new Matrix4()
-      .makeRotationY(rot)
-      .scale(new Vector3(scale, scale, 1))
-      .setPosition(...walk(s))
-  })
-  ribs(shop, root, placements)
+  }
+  const ringGroup = new Group()
+  ringGroup.name = 'EventHorizonRingsProcedural'
+  root.add(ringGroup)
+  ribs(shop, ringGroup, ringPlacements.map(r => r.matrix))
   const rot: Triplet = [0, bearing(benchS), 0]
   k.stone.chamferBox(walk(benchS, -2.65, 0.438), [2.36, 0.16, 0.72], 0.06, ivory, rot)
   k.trim.box(walk(benchS, -2.65, 0.34), [2.18, 0.052, 0.61], bronze, rot)
@@ -133,5 +131,5 @@ export function promenade(shop: Workshop) {
       k.trim.add(new CylinderGeometry(r, r, h, 18), tube(d), color, [angle - Math.PI / 2, 0, 0])
   }
   shop.finish(root, k)
-  return root
+  return { root, ringGroup }
 }

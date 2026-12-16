@@ -7,13 +7,14 @@ import type { Quality } from '../../state/settings'
 import { eastDoor, hallX, hallZ } from './horizon'
 import { exterior, sanctuaryShell } from './exterior'
 import { masonry } from './masonry'
+import { installRingAsset } from './ringAsset'
 import { promenade } from './promenade'
 
 const ramp = new Box3(new Vector3(hallX - 0.9, 0, hallZ - 3), new Vector3(hallX + 0.3, 6, hallZ + 3))
 
 function build(quality: Quality) {
   const shop = masonry(quality)
-  const bridge = promenade(shop)
+  const { root: bridge, ringGroup } = promenade(shop)
   const envelope = exterior(shop)
   const shell = sanctuaryShell(shop)
   const hall = sanctuary(shop)
@@ -21,7 +22,7 @@ function build(quality: Quality) {
   const frustum = new Frustum(),
     matrix = new Matrix4()
   const door = new Box3(new Vector3(10.5, 0, eastDoor - 1.62), new Vector3(16, 3.3, eastDoor + 1.62))
-  return { hall, pivot, bridge, envelope, shell, frustum, matrix, door, dispose: shop.dispose }
+  return { hall, pivot, bridge, ringGroup, envelope, shell, frustum, matrix, door, dispose: shop.dispose }
 }
 export const Horizon = memo(function Horizon({
   quality,
@@ -34,6 +35,7 @@ export const Horizon = memo(function Horizon({
 }) {
   const scene = useMemo(() => build(quality), [quality])
   useEffect(() => () => scene.dispose(), [scene])
+  useEffect(() => installRingAsset(quality, scene.ringGroup), [quality, scene])
   const { bridge, envelope, shell, frustum, matrix, door } = scene
   useFrame(({ camera }, dt) => {
     camera.updateMatrixWorld()
