@@ -21,6 +21,7 @@ export async function plates({ page, play, aim, capture, output, selected }) {
     }
     await page.keyboard.press('e')
     await page.getByRole('dialog').waitFor({ timeout: 5000 })
+    if (name === 'quantum') await page.screenshot({ path: output + '/quantum-intensity.png' })
     await click('Quick demo')
     await page.waitForTimeout(1400)
     const shot = async key => page.screenshot({ path: output + '/' + name + '-' + key + '.png' })

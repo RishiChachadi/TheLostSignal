@@ -31,6 +31,7 @@ function distribution(o: Optics) {
 }
 
 export class Detector {
+  onSample?: () => void
   settings = { ...optics }
   private cdf = distribution(this.settings)
   private random = randomGenerator(4701)

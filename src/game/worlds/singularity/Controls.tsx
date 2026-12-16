@@ -1,3 +1,4 @@
+import { optics, capacity, type Detector } from './optics'
 import { useEffect, useRef, useState } from 'react'
 import { gamma, type Clocks } from './clocks'
 import type { Instruments, Room } from './labs'
@@ -48,6 +49,45 @@ function Time({ clock, refresh }: { clock: Clocks, refresh: () => void }) {
   </>
 }
 
+function Light({ d, refresh }: { d: Detector, refresh: () => void }) {
+  const { settings: o } = d
+  const hits = useRef<HTMLOutputElement>(null)
+  useEffect(() => {
+    d.onSample = () => {
+      if (hits.current) hits.current.textContent = d.count + ' / ' + capacity + ' hits' + (d.count === capacity ? ' · Reset to clear' : '')
+    }
+    return () => { d.onSample = undefined }
+  }, [d])
+  function change(part: Partial<typeof optics>) { d.configure(part); refresh() }
+  function view(events: boolean) { d.events = events; d.reset(); refresh() }
+  return <>
+    <div className="lab-row">
+      <button aria-pressed={!d.events} onClick={() => view(false)}>Intensity</button>
+      <button aria-pressed={d.events} onClick={() => view(true)}>Detections</button>
+    </div>
+    {d.events && <output ref={hits} />}
+    <div className="lab-row">
+      <button aria-pressed={!o.two} onClick={() => change({ two: false })}>One slit</button>
+      <button aria-pressed={o.two} onClick={() => change({ two: true })}>Two slits</button>
+    </div>
+    <Slider name="Wavelength" value={o.nm} min={380} max={750} step={5} unit="nm" change={nm => change({ nm })} />
+    <Slider name="Slit width" value={o.width} min={5} max={44} step={1} unit="µm" change={width => change({ width })} />
+    {o.two && <>
+      <Slider name="Separation" value={o.gap} min={45} max={240} step={1} unit="µm" change={gap => change({ gap })} />
+      <Slider name="Path distinguishability" value={o.path} min={0} max={1} step={.05} unit="" change={path => change({ path })} />
+    </>}
+    {d.events && <Slider name="Detection rate" value={d.rate} min={100} max={5000} step={100} unit="/ s"
+      change={v => { d.rate = v; refresh() }} />}
+    <details><summary>What makes a fringe?</summary>
+      <p>Light from two openings can reinforce or cancel. Narrower slits spread light wider.
+        The blue screen shows relative brightness in false colour.</p>
+      <p>Intensity shows classical waves. Detections sample individual hits from the same far-field pattern.
+        A physical path marker reduces visibility to √(1 − D²). No human observer is required.</p>
+      <p>Changing the optics clears the plate. The outer edges are at sin θ = ±0.018.</p>
+    </details>
+  </>
+}
+
 export function Controls({ room, instruments, close, record }: {
   room: Room, instruments: Instruments, close: () => void, record: () => void
 }) {
@@ -59,7 +99,7 @@ export function Controls({ room, instruments, close, record }: {
   useEffect(() => {
     const element = dialog.current!
     element.showModal()
-    const timer = room.id === 'relativity' ? undefined : window.setInterval(refresh, 100)
+    const timer = room.id !== 'chaos' ? undefined : window.setInterval(refresh, 100)
     return () => { clearInterval(timer); element.close() }
   }, [room])
   useEffect(() => {
@@ -70,7 +110,11 @@ export function Controls({ room, instruments, close, record }: {
   }, [anomaly])
   function demo() {
     if (room.id === 'relativity') instruments.relativity.configure('velocity', .99)
-    device.speed = 1
+    if (room.id === 'quantum') {
+      instruments.quantum.events = true
+      instruments.quantum.rate = 3800
+      instruments.quantum.configure(optics)
+    } else instruments.relativity.speed = 1
     device.paused = false
     refresh()
   }
@@ -83,12 +127,17 @@ export function Controls({ room, instruments, close, record }: {
       <button onClick={() => { device.paused = !device.paused; refresh() }}>{device.paused ? 'Resume' : 'Pause'}</button>
       <button onClick={() => { device.reset(); refresh() }}>Reset</button></div>
     {room.id === 'relativity' && <Time clock={instruments.relativity} refresh={refresh} />}
-    <label>Playback <select value={device.speed} onChange={e => { device.speed = +e.target.value; refresh() }}>
+    {room.id === 'quantum' && <Light d={instruments.quantum} refresh={refresh} />}
+    {'speed' in device && <label>Playback <select value={device.speed} onChange={e => { device.speed = +e.target.value; refresh() }}>
       {[.25, .5, 1, 2, 4].map(v => <option value={v} key={v}>{v}×</option>)}
-    </select></label>
+    </select></label>}
     <button onClick={() => { show(true); record() }}>Inspect anomalous record</button>
     {anomaly && <aside role="status"><strong>Unclassified · fictional observation</strong>
       {room.id === 'relativity' && <p>Clock B · +00.41 s<br />Recorded 2 s before the start.</p>}
+      {room.id === 'quantum' && <p><svg viewBox="0 0 300 42" aria-label="Outlier beyond plate">
+        <rect x="20" y="5" width="216" height="30" fill="#657bc455" stroke="#abc"/>
+        <circle cx="272" cy="20" r="5" fill="#fad0ff"/>
+      </svg>Hit at sin θ = +0.024<br />Plate ends at +0.018. Excluded from counts.</p>}
     </aside>}
   </dialog>
 }

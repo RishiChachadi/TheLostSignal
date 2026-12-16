@@ -1,3 +1,4 @@
+import { opticalBench } from './bench'
 import { memo, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Box3, Frustum, Matrix4, Vector3, type Group } from 'three'
@@ -14,6 +15,7 @@ function aperture(x: number, z: number) {
 function build(r: Room, quality: Quality, instruments: Instruments) {
   const shop = chamber(r, quality)
   if (r.id === 'relativity') orrery(shop, instruments.relativity)
+  if (r.id === 'quantum') opticalBench(shop, instruments.quantum)
   shop.finish()
   shop.updates.forEach(update => update(1))
   return { ...shop, r, door: aperture(-10.9, r.door), inner: aperture(-14.35, r.door) }

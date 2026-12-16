@@ -1,3 +1,4 @@
+import { Detector } from './optics'
 import type { Box, Triplet } from '../receiver/layout'
 import { boxBounds } from '../../interactions/inspect'
 import { Clocks } from './clocks'
@@ -11,8 +12,8 @@ export const rooms = [
     half: 7.2, back: -5, front: 10.65, desk: 4.1, side: false, color: '#8ddfd7' },
 ] as const
 export type Room = typeof rooms[number]
-export const openRooms = rooms.slice(0, 1)
-export const createInstruments = () => ({ relativity: new Clocks() })
+export const openRooms = rooms.slice(0, 2)
+export const createInstruments = () => ({ relativity: new Clocks(), quantum: new Detector() })
 export type Instruments = ReturnType<typeof createInstruments>
 
 export function world(r: Room, x: number, y: number, z: number): Triplet {
@@ -33,6 +34,7 @@ export function labLayout(r: Room) {
       equipment.push(box(0, .76, i * .42, 2 * radius, 1.52, .43))
     }
   }
+  if (r.id === 'quantum') equipment.push(box(0, 1.18, 0, 5, 2.36, 1.6), box(0, 2.25, -1.63, 4.9, 4.5, .68))
   const walls: Box[] = [
     [[minX, 4, (minZ + maxZ) / 2], [.6, 8, maxZ - minZ]],
     [[(minX + maxX) / 2, 4, minZ], [maxX - minX, 8, .6]],
