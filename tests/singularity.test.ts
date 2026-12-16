@@ -6,7 +6,7 @@ import {
 import { canStand3D, supportFloorY } from '../src/game/core/collision'
 import { createPlayerMotion, stepPlayer } from '../src/game/core/player'
 import { findInspectable } from '../src/game/interactions/inspect'
-import { isWorldId, worldList } from '../src/game/worlds/registry'
+import { isWorldId, worldMetadataRegistry } from '../src/game/worlds/registry'
 import {
   armillary, arrival, bench, collision, entrances, galleryElevation, hallHalfWidth, passageEnd,
   railFront, structuralWindowPosts, targets, telescope, windowFront, windowPosts,
@@ -180,9 +180,13 @@ describe('Observatory access', () => {
     expect(player.z).toBeCloseTo(z, 6)
   })
 
-  it('stays outside saved world IDs and production connections', () => {
-    expect(isWorldId('singularity')).toBe(false)
-    expect(worldList.flatMap(world => world.connections.map(connection => connection.targetWorldId)))
-      .not.toContain('singularity')
+  it('links the two saved world spawns at the dials', () => {
+    expect(isWorldId('singularity')).toBe(true)
+    const { anomaly, singularity } = worldMetadataRegistry
+    const departure = anomaly.connections.find(connection => connection.targetWorldId === 'singularity')!
+    expect(departure.targetSpawnId).toBe(arrival.id)
+    expect(singularity.connections[0].targetSpawnId).toBe(departure.returnSpawnId)
+    expect(singularity.connections.map(connection => connection.targetWorldId)).toEqual(['anomaly'])
+    expect(canStand3D(arrival.x, arrival.y, arrival.z, collision)).toBe(true)
   })
 })

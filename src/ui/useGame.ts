@@ -42,6 +42,7 @@ const reducedMotionQuery = typeof matchMedia === 'function'
 
 export interface TransitionErrorState {
   connection: WorldConnectionMeta
+  discoveryId?: string
   message: string
 }
 
@@ -415,7 +416,7 @@ export function useGame() {
     stationAudio.walk(distance, x, z)
   }, [stationAudio])
 
-  const beginWorldTransition = useCallback(async (connection: WorldConnectionMeta) => {
+  const beginWorldTransition = useCallback(async (connection: WorldConnectionMeta, discoveryId?: string) => {
     if (sessionRef.current.phase === 'transitioning' && !transitionError) return
     const targetMeta = getWorldMetadata(connection.targetWorldId)
     if (!targetMeta) return
@@ -461,9 +462,11 @@ export function useGame() {
       const spawnPose = resolveWorldSpawn(nextWorld.metadata, connection.targetSpawnId)
       let storage: Storage | null = null
       try { storage = window.localStorage } catch { /* Storage optional. */ }
+      const progress = fromWorldId && discoveryId
+        ? discoverWorldEntry(null, worldProgressRef.current, fromWorldId, discoveryId) : worldProgressRef.current
       const nextProgress = recordWorldTransition(
         storage,
-        worldProgressRef.current,
+        progress,
         connection.targetWorldId,
         spawnPose.id,
         fromWorldId,
@@ -474,6 +477,12 @@ export function useGame() {
 
       resetPlayer(player, spawnPose)
       resetPlayerMotion(playerMotion, spawnPose)
+      if ((activeWorldRef.current?.render?.antialias ?? true) !== (nextWorld.render?.antialias ?? true)) {
+        // A new context needs its own capture gesture. Keep movement available through drag look.
+        playingInDragMode.current = true
+        setMode('drag')
+        if (document.pointerLockElement) document.exitPointerLock()
+      }
       activeWorldRef.current = nextWorld
       setActiveWorld(nextWorld)
       if (nextWorld.metadata.id === 'receiver' && anomalyStateRef.current === 'resolved') {
@@ -496,7 +505,7 @@ export function useGame() {
       setVeilTone(null)
       if (canvas.current && document.pointerLockElement === canvas.current) document.exitPointerLock()
       setTransitionError({
-        connection,
+        connection, discoveryId,
         message: `Could not load ${targetMeta.name}. Your progress in ${activeWorldRef.current?.metadata.name ?? 'The Receiver'} is safe.`,
       })
     }
@@ -505,7 +514,7 @@ export function useGame() {
   const retryFailedTransition = useCallback(() => {
     const err = transitionError
     if (!err) return
-    void beginWorldTransition(err.connection)
+    void beginWorldTransition(err.connection, err.discoveryId)
   }, [beginWorldTransition, transitionError])
 
   const cancelFailedTransition = useCallback(async () => {
@@ -576,7 +585,7 @@ export function useGame() {
 
   const onInspect = useCallback((item: WorldInspectable, recoveredIds: readonly string[] = []) => {
     if (item.connection && sessionRef.current.phase === 'playing') {
-      void beginWorldTransition(item.connection)
+      void beginWorldTransition(item.connection, item.discoveryId)
       return
     }
     if (item.restorationAction && sessionRef.current.phase === 'playing' &&

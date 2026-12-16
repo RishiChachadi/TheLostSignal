@@ -29,7 +29,9 @@ const departure = {
   bounds: boxBounds([[0, 1.45, passage.end - 0.11], [passage.width, 2.9, 0.22]]),
   connection,
 }
-const thresholds = [departure]
+const dial = paneTargets.find(target => target.id === 'anomaly-threshold')!
+const crossing = { ...dial, name: metadata.connections[1].label, connection: metadata.connections[1] }
+const thresholds = [departure, crossing]
 const productionCollision = { ...connectedCollision, ceilings: connectedCollision.ceilings ?? [], occluders: blockers }
 
 export const anomalyWorld: WorldDefinition = {
@@ -41,7 +43,10 @@ export const anomalyWorld: WorldDefinition = {
   }),
   getCollision: () => productionCollision,
   getInspectables: () => thresholds,
-  inspect: (ray) => inspectPane(ray) ?? (findInspectable(ray, thresholds, blockers) ? departure : null),
+  inspect: (ray) => {
+    const portal = findInspectable(ray, thresholds, blockers)
+    return portal as typeof crossing | typeof departure | null ?? inspectPane(ray)
+  },
   createAmbience: ambience,
   createViewFrame: () => {
     const frame = new ViewFrame()

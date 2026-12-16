@@ -9,7 +9,7 @@ import type { Quality } from '../state/settings'
 import type { Instrument } from '../../ui/useInstrument'
 import type { CeilingBounds, FloorBounds, ObstacleBounds } from '../core/collision'
 
-export type WorldId = 'receiver' | 'memory-tide' | 'cold-storage' | 'anomaly'
+export type WorldId = 'receiver' | 'memory-tide' | 'cold-storage' | 'anomaly' | 'singularity'
 
 export type VectorTuple = readonly [number, number, number]
 
@@ -47,7 +47,7 @@ export interface WorldConnectionMeta {
   label: string
   transitionMessage: string
   walkZone?: readonly [VectorTuple, VectorTuple]
-  atmosphereTone?: 'warm-emergence' | 'cool-descent' | 'midnight-rain'
+  atmosphereTone?: 'warm-emergence' | 'cool-descent' | 'midnight-rain' | 'ivory-threshold'
 }
 
 export interface WorldEnvironmentConfig {
@@ -76,6 +76,8 @@ export interface WorldCollisionData {
 export interface WorldSceneProps {
   quality: Quality
   operating: boolean
+  running?: boolean
+  reducedMotion?: boolean
   instrument: Instrument
   anomalyState: AnomalyState
   doorOpen: boolean
@@ -90,9 +92,11 @@ export interface SeatView {
   position: VectorTuple
   target: VectorTuple
   label: string
+  freeLook?: boolean
 }
 
 export interface WorldInspectable extends Inspectable {
+  instrumentId?: string
   restorationAction?: 'prepare' | 'start'
   connection?: WorldConnectionMeta
   discoveryId?: string
@@ -129,6 +133,14 @@ export interface WorldDefinition {
     place(camera: Camera, player: Player, height: number, dt: number, reduced: boolean): number
   }
   inspect?: (ray: Ray) => WorldInspectable | null
+  configureVisit?: () => Pick<WorldDefinition, 'Scene' | 'createAmbience' | 'InstrumentPanel' | 'placeInstrumentCamera'>
+  InstrumentPanel?: ComponentType<{
+    id: string
+    close: () => void
+    record: (discoveryId: string) => void
+  }>
+  placeInstrumentCamera?: (id: string, camera: Camera, width: number, height: number) => void
+  render?: { antialias: boolean, exposure: number, shadows: boolean }
   preload?: (detailed: boolean) => Promise<void>
 }
 

@@ -429,3 +429,7 @@ kbd {
   opacity: 0;
   background: radial-gradient(circle, transparent 20%, #091019ed 72%);
 }
+
+.transition-veil[data-tone="ivory-threshold"] {
+  background: #171617;
+}

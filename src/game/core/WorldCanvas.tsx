@@ -368,6 +368,7 @@ export function WorldCanvas({
   const comfortRef = useRef<HTMLDivElement>(null)
   const Scene = activeWorld.Scene
   const env = activeWorld.metadata.environment
+  const render = useMemo(() => activeWorld.render ? { ...receiverRenderConfig, antialias: activeWorld.render.antialias, toneMappingExposure: activeWorld.render.exposure } : receiverRenderConfig, [activeWorld])
   const poseRef = useRef({ x: view.player.x, y: view.playerMotion.y, z: view.player.z })
   poseRef.current.x = view.player.x
   poseRef.current.y = view.playerMotion.y
@@ -375,10 +376,11 @@ export function WorldCanvas({
   return (
     <>
       <Canvas
+        key={String(render.antialias)}
         dpr={dpr}
         flat={Boolean(activeWorld.createViewFrame)}
-        gl={receiverRenderConfig}
-        shadows={quality === 'high' ? staticPracticalShadows : false}
+        gl={render}
+        shadows={quality === 'high' && activeWorld.render?.shadows !== false ? staticPracticalShadows : false}
         camera={{ near: env.near, far: env.far, fov: env.fov }}
         frameloop={hidden ? 'never' : view.playing || view.operating ? 'always' : 'demand'}
       >
@@ -387,6 +389,8 @@ export function WorldCanvas({
         <Scene
           quality={quality}
           operating={view.operating}
+          running={view.playing || view.operating}
+          reducedMotion={reducedMotion.matches}
           instrument={instrument}
           onFocusControl={onFocusControl}
           anomalyState={view.anomalyState}

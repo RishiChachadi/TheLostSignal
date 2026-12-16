@@ -1,7 +1,9 @@
+import { entryX, passageEnd } from './arrival'
+export { arrival, entryX, passageEnd } from './arrival'
 import { galleryBounds, dialX, hallZ, seatBoxes, equipment, seatPoint, doorCeiling, eastDoor, foundations, guards as rails, plinth, promenade, shell, vestibule } from './horizon'
 import { labLayout, openRooms } from './labs'
 import type { Box, Triplet } from '../receiver/layout'
-import type { SpawnPoint, WorldCollisionData, WorldInspectable } from '../types'
+import type { WorldCollisionData, WorldInspectable } from '../types'
 import { boxBounds } from '../../interactions/inspect'
 import { blackHoleCenter } from '../../rendering/celestial/blackHoleAssets'
 
@@ -22,15 +24,9 @@ export const ribs = [-13.2, -6.1, 1.1, 8.3, 14.15] as const
 export const ribRadius = 10.82
 export const ribSpring = 3.6
 export const ribBaseX = Math.sqrt(ribRadius ** 2 - ribSpring ** 2)
-export const entryX = -5.7
 export const entryWidth = 3.35
-export const passageEnd = 23.8
 export const passageHeight = 3.18
 export const baffleZ = 9.45
-
-export const arrival: SpawnPoint = {
-  id: 'arrival', x: entryX, y: 0, z: 21.9, yaw: 0, pitch: 0,
-}
 
 export const bench = { x: 2.25, z: -11.3, r: 5.45, angle: 0.39 }
 export const benchPoint = (a: number): Triplet => [

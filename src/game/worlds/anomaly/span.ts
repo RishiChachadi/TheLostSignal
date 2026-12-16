@@ -2,6 +2,7 @@ import { rect } from './market'
 import type { CollisionWorld } from '../../core/collision'
 export const crossingSpawn = { id: 'crossing', x: 0, y: 0, z: -207, yaw: 0, pitch: 0.055 }
 export const endZ = -503
+export const dialReturn = { id: 'dial-return', x: .35, y: 0, z: endZ + 4.3, yaw: Math.PI, pitch: 0 }
 export const canopyZ = -241
 export const pierSeats = [-231, -248, -260, -353, -487]
 export const terraces = [
